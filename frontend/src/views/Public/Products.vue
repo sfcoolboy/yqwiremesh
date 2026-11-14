@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
@@ -71,7 +71,6 @@ const router = useRouter();
 const categories = ref<any[]>([]);
 const selectedCat = ref<any>(null);
 const products = ref<any[]>([]);
-const heroImage = ref("");
 const loading = ref(true);
 
 async function loadProductCounts(allProducts: any[]) {

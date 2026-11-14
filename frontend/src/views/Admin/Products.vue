@@ -43,7 +43,7 @@
             type="file"
             accept="image/*"
             :disabled="uploadingImage"
-            @change="onFileSelect($event, 'imageUrl')"
+            @change="onFileSelect"
           />
           <div v-if="uploadingImage" class="upload-progress">图片上传中...</div>
           <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" />
@@ -146,7 +146,7 @@ function normalizeSpecs(raw: any): Record<string, string> {
   return {}
 }
 
-async function onFileSelect(e: Event, field: string) {
+async function onFileSelect(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
@@ -154,7 +154,7 @@ async function onFileSelect(e: Event, field: string) {
   saveError.value = ''
   try {
     const res = await api.upload.image(file)
-    form.value[field] = res.url
+    form.value.imageUrl = res.url
   } catch (err: any) {
     alert('上传失败: ' + err.message)
   } finally {
@@ -164,7 +164,7 @@ async function onFileSelect(e: Event, field: string) {
 }
 
 
-function buildCatParams(catId?: number) {
+function buildCatParams(catId?: number | null) {
   catParams.value = []
   if (!catId) return
   const cat = categories.value.find((c: any) => c.id === catId)

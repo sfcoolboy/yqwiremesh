@@ -115,12 +115,32 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '../../api'
 
+interface MonthStats {
+  total: number
+  previousTotal: number
+  changePercent: number | null
+  elapsedDays: number
+  dailyAverage: number
+  daysInMonth: number
+  daily: number[]
+}
+
+const emptyMonthStats = (): MonthStats => ({
+  total: 0,
+  previousTotal: 0,
+  changePercent: null,
+  elapsedDays: 0,
+  dailyAverage: 0,
+  daysInMonth: 31,
+  daily: [],
+})
+
 const isAdmin = computed(() => localStorage.getItem('yqmetals_role') === 'ADMIN')
 const stats = ref<any>({})
 const inquiries = ref<any[]>([])
 const salesCount = ref(0)
 
-const currentMonth = ref<any>({ daily: [] })
+const currentMonth = ref<MonthStats>(emptyMonthStats())
 const chartType = ref<'line' | 'bar'>('line')
 
 const now = new Date()
@@ -198,7 +218,7 @@ async function loadMonthStats() {
   try {
     currentMonth.value = await api.inquiries.currentMonthStats(selectedYear.value, selectedMonth.value)
   } catch {
-    currentMonth.value = { daily: [] }
+    currentMonth.value = emptyMonthStats()
   }
 }
 

@@ -104,6 +104,8 @@ export const api = {
         body: JSON.stringify({ assigneeId }),
       }),
     stats: () => request('/inquiries/stats'),
+    currentMonthStats: (year: number, month: number) =>
+      request('/inquiries/stats/current-month?year=' + year + '&month=' + month),
     availableYears: () => request('/inquiries/stats/years'),
   },
   categories: {

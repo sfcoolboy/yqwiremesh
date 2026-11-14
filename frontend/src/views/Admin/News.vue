@@ -32,7 +32,7 @@
         <div class="field"><label>发布日期</label><input v-model="form.publishDate" type="date" /></div>
         <div class="field">
           <label>封面图片</label>
-          <input type="file" accept="image/*" @change="onFileSelect($event, 'coverImageUrl')" />
+          <input type="file" accept="image/*" @change="onFileSelect" />
           <img v-if="form.coverImageUrl" :src="form.coverImageUrl" class="preview" />
           <span class="hint-text">建议尺寸 2:1（如 800×400）</span>
         </div>
@@ -123,12 +123,12 @@ function openModal(n?: any) {
   modalOpen.value = true
 }
 
-async function onFileSelect(e: Event, field: string) {
+async function onFileSelect(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
     const res = await api.upload.image(file)
-    form.value[field] = res.url
+    form.value.coverImageUrl = res.url
   } catch (err: any) {
     alert('上传失败: ' + err.message)
   }
