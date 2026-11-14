@@ -52,6 +52,7 @@ temp_test/
 
 ### User-uploaded content (not source code) ###
 /uploads/
+/backend/uploads-dev/
 
 ### Secrets / local env ###
 .env

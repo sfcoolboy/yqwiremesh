@@ -86,7 +86,6 @@
               <h3>{{ a.title }}</h3>
             </div>
             <div class="why-line" />
-              <div class="why-line"></div>
             <p>{{ a.desc }}</p>
           </div>
         </div>
@@ -103,7 +102,7 @@
           <p>{{ s("home.about.p2", "Our 20,000 m² facility combines CNC cutting, automated welding and hot-dip galvanizing with in-house quality control on every batch.") }}</p>
           <RouterLink to="/about" class="yq-btn yq-btn-dark">Learn More</RouterLink>
         </div>
-        <div class="about-media">
+        <div class="about-media yq-zoom-media">
           <img v-if="aboutImage" :src="aboutImage" alt="YQ Metals production facility" />
           <div v-else class="media-placeholder"></div>
 
@@ -133,7 +132,7 @@
         </div>
         <div class="product-grid">
           <RouterLink v-for="(cat, i) in categories" :key="cat.id" :to="`/products?cat=${cat.id}`" class="product-card">
-            <div class="product-media">
+            <div class="product-media yq-zoom-media">
               <img v-if="cat.imageUrl" :src="cat.imageUrl" :alt="cat.nameEn" loading="lazy" />
               <div v-else class="media-placeholder"></div>
               <span class="product-index">0{{ i + 1 }}</span>
@@ -177,7 +176,7 @@
         <div v-if="recentNews.length" class="news-layout">
           <div class="news-featured-col">
             <RouterLink :to="`/news/${recentNews[0].id}`" class="news-featured">
-              <div class="news-featured-media">
+              <div class="news-featured-media yq-zoom-media">
                 <img v-if="recentNews[0].coverImageUrl" :src="recentNews[0].coverImageUrl" :alt="recentNews[0].title" loading="lazy" />
                 <div v-else class="media-placeholder"></div>
               </div>
@@ -189,7 +188,7 @@
           </div>
           <div class="news-list-col">
             <RouterLink v-for="n in recentNews.slice(1, 4)" :key="n.id" :to="`/news/${n.id}`" class="news-item">
-              <div class="news-item-media">
+              <div class="news-item-media yq-zoom-media">
                 <img v-if="n.coverImageUrl" :src="n.coverImageUrl" :alt="n.title" loading="lazy" />
                 <div v-else class="media-placeholder"></div>
               </div>
@@ -208,7 +207,7 @@
     <!-- FAQ -->
     <section v-if="!loading" class="faq-section">
       <div class="yq-container faq-grid">
-        <div class="faq-media">
+        <div class="faq-media yq-zoom-media">
           <img v-if="faqImage" :src="faqImage" alt="YQ Metals production line" loading="lazy" />
           <div v-else class="media-placeholder"></div>
 
@@ -394,7 +393,7 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString("en-US", { year
   border: 2px solid var(--yq-gray-200);
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   color: var(--yq-red);
   transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
 }
@@ -445,7 +444,7 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString("en-US", { year
 
 
 /* Stats */
-.stats-section { background: #fff; padding: 0 0 88px; display: flex; align-items: center; }
+.stats-section { background: #fff; padding: 88px 0; display: flex; align-items: center; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .stat-card { border: 1px solid var(--yq-gray-200); padding: 28px 24px; }
 .stat-card strong { display: block; font-family: var(--font-display); font-size: 40px; font-weight: 800; line-height: 1; color: var(--yq-gray-900); }
@@ -460,8 +459,7 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString("en-US", { year
 .product-card { display: block; background: #fff; border: 1px solid var(--yq-gray-200); transition: border-color 0.2s, transform 0.2s; }
 .product-card:hover { border-color: var(--yq-red); transform: translateY(-4px); }
 .product-media { position: relative; aspect-ratio: 4/3; background: var(--yq-steel-800); overflow: hidden; }
-.product-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s; }
-.product-card:hover .product-media img { transform: scale(1.04); }
+.product-media img { width: 100%; height: 100%; object-fit: cover; }
 .product-index { position: absolute; top: 12px; left: 12px; background: var(--yq-red); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; }
 .product-body { padding: 20px; border-top: 3px solid var(--yq-red); }
 .product-body h3 { font-size: 20px; margin-bottom: 8px; }
@@ -485,7 +483,7 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString("en-US", { year
 .news-list-col { flex: 1; display: flex; flex-direction: column; gap: 28px; }
 .news-featured { display: flex; flex-direction: column; border: 1px solid var(--yq-gray-200); transition: border-color 0.2s; }
 .news-featured:hover { border-color: var(--yq-red); }
-.news-featured-media { flex: 1; min-height: 0; max-height: 268px; background: var(--yq-gray-200); overflow: hidden; }
+.news-featured-media { flex: 0 0 268px; min-height: 268px; max-height: 268px; background: var(--yq-gray-200); overflow: hidden; }
 .news-featured-media img { width: 100%; height: 100%; object-fit: cover; }
 .news-featured-body { padding: 22px 24px 26px; border-top: 1px solid var(--yq-gray-200); }
 .news-featured-body h3 { font-size: 24px; margin: 0 0 10px; line-height: 1.25; }

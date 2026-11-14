@@ -10,7 +10,11 @@
           <span>{{ formatDate(news.publishDate) }}</span>
           <span v-if="news.source" class="source">Source: {{ news.source }}</span>
         </div>
-        <div class="cover" v-if="news.coverImageUrl" :style="{ backgroundImage: `url(${news.coverImageUrl})` }"></div>
+        <div
+          class="cover yq-zoom-bg"
+          v-if="news.coverImageUrl"
+          :style="{ '--yq-zoom-image': `url(${news.coverImageUrl})` }"
+        ></div>
         <div class="body" v-html="news.content" />
       </article>
     </div>
@@ -47,5 +51,10 @@ function formatDate(d: string) { return new Date(d).toLocaleDateString('en-US', 
 .cover { height: 320px; background: var(--yq-gray-200); background-size: cover; background-position: center; border-radius: 6px; margin-bottom: 24px; }
 .body { font-size: 15px; line-height: 1.8; color: #333; }
 .body :deep(h2) { font-size: 20px; margin: 24px 0 12px; }
-.body :deep(img) { max-width: 100%; border-radius: 4px; }
+.body :deep(img) { max-width: 100%; border-radius: 4px; transform: scale(1); transition: transform 0.8s cubic-bezier(0.42, 0, 0.58, 1); }
+.body :deep(img:hover) { transform: scale(1.2); }
+@media (prefers-reduced-motion: reduce) {
+  .body :deep(img) { transition: transform 0.8s cubic-bezier(0.42, 0, 0.58, 1) !important; }
+  .body :deep(img:hover) { transform: scale(1.2); }
+}
 </style>

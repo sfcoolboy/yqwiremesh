@@ -14,7 +14,7 @@
         <div class="skeleton hero-skel" />
       </div>
       <div v-else-if="photos.length" class="gallery">
-        <div v-for="(photo, i) in photos" :key="i" class="gallery-item" @click="openLightbox(i)">
+        <div v-for="(photo, i) in photos" :key="i" class="gallery-item yq-zoom-media" @click="openLightbox(i)">
           <img :src="photo.imageUrl" :alt="photo.caption" loading="lazy" />
           <div class="gallery-caption">{{ photo.caption }}</div>
         </div>
@@ -76,8 +76,7 @@ onUnmounted(() => document.removeEventListener("keydown", onClose));
 
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 560px)); justify-content: center; gap: 40px; }
 .gallery-item { width: 100%; max-width: 560px; aspect-ratio: 4 / 3; cursor: pointer; overflow: hidden; position: relative; background: var(--yq-steel-800); }
-.gallery-item img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
-.gallery-item:hover img { transform: scale(1.05); }
+.gallery-item img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gallery-caption { position: absolute; bottom: 0; left: 0; right: 0; padding: 10px 14px; background: linear-gradient(transparent, rgba(14,16,18,0.85)); color: #fff; font-size: 13px; }
 .empty-gallery { text-align: center; color: #888; font-size: 15px; padding: 64px 24px; background: #fff; border: 1px dashed var(--yq-gray-200); }
 .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 200; display: flex; align-items: center; justify-content: center; }

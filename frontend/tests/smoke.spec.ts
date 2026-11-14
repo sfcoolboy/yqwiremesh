@@ -21,3 +21,38 @@ test('admin login page renders', async ({ page }) => {
   await expect(page.getByPlaceholder('请输入密码')).toBeVisible()
   await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
 })
+
+test('primary navigation opens the products page', async ({ page }) => {
+  await page.goto('/')
+
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Products' })
+    .click()
+
+  await expect(page).toHaveURL(/\/products$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible()
+})
+
+test('desktop and mobile screenshots render', async ({ page }, testInfo) => {
+  await page.goto('/')
+  await expect(page.locator('#app')).toBeVisible()
+
+  const desktop = await page.screenshot({ fullPage: true })
+  expect(desktop.byteLength).toBeGreaterThan(10_000)
+  await testInfo.attach('homepage-desktop.png', {
+    body: desktop,
+    contentType: 'image/png',
+  })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  await expect(page.locator('#app')).toBeVisible()
+
+  const mobile = await page.screenshot({ fullPage: true })
+  expect(mobile.byteLength).toBeGreaterThan(5_000)
+  await testInfo.attach('homepage-mobile.png', {
+    body: mobile,
+    contentType: 'image/png',
+  })
+})

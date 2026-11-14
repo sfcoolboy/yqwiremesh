@@ -19,7 +19,11 @@
         </div>
         <div class="news-list">
           <div v-for="n in filtered" :key="n.id" class="news-row" @click="goDetail(n.id)">
-            <div class="news-thumb" v-if="n.coverImageUrl" :style="{ backgroundImage: `url(${n.coverImageUrl})` }" />
+            <div
+              class="news-thumb yq-zoom-bg"
+              v-if="n.coverImageUrl"
+              :style="{ '--yq-zoom-image': `url(${n.coverImageUrl})` }"
+            />
             <div class="news-thumb empty" v-else />
             <div class="news-content">
               <span class="news-cat">{{ n.category }}</span>
