@@ -2,11 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Allow: /api/sitemap.xml
-Allow: /api/llms.txt
-Allow: /api/settings/public
-Disallow: /api/admin/
-Disallow: /uploads/
+Allow: /uploads/
 
 Sitemap: https://www.yqwiremesh.com/sitemap.xml
 
@@ -14,35 +10,29 @@ Sitemap: https://www.yqwiremesh.com/sitemap.xml
 User-agent: GPTBot
 Allow: /
 Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /uploads/
+Disallow: /api/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /uploads/
+Disallow: /api/
 
 User-agent: Claude-Web
 Allow: /
 Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /uploads/
+Disallow: /api/
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /uploads/
+Disallow: /api/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /uploads/
+Disallow: /api/
 
 User-agent: Bytespider
 Allow: /
 Disallow: /admin/
-Disallow: /api/admin/
-Disallow: /uploads/
+Disallow: /api/
