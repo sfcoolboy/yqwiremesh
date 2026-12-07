@@ -26,9 +26,9 @@ public class NewsController {
         return newsService.findByCategory(category);
     }
 
-    @GetMapping("/{id}")
-    public News get(@PathVariable Long id) {
-        return newsService.getById(id);
+    @GetMapping("/{idOrSlug}")
+    public News get(@PathVariable String idOrSlug) {
+        return newsService.getByIdOrSlug(idOrSlug);
     }
 
     @PostMapping

@@ -12,4 +12,16 @@
                  endDelimiter=";"/>
     </changeSet>
 
+    <changeSet id="002-add-slug-columns" author="yqmetals">
+        <addColumn tableName="product">
+            <column name="slug" type="VARCHAR(255)"/>
+        </addColumn>
+        <addColumn tableName="news">
+            <column name="slug" type="VARCHAR(255)"/>
+        </addColumn>
+        <addColumn tableName="category">
+            <column name="slug" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

@@ -26,9 +26,9 @@ public class ProductController {
         return productService.findByCategoryId(categoryId);
     }
 
-    @GetMapping("/{id}")
-    public Product get(@PathVariable Long id) {
-        return productService.getById(id);
+    @GetMapping("/{idOrSlug}")
+    public Product get(@PathVariable String idOrSlug) {
+        return productService.getByIdOrSlug(idOrSlug);
     }
 
     @PostMapping

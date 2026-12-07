@@ -14,10 +14,13 @@ public class Product {
     @TableId(type = IdType.AUTO)
     private Long id;
     private String name;
+    private String slug;
     private String description;
     private String specs;
     private String imageUrl;
     private Long categoryId;
+    @TableField(exist = false)
+    private String categorySlug;
     private Integer sort;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

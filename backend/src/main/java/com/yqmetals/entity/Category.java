@@ -13,6 +13,7 @@ public class Category {
     private Long parentId;
     private String type;
     private String nameEn;
+    private String slug;
     private Integer sort;
     private String description;
     private String specs;
