@@ -62,6 +62,14 @@ function baseUrl(): string {
   return (typeof window !== "undefined" && window.location.origin) || BASE_URL;
 }
 
+// 自引用 canonical：固定到 BASE_URL 主机，路径统一小写、去尾斜杠（根路径 "/" 除外），
+// 并丢弃全部查询参数，把 ?page=、?utm_*、筛选参数等归并到干净规范 URL。
+function canonicalUrl(routePath: string): string {
+  const path = routePath.toLowerCase();
+  const trimmed = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  return `${BASE_URL}${trimmed}`;
+}
+
 // Mirrors the two helpers in ProductDetail.vue so the JSON-Ld values read
 // exactly like the specification table shown to the visitor.
 function parseSpecs(value: any): any {
@@ -304,7 +312,7 @@ export function useMeta() {
       canonical.rel = "canonical";
       document.head.appendChild(canonical);
     }
-    canonical.href = window.location.origin + route.path;
+    canonical.href = canonicalUrl(route.path);
     setMeta("twitter:title", meta.title, "name");
     setMeta("twitter:description", meta.description, "name");
     setMeta("twitter:card", "summary_large_image", "name");
