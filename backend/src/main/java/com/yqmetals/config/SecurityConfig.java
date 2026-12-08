@@ -87,6 +87,7 @@ public class SecurityConfig implements WebMvcConfigurer {
                 .requestMatchers("/api/inquiries/public/**").permitAll()
                 .requestMatchers("/api/categories/tree").permitAll()
                 .requestMatchers("/api/categories/list/**").permitAll()
+                .requestMatchers("/api/categories/slug/**").permitAll()
                 .requestMatchers("/api/products", "/api/products/**").permitAll()
                 .requestMatchers("/api/news", "/api/news/**").permitAll()
                 .requestMatchers("/api/factory-images", "/api/factory-images/**").permitAll()

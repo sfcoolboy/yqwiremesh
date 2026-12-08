@@ -2,18 +2,23 @@ package com.yqmetals.controller;
 
 import com.yqmetals.entity.Category;
 import com.yqmetals.service.CategoryService;
+import com.yqmetals.service.ProductService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/categories")
 public class CategoryController {
 
     private final CategoryService categoryService;
+    private final ProductService productService;
 
-    public CategoryController(CategoryService categoryService) {
+    public CategoryController(CategoryService categoryService, ProductService productService) {
         this.categoryService = categoryService;
+        this.productService = productService;
     }
 
     @GetMapping("/tree")
@@ -29,6 +34,19 @@ public class CategoryController {
     @GetMapping("/{parentId}/children")
     public List<Category> children(@PathVariable Long parentId) {
         return categoryService.findByParentId(parentId);
+    }
+
+    // 分类落地页接口：按 slug 返回分类信息与其下产品列表，保证落地页有实质内容。
+    @GetMapping("/slug/{slug}")
+    public Map<String, Object> detailBySlug(@PathVariable String slug) {
+        Category category = categoryService.getBySlug(slug);
+        List<com.yqmetals.entity.Product> products =
+                category != null ? productService.findByCategoryId(category.getId()) : List.of();
+        // category 不存在时返回 null，前端据此走 not-found 分支；Map.of 不允许 null 值，故用 HashMap。
+        Map<String, Object> result = new HashMap<>();
+        result.put("category", category);
+        result.put("products", products);
+        return result;
     }
 
     @PostMapping

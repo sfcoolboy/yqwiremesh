@@ -39,6 +39,17 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
     }
 
     @Override
+    public Category getBySlug(String slug) {
+        if (slug == null || slug.isBlank()) {
+            return null;
+        }
+        return getOne(new LambdaQueryWrapper<Category>()
+                .eq(Category::getSlug, slug)
+                .eq(Category::getType, "PRODUCT")
+                .eq(Category::getDeleted, false), false);
+    }
+
+    @Override
     public boolean save(Category c) {
         if (c.getSlug() == null || c.getSlug().isBlank()) {
             c.setSlug(generateUniqueSlug(c.getNameEn(), null));
