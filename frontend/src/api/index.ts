@@ -136,6 +136,7 @@ export const api = {
       request('/categories/' + id, { method: 'PUT', body: JSON.stringify(data) }),
     delete: (id: number) => request('/categories/' + id, { method: 'DELETE' }),
     listByType: (type: string) => request('/categories/list/' + type),
+    getBySlug: (slug: string) => request('/categories/slug/' + slug),
     params: {
       listAll: () => request('/params'),
       create: (data: any) =>

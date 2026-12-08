@@ -29,6 +29,11 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
     title: "Product Details - YQ Metals",
     description: "View detailed specifications for our industrial metal products.",
   },
+  ProductCategory: {
+    title: "Products Category - YQ Metals",
+    description:
+      "Browse products in this category from YQ Metals. Steel grating and galvanized steel wire solutions with full specifications.",
+  },
   Factory: {
     title: "Our Factory | Manufacturing Facility Tour - YQ Metals",
     description: "Tour our 20,000 m2 production facility No. 229, Chengnan Industrial Park, Anping County, Hebei. CNC cutting, automated welding, and hot-dip galvanizing capabilities.",
@@ -53,6 +58,7 @@ const CRUMB_PATHS: Record<string, string> = {
   Home: "/",
   Products: "/products",
   ProductDetail: "/products",
+  ProductCategory: "/products",
   Factory: "/factory",
   News: "/news",
   NewsDetail: "/news",
@@ -93,6 +99,8 @@ function formatSpecValue(value: any, unit?: string): string {
 function routeCrumbs(name: string): string[] {
   switch (name) {
     case "Products":
+      return ["Home", "Products"];
+    case "ProductCategory":
       return ["Home", "Products"];
     case "Factory":
       return ["Home", "Factory"];
@@ -244,6 +252,33 @@ export function newsArticle(news: any): Record<string, unknown>[] {
       articleBody: toPlainText(news.content),
     },
     breadcrumb(["Home", "News", news.title], `/news/${news.slug}`),
+  ];
+}
+
+// 分类落地页结构化数据：CollectionPage 聚合该分类下产品列表，配套 BreadcrumbList，
+// 与分类落地页 URL 一致，帮助爬虫理解分类-产品层级关系。
+export function categoryPageSchema(category: any, products: any[]): Record<string, unknown>[] {
+  const base = baseUrl();
+  const slug = category?.slug;
+  const path = slug ? `/products/${slug}` : "/products";
+  const items = (products || [])
+    .filter((p) => p && p.slug)
+    .map((p, i) => ({
+      "@type": "Product",
+      position: i + 1,
+      name: p.name,
+      url: `${base}/products/${p.categorySlug || slug}/${p.slug}`,
+    }));
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: category?.nameEn,
+      description: category?.description,
+      url: base + path,
+      ...(items.length ? { itemListElement: items } : {}),
+    },
+    breadcrumb(["Home", "Products", category?.nameEn || "Category"], path),
   ];
 }
 

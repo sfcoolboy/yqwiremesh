@@ -4,6 +4,7 @@ import type { RouteRecordRaw, RouterHistory } from "vue-router";
 export const routes: RouteRecordRaw[] = [
   { path: "/", name: "Home", component: () => import("../views/Public/Home.vue") },
   { path: "/products", name: "Products", component: () => import("../views/Public/Products.vue") },
+  { path: "/products/:categorySlug", name: "ProductCategory", component: () => import("../views/Public/ProductCategory.vue") },
   { path: "/products/:categorySlug/:productSlug", name: "ProductDetail", component: () => import("../views/Public/ProductDetail.vue") },
   { path: "/factory", name: "Factory", component: () => import("../views/Public/Factory.vue") },
   { path: "/news", name: "News", component: () => import("../views/Public/News.vue") },

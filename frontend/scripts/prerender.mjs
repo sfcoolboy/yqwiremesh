@@ -59,17 +59,19 @@ try {
   // ---------- 3. 构建期拉取线上后端数据，获取动态路由的 slug 清单（硬失败） ----------
   let products
   let news
+  let categories
   try {
     products = await api.products.list()
     news = await api.news.list()
+    categories = await api.categories.listByType('PRODUCT')
   } catch (err) {
     console.error('[prerender] 拉取线上后端数据失败，构建中止：')
     console.error(err)
     process.exit(1)
   }
 
-  if (!Array.isArray(products) || !Array.isArray(news)) {
-    console.error('[prerender] 线上后端返回数据格式异常（products/news 非数组），构建中止。')
+  if (!Array.isArray(products) || !Array.isArray(news) || !Array.isArray(categories)) {
+    console.error('[prerender] 线上后端返回数据格式异常（products/news/categories 非数组），构建中止。')
     process.exit(1)
   }
 
@@ -90,6 +92,21 @@ try {
     routes.push({
       path: `/products/${product.categorySlug}/${product.slug}`,
       check: product.name,
+    })
+  }
+
+  // 分类落地页：为每个产品分类的 slug 产出 /products/<slug> 静态页，扩充收录面。
+  const seenCategorySlugs = new Set()
+  for (const cat of categories) {
+    if (!cat?.slug) {
+      console.error('[prerender] 分类缺少 slug，无法构建分类落地页路由，构建中止。')
+      process.exit(1)
+    }
+    if (seenCategorySlugs.has(cat.slug)) continue
+    seenCategorySlugs.add(cat.slug)
+    routes.push({
+      path: `/products/${cat.slug}`,
+      check: cat.nameEn,
     })
   }
 
