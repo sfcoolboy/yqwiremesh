@@ -1,19 +1,37 @@
 const BASE = '/api'
+// 构建期 SSR 预渲染在 Node 环境取数，fetch 需要绝对地址；浏览器运行时用相对 /api。
+// 可通过 .env 的 VITE_SSR_API_BASE 覆盖，默认指向线上后端。
+const SSR_API_BASE = import.meta.env.VITE_SSR_API_BASE || 'https://www.yqwiremesh.com/api'
 const tokenKey = 'yqmetals_token'
 const userKey = 'yqmetals_user'
 const roleKey = 'yqmetals_role'
 export const MAX_IMAGE_UPLOAD_SIZE = 3 * 1024 * 1024
 export const IMAGE_SIZE_LIMIT_MESSAGE = '图片太大，请控制在3MB以内上传'
 
-export const getToken = (): string | null => localStorage.getItem(tokenKey)
-export const setToken = (token: string): void => localStorage.setItem(tokenKey, token)
-export const clearToken = (): void => localStorage.removeItem(tokenKey)
+function hasStorage(): boolean {
+  return typeof localStorage !== 'undefined'
+}
+
+export const getToken = (): string | null =>
+  hasStorage() ? localStorage.getItem(tokenKey) : null
+export const setToken = (token: string): void => {
+  if (hasStorage()) localStorage.setItem(tokenKey, token)
+}
+export const clearToken = (): void => {
+  if (hasStorage()) localStorage.removeItem(tokenKey)
+}
+
+function resolveBase(): string {
+  return typeof window === 'undefined' ? SSR_API_BASE : BASE
+}
 
 function redirectToLogin(): void {
   clearToken()
-  localStorage.removeItem(userKey)
-  localStorage.removeItem(roleKey)
-  if (window.location.pathname !== '/admin/login') {
+  if (hasStorage()) {
+    localStorage.removeItem(userKey)
+    localStorage.removeItem(roleKey)
+  }
+  if (typeof window !== 'undefined' && window.location.pathname !== '/admin/login') {
     window.location.replace('/admin/login?expired=1')
   }
 }
@@ -36,7 +54,7 @@ async function request<T = any>(path: string, options: RequestInit = {}): Promis
 
   let response: Response
   try {
-    response = await fetch(BASE + path, { ...options, headers })
+    response = await fetch(resolveBase() + path, { ...options, headers })
   } catch {
     throw new Error('连接失败')
   }

@@ -1,5 +1,5 @@
 import { createSSRApp } from 'vue'
-import { renderToString } from '@vue/server-renderer'
+import { renderToString, type SSRContext } from '@vue/server-renderer'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
@@ -14,6 +14,7 @@ import './style.css'
 export interface SSRRenderResult {
   html: string
   headTags: string
+  stateScript: string
 }
 
 // SSR 渲染入口：用 createSSRApp + memory history 在构建期渲染指定路由，
@@ -34,9 +35,19 @@ export async function render(url: string): Promise<SSRRenderResult> {
   await router.push(url)
   await router.isReady()
 
-  const html = await renderToString(app)
+  const context: SSRContext = {}
+  const html = await renderToString(app, context)
   // renderSSRHead 内部已渲染标签，直接返回含 headTags 字符串的对象。
   const headTags = renderSSRHead(head).headTags
 
-  return { html, headTags }
+  // 将 onServerPrefetch 写入上下文的数据序列化为 window.__INITIAL_STATE__，
+  // 注入 HTML 供客户端水合复用，避免水合期重复请求与内容不一致。
+  let stateScript = ''
+  const ssrData = (context as { data?: Record<string, unknown> }).data
+  if (ssrData && Object.keys(ssrData).length > 0) {
+    const json = JSON.stringify(ssrData).replace(/</g, '\\u003c')
+    stateScript = `<script>window.__INITIAL_STATE__=${json}</script>`
+  }
+
+  return { html, headTags, stateScript }
 }

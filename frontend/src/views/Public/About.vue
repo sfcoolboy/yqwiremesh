@@ -146,19 +146,42 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useHead } from '@unhead/vue'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import { breadcrumb, localBusiness } from '../../composables/useMeta'
+import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
 
-const settings = ref<Record<string, string>>({})
+const { data: settings } = useSsrData<Record<string, string>>(
+  "about.settings",
+  async () => {
+    try {
+      return await api.settings.publicGet();
+    } catch {
+      return {};
+    }
+  },
+  {}
+)
+const { data: heroData } = useSsrData<string | null>(
+  "about.hero",
+  async () => {
+    try {
+      const data = await api.pageHeroes.getByPage('about')
+      return data && data.imageUrl ? data.imageUrl : null
+    } catch {
+      return null
+    }
+  },
+  null
+)
 
 const submitting = ref(false)
 const success = ref(false)
 const error = ref('')
-const heroImage = ref<string | null>(null)
+const heroImage = computed(() => heroData.value || '')
 
 const capacity = computed(() => settings.value['company.annual.capacity'] || '')
 const factoryArea = computed(() => settings.value['company.factory.area'] || '')
@@ -167,20 +190,6 @@ const products = computed(() => settings.value['company.products'] || '')
 
 const form = ref({ name: '', company: '', email: '', country: '', interestedProduct: '', message: '' })
 
-onMounted(async () => {
-    
-  try {
-    settings.value = await api.settings.publicGet()
-
-  } catch {
-    settings.value = {}
-  }
-
-  try {
-    const data = await api.pageHeroes.getByPage('about')
-    if (data && data.imageUrl) heroImage.value = data.imageUrl
-  } catch { heroImage.value = null }
-})
 
 // About 页结构化数据：SSR/CSR 下统一由 unhead 注入，设置就绪后才产出（路由级 useRouteMeta 不重复注入）。
 useHead({

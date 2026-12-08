@@ -74,72 +74,94 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
+import { useSsrData } from "../../composables/useSsrData";
 import { api } from "../../api";
 
 const route = useRoute();
 const router = useRouter();
-const categories = ref<any[]>([]);
-const selectedCat = ref<any>(null);
-const products = ref<any[]>([]);
-const loading = ref(true);
+// 在 setup 阶段捕获 query.cat，供 SSR 构建期与客户端水合共用同一选择逻辑。
+const initialCatId = route.query.cat ? Number(route.query.cat) : null;
 
-async function loadProductCounts(allProducts: any[]) {
-  const counts: Record<number, number> = {};
-  for (const p of allProducts) {
-    if (p.categoryId) counts[p.categoryId] = (counts[p.categoryId] || 0) + 1;
-  }
-  for (const cat of categories.value) cat.productCount = counts[cat.id] ?? 0;
+interface ProductsPageData {
+  categories: any[];
+  selectedCat: any;
+  products: any[];
 }
 
-async function autoSelectFirstAvailable() {
-  for (const cat of categories.value) {
-    if (cat.productCount > 0) { await selectCategory(cat); return; }
-  }
-}
-
-onMounted(async () => {
-  try {
-    categories.value = await api.categories.tree();
-  } catch {
-    categories.value = [];
-  }
-  try {
-    const allProducts = await api.products.list();
-    await loadProductCounts(allProducts);
-  } catch { /* ignore */ }
-  const pid = route.query.cat;
-  if (pid) {
-    const cat = categories.value.find((c: any) => c.id === Number(pid));
-    if (cat) {
-      await selectCategory(cat);
-      if (!products.value.length) await autoSelectFirstAvailable();
-    } else {
-      await autoSelectFirstAvailable();
+const { data: pageData, loading: ssrLoading } = useSsrData<ProductsPageData>(
+  "products.page",
+  async () => {
+    let cats: any[] = [];
+    try {
+      cats = await api.categories.tree();
+    } catch {
+      cats = [];
     }
-  } else {
-    await autoSelectFirstAvailable();
-  }
-  loading.value = false;
-});
+    let allProducts: any[] = [];
+    try {
+      allProducts = await api.products.list();
+    } catch {
+      allProducts = [];
+    }
+    const counts: Record<number, number> = {};
+    for (const p of allProducts) {
+      if (p.categoryId) counts[p.categoryId] = (counts[p.categoryId] || 0) + 1;
+    }
+    for (const cat of cats) cat.productCount = counts[cat.id] ?? 0;
+
+    let selected = initialCatId ? cats.find((c: any) => c.id === initialCatId) : null;
+    if (!selected) {
+      selected = cats.find((c: any) => c.productCount > 0) || null;
+    }
+
+    let products: any[] = [];
+    if (selected) {
+      try {
+        products = await api.products.byCategory(selected.id);
+      } catch {
+        products = [];
+      }
+      if (!products.length) {
+        const fallback = cats.find((c: any) => c.productCount > 0 && c.id !== selected.id);
+        if (fallback) {
+          selected = fallback;
+          try {
+            products = await api.products.byCategory(fallback.id);
+          } catch {
+            products = [];
+          }
+        }
+      }
+    }
+    return { categories: cats, selectedCat: selected, products };
+  },
+  { categories: [], selectedCat: null, products: [] }
+);
+
+const categories = computed(() => pageData.value.categories);
+const selectedCat = computed(() => pageData.value.selectedCat);
+const products = computed(() => pageData.value.products);
+const interactionLoading = ref(false);
+const loading = computed(() => ssrLoading.value || interactionLoading.value);
 
 async function selectCategory(cat: any) {
-  selectedCat.value = cat;
-  loading.value = true;
+  pageData.value.selectedCat = cat;
+  interactionLoading.value = true;
   try {
-    products.value = await api.products.byCategory(cat.id);
+    pageData.value.products = await api.products.byCategory(cat.id);
   } catch {
-    products.value = [];
+    pageData.value.products = [];
   } finally {
-    loading.value = false;
+    interactionLoading.value = false;
   }
 }
 
 function selectSub(sc: any) {
-  selectedCat.value = { ...selectedCat.value, selectedSub: sc };
+  pageData.value.selectedCat = { ...pageData.value.selectedCat, selectedSub: sc };
 }
 
 function goDetail(p: any) {

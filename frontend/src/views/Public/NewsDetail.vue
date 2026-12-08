@@ -23,20 +23,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import { newsArticle } from '../../composables/useMeta'
+import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
 
 const route = useRoute()
-const news = ref<any>(null)
 
-onMounted(async () => {
-  news.value = await api.news.get(route.params.newsSlug as string)
-})
+const { data: news } = useSsrData<any>(
+  "newsDetail",
+  async () => {
+    try {
+      return await api.news.get(route.params.newsSlug as string)
+    } catch {
+      return null
+    }
+  },
+  null
+)
 
 // 数据驱动的结构化数据：SSR/CSR 下统一由 unhead 注入，新闻数据就绪后才产出。
 useHead({

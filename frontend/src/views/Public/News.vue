@@ -41,23 +41,57 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
+import { useSsrData } from "../../composables/useSsrData";
 import { api } from "../../api";
 
 const router = useRouter();
-const allNews = ref<any[]>([]);
-const newsCategories = ref<any[]>([]);
 const filter = ref("All");
-const loading = ref(true);
-const heroImage = ref("");
+
+const { data: allNews, loading: newsListLoading } = useSsrData<any[]>(
+  "news.list",
+  async () => {
+    try {
+      return await api.news.list();
+    } catch {
+      return [];
+    }
+  },
+  []
+);
+const { data: newsCategories, loading: newsCatsLoading } = useSsrData<any[]>(
+  "news.categories",
+  async () => {
+    try {
+      return await api.categories.listByType("NEWS");
+    } catch {
+      return [];
+    }
+  },
+  []
+);
+const { data: heroData, loading: heroLoading } = useSsrData<string>(
+  "news.hero",
+  async () => {
+    try {
+      const h = await api.pageHeroes.getByPage("news");
+      return h?.imageUrl || "";
+    } catch {
+      return "";
+    }
+  },
+  ""
+);
 
 const cats = computed(() => ["All", ...newsCategories.value.map((c: any) => c.nameEn)]);
 const filtered = computed(() =>
   filter.value === "All" ? allNews.value : allNews.value.filter((n: any) => n.category === filter.value)
 );
+const heroImage = computed(() => heroData.value);
+const loading = computed(() => newsListLoading.value || newsCatsLoading.value || heroLoading.value);
 
 const cLabel = (c: string) => c;
 
@@ -68,21 +102,6 @@ function goDetail(n: any) {
 function formatDate(d: string) {
   return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
-
-onMounted(async () => {
-  try {
-    allNews.value = await api.news.list();
-  } catch {
-    allNews.value = [];
-  }
-  try {
-    newsCategories.value = await api.categories.listByType("NEWS");
-  } catch {
-    newsCategories.value = [];
-  }
-  try { const h = await api.pageHeroes.getByPage("news"); heroImage.value = h?.imageUrl || ""; } catch {}
-  loading.value = false;
-});
 </script>
 
 <style scoped>

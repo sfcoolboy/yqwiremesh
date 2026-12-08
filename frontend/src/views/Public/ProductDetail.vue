@@ -33,18 +33,48 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { computed } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import { productSchema } from '../../composables/useMeta'
+import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
 
 const route = useRoute()
-const product = ref<any>(null)
-const category = ref<any>(null)
-const categoryParams = ref<any[]>([])
+
+interface ProductDetailData {
+  product: any
+  category: any
+  categoryParams: any[]
+}
+
+const { data: detailData } = useSsrData<ProductDetailData>(
+  "productDetail",
+  async () => {
+    try {
+      const [detail, categories] = await Promise.all([
+        api.products.get(route.params.productSlug as string),
+        api.categories.listByType('PRODUCT'),
+      ])
+      const categoryItem = categories.find((item: any) => item.id === detail.categoryId)
+      const definitions = parseJson(categoryItem?.specs)
+      return {
+        product: detail,
+        category: categoryItem || null,
+        categoryParams: Array.isArray(definitions) ? definitions : [],
+      }
+    } catch {
+      return { product: null, category: null, categoryParams: [] }
+    }
+  },
+  { product: null, category: null, categoryParams: [] }
+)
+
+const product = computed(() => detailData.value.product)
+const category = computed(() => detailData.value.category)
+const categoryParams = computed(() => detailData.value.categoryParams)
 
 const specs = computed(() => {
   const raw = parseJson(product.value?.specs)
@@ -120,22 +150,6 @@ function formatSpecValue(value: any, unit?: string): string {
     ? text
     : `${text} ${unit}`
 }
-
-onMounted(async () => {
-  try {
-    const [detail, categories] = await Promise.all([
-      api.products.get(route.params.productSlug as string),
-      api.categories.listByType('PRODUCT'),
-    ])
-    product.value = detail
-    const categoryItem = categories.find((item: any) => item.id === detail.categoryId)
-    category.value = categoryItem
-    const definitions = parseJson(categoryItem?.specs)
-    categoryParams.value = Array.isArray(definitions) ? definitions : []
-  } catch {
-    product.value = null
-  }
-})
 
 // 数据驱动的结构化数据：SSR/CSR 下统一由 unhead 注入，产品数据就绪后才产出。
 useHead({

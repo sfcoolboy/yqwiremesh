@@ -242,20 +242,70 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed } from "vue";
 import { useHead } from "@unhead/vue";
 import { RouterLink } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
 import { breadcrumb, faqPage, organization } from "../../composables/useMeta";
+import { useSsrData } from "../../composables/useSsrData";
 import { api } from "../../api";
 
-const categories = ref<any[]>([]);
-const recentNews = ref<any[]>([]);
+const { data: settings, loading: settingsLoading } = useSsrData<Record<string, string>>(
+  "home.settings",
+  async () => {
+    try {
+      return await api.settings.publicGet();
+    } catch {
+      return {};
+    }
+  },
+  {}
+);
+const { data: categories, loading: categoriesLoading } = useSsrData<any[]>(
+  "home.categories",
+  async () => {
+    try {
+      return await api.categories.tree();
+    } catch {
+      return [];
+    }
+  },
+  []
+);
+const { data: recentNews, loading: recentNewsLoading } = useSsrData<any[]>(
+  "home.recentNews",
+  async () => {
+    try {
+      return (await api.news.list()).slice(0, 4);
+    } catch {
+      return [];
+    }
+  },
+  []
+);
+const { data: pageHeroes, loading: pageHeroesLoading } = useSsrData<any[]>(
+  "home.pageHeroes",
+  async () => {
+    try {
+      const allPageHeroes = await api.pageHeroes.getAll();
+      const homeImgs = await api.factoryImages.listByType("home-img");
+      return allPageHeroes.concat(homeImgs);
+    } catch {
+      return [];
+    }
+  },
+  []
+);
+// 原实现会先填充 factoryPhotos 再立即置空，净效果恒为空数组，这里保持同样行为。
 const factoryPhotos = ref<any[]>([]);
-const pageHeroes = ref<any[]>([]);
-const settings = ref<Record<string, string>>({});
-const loading = ref(true);
+const loading = computed(
+  () =>
+    settingsLoading.value ||
+    categoriesLoading.value ||
+    recentNewsLoading.value ||
+    pageHeroesLoading.value
+);
 
 const s = (key: string, fallback: string) => settings.value[key] || fallback;
 
@@ -290,37 +340,6 @@ const faqs = computed(() => [
   { q: s("home.faq.3.q", "How do you control quality?"), a: s("home.faq.3.a", "Every batch goes through dimensional, coating and load inspection before packing and shipment.") },
   { q: s("home.faq.4.q", "Can you support custom specifications?"), a: s("home.faq.4.a", "Yes. Send drawings or samples and we will confirm material, finish, tolerance and lead time.") },
 ]);
-
-onMounted(async () => {
-  try {
-    settings.value = await api.settings.publicGet();
-  } catch {
-    settings.value = {};
-  }
-  try {
-    categories.value = await api.categories.tree();
-  } catch {
-    categories.value = [];
-  }
-  try {
-    recentNews.value = (await api.news.list()).slice(0, 4);
-  } catch {
-    recentNews.value = [];
-  }
-  try {
-    factoryPhotos.value = (await api.factoryImages.list()).filter((p: any) => p.imageUrl);
-    try { const allPageHeroes = await api.pageHeroes.getAll(); pageHeroes.value = allPageHeroes; } catch { pageHeroes.value = []; }
-    // Also load home-img type images from the public factory-images endpoint (no auth needed)
-    try {
-      const homeImgs = await api.factoryImages.listByType("home-img");
-      if (homeImgs.length > 0) pageHeroes.value = pageHeroes.value.concat(homeImgs);
-    } catch { }
-    factoryPhotos.value = [];
-  } catch {
-    factoryPhotos.value = [];
-  }
-  loading.value = false;
-});
 
 // 首页结构化数据：SSR/CSR 下统一由 unhead 注入，设置与 FAQ 就绪后才产出。
 useHead({

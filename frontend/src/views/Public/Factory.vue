@@ -32,15 +32,42 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
+import { useSsrData } from "../../composables/useSsrData";
 import { api } from "../../api";
 
-const photos = ref<any[]>([]);
+const { data: photoData, loading: photoLoading } = useSsrData<any[]>(
+  "factory.photos",
+  async () => {
+    try {
+      const list = await api.factoryImages.forFactory();
+      return list.filter((p: any) => p.imageUrl).map((p: any) => ({ imageUrl: p.imageUrl, caption: p.caption || "" }));
+    } catch {
+      return [];
+    }
+  },
+  []
+);
+const { data: heroData, loading: heroLoading } = useSsrData<string>(
+  "factory.hero",
+  async () => {
+    try {
+      const h = await api.pageHeroes.getByPage("factory");
+      return h?.imageUrl || "";
+    } catch {
+      return "";
+    }
+  },
+  ""
+);
+
+const photos = computed(() => photoData.value);
+const heroImage = computed(() => heroData.value);
+const loading = computed(() => photoLoading.value || heroLoading.value);
+
 const lightboxIdx = ref<number | null>(null);
-const loading = ref(true);
-const heroImage = ref("");
 
 const prev = () => { if (lightboxIdx.value) lightboxIdx.value = (lightboxIdx.value - 1 + photos.value.length) % photos.value.length };
 const next = () => { if (lightboxIdx.value !== null) lightboxIdx.value = (lightboxIdx.value + 1) % photos.value.length };
@@ -49,18 +76,6 @@ const openLightbox = (i: number) => { lightboxIdx.value = i };
 function onClose(e: KeyboardEvent) {
   if (e.key === "Escape") lightboxIdx.value = null;
 }
-
-onMounted(async () => {
-  try {
-    const list = await api.factoryImages.forFactory();
-    photos.value = list.filter((p: any) => p.imageUrl).map((p: any) => ({ imageUrl: p.imageUrl, caption: p.caption || "" }));
-  } catch {
-    photos.value = [];
-  } finally {
-    try { const h = await api.pageHeroes.getByPage("factory"); heroImage.value = h?.imageUrl || ""; } catch {}
-  loading.value = false;
-  }
-});
 
 onMounted(() => {
   document.addEventListener("keydown", onClose);
