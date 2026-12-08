@@ -69,3 +69,7 @@ backend/update_pwd.sql
 *.out
 **/err*.log
 **/*.err.log
+
+### Local collaboration docs (private, not for public repo) ###
+AGENTS.md
+SEO-EXECUTION-PLAN.md
