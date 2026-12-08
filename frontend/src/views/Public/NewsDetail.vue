@@ -34,7 +34,7 @@ const route = useRoute()
 const news = ref<any>(null)
 
 onMounted(async () => {
-  news.value = await api.news.get(Number(route.params.id))
+  news.value = await api.news.get(route.params.newsSlug as string)
   if (news.value) setJsonLd(newsArticle(news.value))
 })
 

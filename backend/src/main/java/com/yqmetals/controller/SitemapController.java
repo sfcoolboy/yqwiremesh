@@ -60,8 +60,12 @@ public class SitemapController {
 
         // Product detail pages
         for (Product p : productList) {
+            if (p.getSlug() == null || p.getSlug().isBlank()
+                    || p.getCategorySlug() == null || p.getCategorySlug().isBlank()) {
+                continue;
+            }
             LocalDateTime lastmod = p.getUpdateTime() != null ? p.getUpdateTime() : p.getCreateTime();
-            sb.append(String.format("  <url><loc>%s/product/%d</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.6</priority>", baseUrl, p.getId(), lastmod.format(DateTimeFormatter.ISO_LOCAL_DATE)));
+            sb.append(String.format("  <url><loc>%s/products/%s/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.6</priority>", baseUrl, p.getCategorySlug(), p.getSlug(), lastmod.format(DateTimeFormatter.ISO_LOCAL_DATE)));
             if (p.getImageUrl() != null) {
                 sb.append(String.format("<image:image><image:loc>%s%s</image:loc><image:caption>%s</image:caption></image:image>", baseUrl, escapeXml(p.getImageUrl()), escapeXml(p.getName())));
             }
@@ -70,7 +74,10 @@ public class SitemapController {
 
         // News detail pages
         for (News n : newsList) {
-            sb.append(String.format("  <url><loc>%s/news/%d</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>", baseUrl, n.getId(), n.getPublishDate().format(DateTimeFormatter.ISO_LOCAL_DATE)));
+            if (n.getSlug() == null || n.getSlug().isBlank()) {
+                continue;
+            }
+            sb.append(String.format("  <url><loc>%s/news/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>", baseUrl, n.getSlug(), n.getPublishDate().format(DateTimeFormatter.ISO_LOCAL_DATE)));
             if (n.getCoverImageUrl() != null) {
                 sb.append(String.format("<image:image><image:loc>%s%s</image:loc><image:caption>%s</image:caption></image:image>", baseUrl, escapeXml(n.getCoverImageUrl()), escapeXml(n.getTitle())));
             }

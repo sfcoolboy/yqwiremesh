@@ -99,6 +99,7 @@ public class SecurityConfig implements WebMvcConfigurer {
                 .requestMatchers("/llms.txt").permitAll()
                 .requestMatchers("/api/llms.txt").permitAll()
                 .requestMatchers("/uploads/**").permitAll()
+                .requestMatchers("/redirect/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/params/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

@@ -122,7 +122,7 @@ function formatSpecValue(value: any, unit?: string): string {
 onMounted(async () => {
   try {
     const [detail, categories] = await Promise.all([
-      api.products.get(Number(route.params.id)),
+      api.products.get(route.params.productSlug as string),
       api.categories.listByType('PRODUCT'),
     ])
     product.value = detail

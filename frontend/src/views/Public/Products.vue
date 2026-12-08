@@ -33,7 +33,7 @@
         </aside>
         <main class="main">
           <div v-if="products.length" class="product-list">
-            <div v-for="p in products" :key="p.id" class="product-item" @click="goDetail(p.id)">
+            <div v-for="p in products" :key="p.id" class="product-item" @click="goDetail(p)">
               <div
                 class="p-img yq-zoom-bg"
                 v-if="p.imageUrl"
@@ -142,8 +142,8 @@ function selectSub(sc: any) {
   selectedCat.value = { ...selectedCat.value, selectedSub: sc };
 }
 
-function goDetail(id: number) {
-  router.push(`/product/${id}`);
+function goDetail(p: any) {
+  router.push(`/products/${p.categorySlug}/${p.slug}`);
 }
 </script>
 

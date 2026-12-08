@@ -133,7 +133,7 @@ export const api = {
   products: {
     list: () => request('/products'),
     byCategory: (categoryId: number) => request('/products/category/' + categoryId),
-    get: (id: number) => request('/products/' + id),
+    get: (idOrSlug: string) => request('/products/' + idOrSlug),
     create: (data: any) =>
       request('/products', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: number, data: any) =>
@@ -143,7 +143,7 @@ export const api = {
   news: {
     list: () => request('/news'),
     byCategory: (category: string) => request('/news/category/' + category),
-    get: (id: number) => request('/news/' + id),
+    get: (idOrSlug: string) => request('/news/' + idOrSlug),
     create: (data: any) =>
       request('/news', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: number, data: any) =>

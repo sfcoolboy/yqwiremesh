@@ -18,7 +18,7 @@
           <button v-for="c in cats" :key="c" :class="{ active: filter === c }" @click="filter = c">{{ cLabel(c) }}</button>
         </div>
         <div class="news-list">
-          <div v-for="n in filtered" :key="n.id" class="news-row" @click="goDetail(n.id)">
+          <div v-for="n in filtered" :key="n.id" class="news-row" @click="goDetail(n)">
             <div
               class="news-thumb yq-zoom-bg"
               v-if="n.coverImageUrl"
@@ -61,8 +61,8 @@ const filtered = computed(() =>
 
 const cLabel = (c: string) => c;
 
-function goDetail(id: number) {
-  router.push(`/news/${id}`);
+function goDetail(n: any) {
+  router.push(`/news/${n.slug}`);
 }
 
 function formatDate(d: string) {

@@ -5,10 +5,10 @@ import { useMeta } from "../composables/useMeta";
 const routes: RouteRecordRaw[] = [
   { path: "/", name: "Home", component: () => import("../views/Public/Home.vue") },
   { path: "/products", name: "Products", component: () => import("../views/Public/Products.vue") },
-  { path: "/product/:id", name: "ProductDetail", component: () => import("../views/Public/ProductDetail.vue") },
+  { path: "/products/:categorySlug/:productSlug", name: "ProductDetail", component: () => import("../views/Public/ProductDetail.vue") },
   { path: "/factory", name: "Factory", component: () => import("../views/Public/Factory.vue") },
   { path: "/news", name: "News", component: () => import("../views/Public/News.vue") },
-  { path: "/news/:id", name: "NewsDetail", component: () => import("../views/Public/NewsDetail.vue") },
+  { path: "/news/:newsSlug", name: "NewsDetail", component: () => import("../views/Public/NewsDetail.vue") },
   { path: "/about", name: "About", component: () => import("../views/Public/About.vue") },
   { path: "/admin/login", name: "AdminLogin", component: () => import("../views/Admin/Login.vue") },
   {

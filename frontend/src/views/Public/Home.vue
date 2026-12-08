@@ -175,7 +175,7 @@
         </div>
         <div v-if="recentNews.length" class="news-layout">
           <div class="news-featured-col">
-            <RouterLink :to="`/news/${recentNews[0].id}`" class="news-featured">
+            <RouterLink :to="`/news/${recentNews[0].slug}`" class="news-featured">
               <div class="news-featured-media yq-zoom-media">
                 <img v-if="recentNews[0].coverImageUrl" :src="recentNews[0].coverImageUrl" :alt="recentNews[0].title" loading="lazy" />
                 <div v-else class="media-placeholder"></div>
@@ -187,7 +187,7 @@
             </RouterLink>
           </div>
           <div class="news-list-col">
-            <RouterLink v-for="n in recentNews.slice(1, 4)" :key="n.id" :to="`/news/${n.id}`" class="news-item">
+            <RouterLink v-for="n in recentNews.slice(1, 4)" :key="n.id" :to="`/news/${n.slug}`" class="news-item">
               <div class="news-item-media yq-zoom-media">
                 <img v-if="n.coverImageUrl" :src="n.coverImageUrl" :alt="n.title" loading="lazy" />
                 <div v-else class="media-placeholder"></div>

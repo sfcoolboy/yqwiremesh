@@ -215,7 +215,7 @@ export function productSchema(product: any, category: any): Record<string, unkno
       manufacturer: { "@type": "Organization", name: "Anping Yuanquan Metals Int'l Co., Ltd.", url: base + "/" },
       ...(additional.length ? { additionalProperty: additional } : {}),
     },
-    breadcrumb(["Home", "Products", product.name], `/product/${product.id}`),
+    breadcrumb(["Home", "Products", product.name], `/products/${product.categorySlug}/${product.slug}`),
   ];
 }
 
@@ -238,11 +238,11 @@ export function newsArticle(news: any): Record<string, unknown>[] {
         name: "Anping Yuanquan Metals Int'l Co., Ltd.",
         logo: { "@type": "ImageObject", url: base + HERO_IMAGE },
       },
-      mainEntityOfPage: { "@type": "WebPage", "@id": base + `/news/${news.id}` },
+      mainEntityOfPage: { "@type": "WebPage", "@id": base + `/news/${news.slug}` },
       ...(image ? { image } : {}),
       articleBody: toPlainText(news.content),
     },
-    breadcrumb(["Home", "News", news.title], `/news/${news.id}`),
+    breadcrumb(["Home", "News", news.title], `/news/${news.slug}`),
   ];
 }
 

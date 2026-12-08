@@ -13,12 +13,14 @@ async function mockPublicApi(page: Page) {
       return
     }
 
-    if (path === '/api/products/1') {
+    if (path === '/api/products/hot-dip-galvanized-steel-wire') {
       await route.fulfill({
         json: {
           id: 1,
           name: 'Hot-dip Galvanized Steel Wire',
+          slug: 'hot-dip-galvanized-steel-wire',
           categoryId: 2,
+          categorySlug: 'galvanized-steel-wire',
           imageUrl: '/uploads/test.png',
           specs: JSON.stringify({ 1: '1.4 - 4.0', 2: '900 - 2200', 3: '60 - 180' }),
         },
@@ -32,14 +34,18 @@ async function mockPublicApi(page: Page) {
           {
             id: 1,
             name: 'Hot-dip Galvanized Steel Wire',
+            slug: 'hot-dip-galvanized-steel-wire',
             categoryId: 2,
+            categorySlug: 'galvanized-steel-wire',
             imageUrl: '/uploads/test.png',
             specs: JSON.stringify({ 1: '1.4 - 4.0' }),
           },
           {
             id: 2,
             name: 'Welded Steel Grating',
+            slug: 'welded-steel-grating',
             categoryId: 2,
+            categorySlug: 'galvanized-steel-wire',
             imageUrl: '/uploads/test.png',
             specs: JSON.stringify({ 1: '25 x 25' }),
           },
@@ -54,13 +60,17 @@ async function mockPublicApi(page: Page) {
           {
             id: 1,
             name: 'Hot-dip Galvanized Steel Wire',
+            slug: 'hot-dip-galvanized-steel-wire',
             categoryId: 2,
+            categorySlug: 'galvanized-steel-wire',
             imageUrl: '/uploads/test.png',
           },
           {
             id: 2,
             name: 'Welded Steel Grating',
+            slug: 'welded-steel-grating',
             categoryId: 2,
+            categorySlug: 'galvanized-steel-wire',
             imageUrl: '/uploads/test.png',
           },
         ],
@@ -118,6 +128,7 @@ async function mockPublicApi(page: Page) {
           {
             id: 1,
             title: 'Factory update',
+            slug: 'factory-update',
             summary: 'Production update',
             category: 'Company News',
             coverImageUrl: '/uploads/test.png',
@@ -126,6 +137,7 @@ async function mockPublicApi(page: Page) {
           {
             id: 2,
             title: 'Export update',
+            slug: 'export-update',
             summary: 'Shipment update',
             category: 'Industry News',
             coverImageUrl: '/uploads/test.png',
@@ -136,11 +148,12 @@ async function mockPublicApi(page: Page) {
       return
     }
 
-    if (path === '/api/news/1') {
+    if (path === '/api/news/factory-update') {
       await route.fulfill({
         json: {
           id: 1,
           title: 'Factory update',
+          slug: 'factory-update',
           category: 'Company News',
           coverImageUrl: '/uploads/test.png',
           publishDate: '2026-11-14T00:00:00',
@@ -186,7 +199,7 @@ test('homepage alignment and stats spacing', async ({ page }) => {
 
 test('product detail uses centered two-column layout and zooming image', async ({ page }) => {
   await mockPublicApi(page)
-  await page.goto('/product/1')
+  await page.goto('/products/galvanized-steel-wire/hot-dip-galvanized-steel-wire')
   await page.getByRole('heading', { level: 1, name: 'Hot-dip Galvanized Steel Wire' }).waitFor()
 
   const layout = await page.evaluate(() => {
@@ -271,7 +284,7 @@ test('home news and news detail images use the same reversible zoom', async ({ p
   await page.waitForTimeout(850)
   expect(await homeNewsImage.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a)).toBeCloseTo(1, 2)
 
-  await page.goto('/news/1')
+  await page.goto('/news/factory-update')
   const cover = page.locator('.cover')
   await cover.waitFor()
   await cover.hover()
@@ -293,7 +306,7 @@ test('home news and news detail images use the same reversible zoom', async ({ p
 test('image zoom remains active when reduced motion is requested', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockPublicApi(page)
-  await page.goto('/product/1')
+  await page.goto('/products/galvanized-steel-wire/hot-dip-galvanized-steel-wire')
 
   const image = page.locator('.detail-img')
   await image.waitFor()
