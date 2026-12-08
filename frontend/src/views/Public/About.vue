@@ -147,9 +147,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useHead } from '@unhead/vue'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
-import { breadcrumb, localBusiness, setJsonLd } from '../../composables/useMeta'
+import { breadcrumb, localBusiness } from '../../composables/useMeta'
 import { api } from '../../api'
 
 const settings = ref<Record<string, string>>({})
@@ -179,8 +180,16 @@ onMounted(async () => {
     const data = await api.pageHeroes.getByPage('about')
     if (data && data.imageUrl) heroImage.value = data.imageUrl
   } catch { heroImage.value = null }
+})
 
-  setJsonLd([localBusiness(settings.value), breadcrumb(['Home', 'About'], '/about')])
+// About 页结构化数据：SSR/CSR 下统一由 unhead 注入，设置就绪后才产出（路由级 useRouteMeta 不重复注入）。
+useHead({
+  script: () => [
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify([localBusiness(settings.value), breadcrumb(['Home', 'About'], '/about')]),
+    },
+  ],
 })
 
 async function submit() {

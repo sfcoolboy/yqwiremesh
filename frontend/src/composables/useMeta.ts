@@ -1,4 +1,5 @@
-import type { RouteLocationNormalized } from "vue-router";
+import { useRoute } from "vue-router";
+import { useHead } from "@unhead/vue";
 
 // 构建期由 .env 里的 VITE_BASE_URL 注入；本地或 CI 未配时回退到正式域名。
 // 运行时 baseUrl() 还会用 window.location.origin 再兜底一次，所以 og:image 等
@@ -246,21 +247,6 @@ export function newsArticle(news: any): Record<string, unknown>[] {
   ];
 }
 
-// Injects or replaces the single <script type="application/ld+json"> block.
-// Passing null removes it, which is how a page component takes over from the
-// generic schema installed by the router guard.
-export function setJsonLd(
-  schema: Record<string, unknown> | Record<string, unknown>[] | null,
-): void {
-  const existing = document.head.querySelector('script[type="application/ld+json"]');
-  if (existing) existing.remove();
-  if (!schema) return;
-  const el = document.createElement("script");
-  el.type = "application/ld+json";
-  el.textContent = Array.isArray(schema) ? JSON.stringify(schema) : JSON.stringify(schema);
-  document.head.appendChild(el);
-}
-
 // News content is stored as rich HTML, but Schema.org articleBody must be
 // plain text. Strip tags and decode the most common HTML entities.
 export function toPlainText(html: unknown): string {
@@ -290,64 +276,59 @@ export function toPlainText(html: unknown): string {
     .trim();
 }
 
-export function useMeta() {
-  function updateMeta(route: RouteLocationNormalized) {
-    const name = route.name as string;
-    const meta = PAGE_META[name];
-    if (!meta) return;
-    document.title = meta.title;
-    setMeta("description", meta.description);
-    setMeta("keywords", "steel grating manufacturer, galvanized steel wire, hot dip galvanized grating, wire mesh supplier China, industrial metal products, Anping Yuanquan Metals");
-    setMeta("og:title", meta.title, "property");
-    setMeta("og:description", meta.description, "property");
-    setMeta("og:type", "website", "property");
-    const image = ROUTE_IMAGE[name];
-    if (image) {
-      setMeta("og:image", image, "property");
-      setMeta("twitter:image", image, "name");
-    }
-    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.rel = "canonical";
-      document.head.appendChild(canonical);
-    }
-    canonical.href = canonicalUrl(route.path);
-    setMeta("twitter:title", meta.title, "name");
-    setMeta("twitter:description", meta.description, "name");
-    setMeta("twitter:card", "summary_large_image", "name");
-
-    // Data-driven schemas (Home FAQ, product specs, news article) are
-    // installed by the page component once its async data arrives.
-    const schema = staticSchema(name, route.path);
-    if (schema !== null) setJsonLd(schema);
+// 路由级 head 注入：用 unhead useHead 在 SSR/CSR 下统一注入 title/description/
+// canonical/og/twitter 与静态结构化数据。数据驱动的 schema（Home FAQ、产品、
+// 新闻）由各页面组件用 useHead 自行注入。
+function staticSchema(name: string, routePath: string): Record<string, unknown> | Record<string, unknown>[] | null {
+  switch (name) {
+    case "Home":
+    case "ProductDetail":
+    case "NewsDetail":
+    case "About":
+      return null;
+    default:
+      return breadcrumb(routeCrumbs(name), routePath);
   }
+}
 
-  // Schemas that depend on data loaded asynchronously by the page component
-  // (Home FAQ, product specs, news article) are cleared here and reinstalled
-  // once that data arrives.
-  function staticSchema(name: string, routePath: string): Record<string, unknown> | Record<string, unknown>[] | null {
-    switch (name) {
-      case "Home":
-      case "ProductDetail":
-      case "NewsDetail":
-        return null;
-      case "About":
-        return [localBusiness(), breadcrumb(["Home", "About"], routePath)];
-      default:
-        return breadcrumb(routeCrumbs(name), routePath);
-    }
-  }
-  function setMeta(name: string, content: string, attr = "name") {
-    const sel = `${attr}="${name}"`;
-    let el = document.querySelector<HTMLMetaElement>(`meta[${sel}]`);
-    if (!el) {
-      el = document.createElement("meta");
-      el.setAttribute(attr, name);
-      document.head.appendChild(el);
-    }
-    el.content = content;
-  }
-
-  return { updateMeta };
+export function useRouteMeta() {
+  const route = useRoute();
+  useHead({
+    title: () => {
+      const meta = PAGE_META[route.name as string];
+      return meta?.title;
+    },
+    meta: () => {
+      const name = route.name as string;
+      const meta = PAGE_META[name];
+      if (!meta) return [];
+      const image = ROUTE_IMAGE[name];
+      return [
+        { name: "description", content: meta.description },
+        {
+          name: "keywords",
+          content: "steel grating manufacturer, galvanized steel wire, hot dip galvanized grating, wire mesh supplier China, industrial metal products, Anping Yuanquan Metals",
+        },
+        { property: "og:title", content: meta.title },
+        { property: "og:description", content: meta.description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:title", content: meta.title },
+        { name: "twitter:description", content: meta.description },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...(image
+          ? [
+              { property: "og:image", content: image },
+              { name: "twitter:image", content: image },
+            ]
+          : []),
+      ];
+    },
+    link: () => [{ rel: "canonical", href: canonicalUrl(route.path) }],
+    script: () => {
+      const schema = staticSchema(route.name as string, route.path);
+      return schema
+        ? [{ type: "application/ld+json", innerHTML: JSON.stringify(schema) }]
+        : [];
+    },
+  });
 }

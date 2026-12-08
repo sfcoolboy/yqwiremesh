@@ -1,8 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
-import type { RouteRecordRaw } from "vue-router";
-import { useMeta } from "../composables/useMeta";
+import type { RouteRecordRaw, RouterHistory } from "vue-router";
 
-const routes: RouteRecordRaw[] = [
+export const routes: RouteRecordRaw[] = [
   { path: "/", name: "Home", component: () => import("../views/Public/Home.vue") },
   { path: "/products", name: "Products", component: () => import("../views/Public/Products.vue") },
   { path: "/products/:categorySlug/:productSlug", name: "ProductDetail", component: () => import("../views/Public/ProductDetail.vue") },
@@ -31,28 +30,26 @@ const routes: RouteRecordRaw[] = [
   },
 ];
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
-  scrollBehavior: () => ({ top: 0 }),
-});
+// 工厂化：CSR 用 createWebHistory，SSR（构建期预渲染）传 createMemoryHistory，
+// 避免模块顶层直接调用 createWebHistory 在 node 环境下访问 window 而崩溃。
+export function createAppRouter(history?: RouterHistory) {
+  const router = createRouter({
+    history: history || createWebHistory(),
+    routes,
+    scrollBehavior: () => ({ top: 0 }),
+  });
 
-const { updateMeta } = useMeta();
+  router.beforeEach((to) => {
+    // SSR 无 localStorage，跳过鉴权守卫（构建期只渲染公共路由）。
+    if (typeof window === "undefined") return;
+    const token = localStorage.getItem("yqmetals_token");
+    if (to.path.startsWith("/admin") && to.name !== "AdminLogin" && !token) {
+      return { name: "AdminLogin", query: { expired: "1" } };
+    }
+    if (to.name === "AdminLogin" && token) {
+      return { name: "Dashboard" };
+    }
+  });
 
-router.beforeEach((to) => {
-  const token = localStorage.getItem("yqmetals_token");
-  if (to.path.startsWith("/admin") && to.name !== "AdminLogin" && !token) {
-    return { name: "AdminLogin", query: { expired: "1" } };
-  }
-  if (to.name === "AdminLogin" && token) {
-    return { name: "Dashboard" };
-  }
-});
-
-router.afterEach((to) => {
-  if ((to.meta as any).public !== false) {
-    updateMeta(to);
-  }
-});
-
-export default router;
+  return router;
+}

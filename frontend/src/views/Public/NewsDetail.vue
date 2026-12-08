@@ -24,10 +24,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
-import { newsArticle, setJsonLd } from '../../composables/useMeta'
+import { newsArticle } from '../../composables/useMeta'
 import { api } from '../../api'
 
 const route = useRoute()
@@ -35,7 +36,19 @@ const news = ref<any>(null)
 
 onMounted(async () => {
   news.value = await api.news.get(route.params.newsSlug as string)
-  if (news.value) setJsonLd(newsArticle(news.value))
+})
+
+// 数据驱动的结构化数据：SSR/CSR 下统一由 unhead 注入，新闻数据就绪后才产出。
+useHead({
+  script: () =>
+    news.value
+      ? [
+          {
+            type: 'application/ld+json',
+            innerHTML: JSON.stringify(newsArticle(news.value)),
+          },
+        ]
+      : [],
 })
 
 function formatDate(d: string) { return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }

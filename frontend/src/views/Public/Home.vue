@@ -243,10 +243,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
+import { useHead } from "@unhead/vue";
 import { RouterLink } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
-import { breadcrumb, faqPage, organization, setJsonLd } from "../../composables/useMeta";
+import { breadcrumb, faqPage, organization } from "../../composables/useMeta";
 import { api } from "../../api";
 
 const categories = ref<any[]>([]);
@@ -319,7 +320,20 @@ onMounted(async () => {
     factoryPhotos.value = [];
   }
   loading.value = false;
-  setJsonLd([organization(settings.value), faqPage(faqs.value), breadcrumb(["Home"], "/")]);
+});
+
+// 首页结构化数据：SSR/CSR 下统一由 unhead 注入，设置与 FAQ 就绪后才产出。
+useHead({
+  script: () => [
+    {
+      type: "application/ld+json",
+      innerHTML: JSON.stringify([
+        organization(settings.value),
+        faqPage(faqs.value),
+        breadcrumb(["Home"], "/"),
+      ]),
+    },
+  ],
 });
 
 const formatDate = (d: string) => new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });

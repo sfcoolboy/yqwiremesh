@@ -34,14 +34,16 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
+import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
-import { productSchema, setJsonLd } from '../../composables/useMeta'
+import { productSchema } from '../../composables/useMeta'
 import { api } from '../../api'
 
 const route = useRoute()
 const product = ref<any>(null)
+const category = ref<any>(null)
 const categoryParams = ref<any[]>([])
 
 const specs = computed(() => {
@@ -126,13 +128,26 @@ onMounted(async () => {
       api.categories.listByType('PRODUCT'),
     ])
     product.value = detail
-    const category = categories.find((item: any) => item.id === detail.categoryId)
-    const definitions = parseJson(category?.specs)
+    const categoryItem = categories.find((item: any) => item.id === detail.categoryId)
+    category.value = categoryItem
+    const definitions = parseJson(categoryItem?.specs)
     categoryParams.value = Array.isArray(definitions) ? definitions : []
-    setJsonLd(productSchema(product.value, category))
   } catch {
     product.value = null
   }
+})
+
+// 数据驱动的结构化数据：SSR/CSR 下统一由 unhead 注入，产品数据就绪后才产出。
+useHead({
+  script: () =>
+    product.value
+      ? [
+          {
+            type: 'application/ld+json',
+            innerHTML: JSON.stringify(productSchema(product.value, category.value)),
+          },
+        ]
+      : [],
 })
 </script>
 
