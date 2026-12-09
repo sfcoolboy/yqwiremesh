@@ -1,6 +1,11 @@
 <template>
   <div>
     <h1>询单管理</h1>
+    <div class="source-stats">
+      <span class="source-tag mobile">移动端 {{ sourceCounts.mobile }}</span>
+      <span class="source-tag desktop">PC端 {{ sourceCounts.desktop }}</span>
+      <span class="source-tag other">其他 {{ sourceCounts.other }}</span>
+    </div>
     <div class="toolbar">
       <select v-model="filterStatus" class="filter">
         <option value="">全部状态</option>
@@ -11,7 +16,7 @@
       </select>
     </div>
     <table class="data-table">
-      <thead><tr><th>询盘日期</th><th>客户姓名</th><th>客户所在公司</th><th>客户邮箱</th><th>客户所在国家/地区</th><th>客户感兴趣产品</th><th>询盘内容</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
+      <thead><tr><th>询单日期</th><th>客户姓名</th><th>客户所在公司</th><th>客户邮箱</th><th>客户所在国家/地区</th><th>客户感兴趣产品</th><th>询单内容</th><th>来源</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
       <tbody>
         <tr v-for="q in filtered" :key="q.id">
           <td>{{ formatDate(q.createTime) }}</td>
@@ -21,6 +26,7 @@
           <td>{{ q.country || '—' }}</td>
           <td>{{ q.interestedProduct || q.categoryId || '—' }}</td>
           <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
+          <td><span class="badge source" :class="q.source || 'other'">{{ sourceLabel(q.source) }}</span></td>
           <td><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
           <td v-if="isAdmin">
             <span v-if="q.assignedTo" class="assignee">{{ userName(q.assignedTo) }}</span>
@@ -29,25 +35,26 @@
             </button>
           </td>
         </tr>
-        <tr v-if="!filtered.length"><td :colspan="isAdmin ? 9 : 8" class="empty">暂无询单</td></tr>
+        <tr v-if="!filtered.length"><td :colspan="isAdmin ? 10 : 9" class="empty">暂无询单</td></tr>
       </tbody>
     </table>
 
     <div v-if="detailOpen" class="modal-overlay">
       <div class="modal detail-modal">
-        <h2>询盘详情</h2>
+        <h2>询单详情</h2>
         <div class="detail-grid">
-          <div><label>询盘日期</label><span>{{ formatDate(detailTarget?.createTime) }}</span></div>
+          <div><label>询单日期</label><span>{{ formatDate(detailTarget?.createTime) }}</span></div>
           <div><label>客户姓名</label><span>{{ detailTarget?.name }}</span></div>
           <div><label>客户所在公司</label><span>{{ detailTarget?.company || '—' }}</span></div>
           <div><label>客户邮箱</label><span><a :href="`mailto:${detailTarget?.email}`">{{ detailTarget?.email }}</a></span></div>
           <div><label>客户所在国家/地区</label><span>{{ detailTarget?.country || '—' }}</span></div>
           <div><label>客户感兴趣产品</label><span>{{ detailTarget?.interestedProduct || detailTarget?.categoryId || '—' }}</span></div>
+          <div><label>来源</label><span>{{ sourceLabel(detailTarget?.source) }}</span></div>
           <div><label>状态</label><span>{{ statusLabel(detailTarget?.status) }}</span></div>
           <div v-if="isAdmin"><label>负责人</label><span>{{ detailTarget?.assignedTo ? userName(detailTarget.assignedTo) : '未分配' }}</span></div>
         </div>
         <div class="detail-message">
-          <label>询盘内容</label>
+          <label>询单内容</label>
           <div class="message-body">{{ detailTarget?.message || '—' }}</div>
         </div>
         <div class="actions">
@@ -58,7 +65,7 @@
 
     <div v-if="assignModalOpen" class="modal-overlay">
       <div class="modal">
-        <h2>{{ assignTarget?.assignedTo ? '重新分配询盘' : '分配询盘' }}</h2>
+        <h2>{{ assignTarget?.assignedTo ? '重新分配询单' : '分配询单' }}</h2>
         <p class="assign-info">{{ assignTarget?.name }} · {{ assignTarget?.company || '—' }} · {{ assignTarget?.country || '—' }}</p>
         <div class="field">
           <label>选择业务员</label>
@@ -80,6 +87,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
+import { sourceLabel } from '../../utils/device'
 
 const isAdmin = computed(() => localStorage.getItem('yqmetals_role') === 'ADMIN')
 const inquiries = ref<any[]>([])
@@ -98,6 +106,15 @@ const salesUsers = computed(() => users.value.filter((u: any) => u.role === 'SAL
 const filtered = computed(() =>
   filterStatus.value ? inquiries.value.filter((q: any) => q.status === filterStatus.value) : inquiries.value
 )
+
+const sourceCounts = computed(() => {
+  const counts: Record<string, number> = { mobile: 0, desktop: 0, other: 0 }
+  for (const q of inquiries.value) {
+    const key = q.source || 'other'
+    counts[key] = (counts[key] || 0) + 1
+  }
+  return counts
+})
 
 async function load() {
   inquiries.value = isAdmin.value ? await api.inquiries.getAll() : await api.inquiries.getMine()
@@ -157,6 +174,11 @@ onMounted(load)
 
 <style scoped>
 h1 { font-size: 22px; margin-bottom: 16px; }
+.source-stats { display: flex; gap: 8px; margin-bottom: 16px; }
+.source-tag { padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.source-tag.mobile { background: #d1ecf1; color: #0c5460; }
+.source-tag.desktop { background: #d4edda; color: #155724; }
+.source-tag.other { background: var(--yq-gray-200); color: #666; }
 .toolbar { margin-bottom: 16px; }
 .filter { padding: 6px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; overflow: hidden; }
@@ -170,6 +192,9 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .badge.ASSIGNED { background: #d1ecf1; color: #0c5460; }
 .badge.IN_PROGRESS { background: #d4edda; color: #155724; }
 .badge.CLOSED { background: var(--yq-gray-200); color: #666; }
+.badge.source.mobile { background: #d1ecf1; color: #0c5460; }
+.badge.source.desktop { background: #d4edda; color: #155724; }
+.badge.source.other { background: var(--yq-gray-200); color: #666; }
 .assignee { font-size: 12px; color: #666; margin-right: 8px; }
 .btn-assign { padding: 4px 10px; border: 1px solid var(--yq-red); color: var(--yq-red); background: #fff; border-radius: 4px; font-size: 12px; cursor: pointer; }
 .btn-assign:hover { background: var(--yq-red); color: #fff; }

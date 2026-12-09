@@ -80,7 +80,7 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             case "news" -> "新闻";
             case "factory-images" -> "工厂图片";
             case "settings" -> "系统设置";
-            case "inquiries" -> "询盘";
+            case "inquiries" -> "询单";
             default -> resource;
         };
         return switch (method) {

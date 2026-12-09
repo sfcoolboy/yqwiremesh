@@ -22,7 +22,7 @@ public class EmailService {
     }
 
     /**
-     * 发送询盘通知。收件人始终以管理后台的 mail.recipient 为准，
+     * 发送询单通知。收件人始终以管理后台的 mail.recipient 为准，
      * 不再混用 application.yml 里的 spring.mail.username。
      */
     public void sendInquiryNotification(String subject, String body) {

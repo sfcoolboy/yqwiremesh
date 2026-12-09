@@ -24,4 +24,16 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="003-add-inquiry-source" author="yqmetals">
+        <addColumn tableName="inquiry">
+            <column name="source" type="VARCHAR(20)" defaultValue="other"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="004-add-inquiry-interested-product" author="yqmetals">
+        <addColumn tableName="inquiry">
+            <column name="interested_product" type="VARCHAR(200)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

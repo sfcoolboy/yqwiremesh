@@ -153,6 +153,7 @@ import PublicFooter from '../../components/PublicFooter.vue'
 import { breadcrumb, localBusiness } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
+import { getDeviceSource } from '../../utils/device'
 
 const { data: settings } = useSsrData<Record<string, string>>(
   "about.settings",
@@ -206,7 +207,7 @@ async function submit() {
   success.value = false
   error.value = ''
   try {
-    await api.inquiries.publicSubmit(form.value)
+    await api.inquiries.publicSubmit({ ...form.value, source: getDeviceSource() })
     success.value = true
     form.value = { name: '', company: '', email: '', country: '', interestedProduct: '', message: '' }
   } catch (e: any) {

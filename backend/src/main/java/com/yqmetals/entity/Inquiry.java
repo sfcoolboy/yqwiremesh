@@ -22,6 +22,7 @@ public class Inquiry {
     private Long categoryId;
     private String interestedProduct;
     private String message;
+    private String source;
     private InquiryStatus status;
     private Long assignedTo;
     @TableField(fill = FieldFill.INSERT)

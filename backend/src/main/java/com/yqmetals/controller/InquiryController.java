@@ -49,9 +49,10 @@ public class InquiryController {
         inquiry.setCategoryId(req.categoryId());
         inquiry.setInterestedProduct(req.interestedProduct());
         inquiry.setMessage(req.message());
+        inquiry.setSource(req.source());
         inquiry.setStatus(com.yqmetals.common.enums.InquiryStatus.NEW);
         inquiryService.save(inquiry);
-        emailService.sendInquiryNotification("新询盘通知 - " + inquiry.getName(), buildInquiryEmailBody(inquiry));
+        emailService.sendInquiryNotification("新询单通知 - " + inquiry.getName(), buildInquiryEmailBody(inquiry));
         return ResponseEntity.ok(Map.of("id", inquiry.getId(), "message", "Inquiry submitted"));
     }
 
@@ -73,7 +74,7 @@ public class InquiryController {
         Long assigneeId = body.get("assigneeId");
         Inquiry before = inquiryService.getById(id);
         if (before == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "询盘不存在"));
+            return ResponseEntity.badRequest().body(Map.of("error", "询单不存在"));
         }
         if (assigneeId == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "请选择业务员"));
@@ -112,7 +113,7 @@ public class InquiryController {
             // Never block assignment because of audit logging.
         }
 
-        String emailSubject = (previousAssignee == null ? "新询盘分配通知 - " : "询盘重新分配通知 - ")
+        String emailSubject = (previousAssignee == null ? "新询单分配通知 - " : "询单重新分配通知 - ")
                 + before.getName();
         boolean emailSent = emailService.sendEmail(workEmail, emailSubject, buildInquiryEmailBody(before));
         Map<String, Object> result = new LinkedHashMap<>();
@@ -125,15 +126,15 @@ public class InquiryController {
     }
 
     private String buildInquiryEmailBody(Inquiry inquiry) {
-        return "询盘编号：" + value(inquiry.getId())
-                + "\n询盘日期：" + formatInquiryDate(inquiry)
+        return "询单编号：" + value(inquiry.getId())
+                + "\n询单日期：" + formatInquiryDate(inquiry)
                 + "\n客户姓名：" + value(inquiry.getName())
                 + "\n客户所在公司：" + value(inquiry.getCompany())
                 + "\n客户邮箱：" + value(inquiry.getEmail())
                 + "\n客户电话：" + value(inquiry.getPhone())
                 + "\n客户所在国家/地区：" + value(inquiry.getCountry())
                 + "\n客户感兴趣产品：" + value(inquiry.getInterestedProduct())
-                + "\n询盘内容：" + value(inquiry.getMessage());
+                + "\n询单内容：" + value(inquiry.getMessage());
     }
 
     private String formatInquiryDate(Inquiry inquiry) {
@@ -187,6 +188,7 @@ public class InquiryController {
             String phone,
             Long categoryId,
             String interestedProduct,
-            @NotBlank String message
+            @NotBlank String message,
+            String source
     ) {}
 }
