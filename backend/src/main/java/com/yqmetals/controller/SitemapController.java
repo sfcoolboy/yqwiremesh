@@ -2,8 +2,10 @@ package com.yqmetals.controller;
 
 import com.yqmetals.entity.News;
 import com.yqmetals.entity.Product;
+import com.yqmetals.entity.Category;
 import com.yqmetals.service.NewsService;
 import com.yqmetals.service.ProductService;
+import com.yqmetals.service.CategoryService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -26,10 +28,12 @@ public class SitemapController {
 
     private final NewsService newsService;
     private final ProductService productService;
+    private final CategoryService categoryService;
 
-    public SitemapController(NewsService newsService, ProductService productService) {
+    public SitemapController(NewsService newsService, ProductService productService, CategoryService categoryService) {
         this.newsService = newsService;
         this.productService = productService;
+        this.categoryService = categoryService;
     }
 
     private static String escapeXml(String value) {
@@ -57,6 +61,20 @@ public class SitemapController {
         sb.append("  <url><loc>").append(baseUrl).append("/about</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/factory</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/news</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n");
+
+        // Category landing pages (added in phase 6.2)
+        List<Category> categoryList = categoryService.findByType("PRODUCT");
+        for (Category c : categoryList) {
+            if (c.getSlug() == null || c.getSlug().isBlank()) {
+                continue;
+            }
+            LocalDateTime catLastmod = c.getUpdateTime() != null ? c.getUpdateTime() : c.getCreateTime();
+            if (catLastmod != null) {
+                sb.append(String.format("  <url><loc>%s/products/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>\n", baseUrl, c.getSlug(), catLastmod.format(DateTimeFormatter.ISO_LOCAL_DATE)));
+            } else {
+                sb.append(String.format("  <url><loc>%s/products/%s</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>\n", baseUrl, c.getSlug()));
+            }
+        }
 
         // Product detail pages
         for (Product p : productList) {
