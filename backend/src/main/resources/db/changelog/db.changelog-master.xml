@@ -36,4 +36,10 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="005-add-inquiry-ip" author="yqmetals">
+        <addColumn tableName="inquiry">
+            <column name="ip" type="VARCHAR(64)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

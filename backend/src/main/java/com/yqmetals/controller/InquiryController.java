@@ -39,7 +39,7 @@ public class InquiryController {
     }
 
     @PostMapping("/public/submit")
-    public ResponseEntity<?> submit(@Valid @RequestBody SubmitRequest req) {
+    public ResponseEntity<?> submit(@Valid @RequestBody SubmitRequest req, HttpServletRequest request) {
         Inquiry inquiry = new Inquiry();
         inquiry.setName(req.name());
         inquiry.setCompany(req.company());
@@ -50,6 +50,7 @@ public class InquiryController {
         inquiry.setInterestedProduct(req.interestedProduct());
         inquiry.setMessage(req.message());
         inquiry.setSource(req.source());
+        inquiry.setIp(AuditLogInterceptor.clientIp(request));
         inquiry.setStatus(com.yqmetals.common.enums.InquiryStatus.NEW);
         inquiryService.save(inquiry);
         emailService.sendInquiryNotification("新询单通知 - " + inquiry.getName(), buildInquiryEmailBody(inquiry));

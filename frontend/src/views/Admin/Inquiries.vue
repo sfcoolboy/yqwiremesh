@@ -16,7 +16,7 @@
       </select>
     </div>
     <table class="data-table">
-      <thead><tr><th>询单日期</th><th>客户姓名</th><th>客户所在公司</th><th>客户邮箱</th><th>客户所在国家/地区</th><th>客户感兴趣产品</th><th>询单内容</th><th>来源</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
+      <thead><tr><th>询单日期</th><th>客户姓名</th><th>客户所在公司</th><th>客户邮箱</th><th>客户所在国家/地区</th><th>客户感兴趣产品</th><th>询单内容</th><th>来源</th><th>IP地址</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
       <tbody>
         <tr v-for="q in filtered" :key="q.id">
           <td>{{ formatDate(q.createTime) }}</td>
@@ -27,6 +27,7 @@
           <td>{{ q.interestedProduct || q.categoryId || '—' }}</td>
           <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
           <td><span class="badge source" :class="q.source || 'other'">{{ sourceLabel(q.source) }}</span></td>
+          <td class="ip-cell">{{ q.ip || '—' }}</td>
           <td><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
           <td v-if="isAdmin">
             <span v-if="q.assignedTo" class="assignee">{{ userName(q.assignedTo) }}</span>
@@ -35,7 +36,7 @@
             </button>
           </td>
         </tr>
-        <tr v-if="!filtered.length"><td :colspan="isAdmin ? 10 : 9" class="empty">暂无询单</td></tr>
+        <tr v-if="!filtered.length"><td :colspan="isAdmin ? 11 : 10" class="empty">暂无询单</td></tr>
       </tbody>
     </table>
 
@@ -50,6 +51,7 @@
           <div><label>客户所在国家/地区</label><span>{{ detailTarget?.country || '—' }}</span></div>
           <div><label>客户感兴趣产品</label><span>{{ detailTarget?.interestedProduct || detailTarget?.categoryId || '—' }}</span></div>
           <div><label>来源</label><span>{{ sourceLabel(detailTarget?.source) }}</span></div>
+          <div><label>IP地址</label><span>{{ detailTarget?.ip || '—' }}</span></div>
           <div><label>状态</label><span>{{ statusLabel(detailTarget?.status) }}</span></div>
           <div v-if="isAdmin"><label>负责人</label><span>{{ detailTarget?.assignedTo ? userName(detailTarget.assignedTo) : '未分配' }}</span></div>
         </div>
@@ -195,6 +197,7 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .badge.source.mobile { background: #d1ecf1; color: #0c5460; }
 .badge.source.desktop { background: #d4edda; color: #155724; }
 .badge.source.other { background: var(--yq-gray-200); color: #666; }
+.ip-cell { word-break: break-all; font-size: 13px; color: #666; }
 .assignee { font-size: 12px; color: #666; margin-right: 8px; }
 .btn-assign { padding: 4px 10px; border: 1px solid var(--yq-red); color: var(--yq-red); background: #fff; border-radius: 4px; font-size: 12px; cursor: pointer; }
 .btn-assign:hover { background: var(--yq-red); color: #fff; }

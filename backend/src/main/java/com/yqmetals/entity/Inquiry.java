@@ -23,6 +23,7 @@ public class Inquiry {
     private String interestedProduct;
     private String message;
     private String source;
+    private String ip;
     private InquiryStatus status;
     private Long assignedTo;
     @TableField(fill = FieldFill.INSERT)
