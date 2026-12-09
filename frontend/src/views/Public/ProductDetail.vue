@@ -24,7 +24,7 @@
               </div>
             </div>
           </div>
-          <RouterLink to="/about" class="btn-primary">Request a Quote</RouterLink>
+          <RouterLink to="/about#contact" class="btn-primary">Request a Quote</RouterLink>
         </div>
       </div>
     </div>

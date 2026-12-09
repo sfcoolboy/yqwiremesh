@@ -43,7 +43,7 @@
         </div>
       </div>
     </section>    <!-- Contact form -->
-    <section class="section contact-section">
+    <section id="contact" class="section contact-section">
       <div class="yq-container">
         <h2>Contact Us</h2>
         <p>Send us your inquiry and our team will get back to you within 24 hours.</p>

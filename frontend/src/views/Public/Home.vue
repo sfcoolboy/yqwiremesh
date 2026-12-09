@@ -571,5 +571,14 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString("en-US", { year
   .why-grid, .stats-grid, .product-grid { grid-template-columns: 1fr; }
   .section-head { flex-direction: column; align-items: flex-start; }
   .cta-inner { flex-direction: column; align-items: flex-start; }
+
+  /* News & Insights mobile layout */
+  .news-layout { flex-direction: column; gap: 20px; }
+  .news-featured-media { flex: none; width: 100%; aspect-ratio: 4/3; min-height: auto; max-height: none; }
+  .news-featured-body { padding: 16px 18px 20px; }
+  .news-featured-body h3 { font-size: 18px; }
+  .news-item { flex-direction: column; gap: 10px; padding: 14px; }
+  .news-item-media { width: 100%; aspect-ratio: 4/3; }
+  .news-item-body h4 { font-size: 15px; }
 }
 </style>
