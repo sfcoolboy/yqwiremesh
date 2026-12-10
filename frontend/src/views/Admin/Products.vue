@@ -18,8 +18,9 @@
       </tbody>
     </table>
     <div v-if="modalOpen" class="modal-overlay">
-      <div class="modal">
+      <div class="modal form-modal">
         <h2>{{ editing?.id ? '编辑产品' : '添加产品' }}</h2>
+        <div class="modal-body">
         <div class="field"><label>产品名称 *</label><input v-model="form.name" /></div>
         <div class="field"><label>所属分类 *</label>
           <select v-model.number="form.categoryId" @change="onCategoryChange">
@@ -49,6 +50,7 @@
           <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" />
         </div>
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
+        </div>
         <div class="actions">
           <button
             @click="save"
@@ -241,6 +243,17 @@ h1 { font-size: 22px; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
 .modal { background: #fff; padding: 24px; border-radius: 8px; width: 480px; max-width: 90vw; }
 .modal h2 { margin-bottom: 16px; }
+.form-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+}
+.form-modal .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.form-modal .actions { flex-shrink: 0; }
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .field input, .field select, .field textarea { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }

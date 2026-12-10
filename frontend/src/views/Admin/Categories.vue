@@ -24,8 +24,9 @@
     </div>
 
     <div v-if="modalOpen" class="modal-overlay">
-      <div class="modal">
+      <div class="modal form-modal">
         <h2>{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ type === 'PRODUCT' ? '产品' : '新闻' }}）</h2>
+        <div class="modal-body">
         <div class="field"><label>名称（英文）*</label><input v-model="form.nameEn" /></div>
         <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
         <div class="field"><label>描述</label><textarea v-model="form.description" rows="3" /></div>
@@ -63,6 +64,7 @@
         </div>
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
         <div v-if="saveSuccess" class="save-success">已保存</div>
+        </div>
         <div class="actions">
           <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
           <button @click="closeModal" class="btn-cancel">取消</button>
@@ -623,6 +625,17 @@ h1 { font-size: 22px; }
   max-width: calc(100vw - 32px);
 }
 .modal h2 { margin-bottom: 16px; }
+.form-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+}
+.form-modal .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.form-modal .actions { flex-shrink: 0; }
 .field { margin-bottom: 12px; }
 .field label {
   display: block;

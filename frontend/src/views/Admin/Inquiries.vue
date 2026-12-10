@@ -43,6 +43,7 @@
     <div v-if="detailOpen" class="modal-overlay">
       <div class="modal detail-modal">
         <h2>询单详情</h2>
+        <div class="modal-body">
         <div class="detail-grid">
           <div><label>询单日期</label><span>{{ formatDate(detailTarget?.createTime) }}</span></div>
           <div><label>客户姓名</label><span>{{ detailTarget?.name }}</span></div>
@@ -58,6 +59,7 @@
         <div class="detail-message">
           <label>询单内容</label>
           <div class="message-body">{{ detailTarget?.message || '—' }}</div>
+        </div>
         </div>
         <div class="actions">
           <button @click="detailOpen = false" class="btn-cancel">关闭</button>
@@ -214,7 +216,18 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
 .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
-.detail-modal { width: 560px; }
+.detail-modal {
+  width: 560px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+}
+.detail-modal .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.detail-modal .actions { flex-shrink: 0; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-bottom: 16px; }
 .detail-grid > div { display: flex; flex-direction: column; gap: 2px; }
 .detail-grid label { font-size: 12px; color: #999; }
