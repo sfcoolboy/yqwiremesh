@@ -22,32 +22,32 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
     description: "China-based manufacturer and exporter of steel grating and galvanized steel wire. Serving customers worldwide since 2005. ISO-certified quality, OEM/ODM support.",
   },
   Products: {
-    title: "Products | Steel Grating & Wire Mesh - YQ Metals",
+    title: "Products | Steel Grating & Wire Mesh - YQ Wire Mesh",
     description: "Browse our full product range: steel grating and galvanized steel wire. Custom sizes and specifications available.",
   },
   ProductDetail: {
-    title: "Product Details - YQ Metals",
+    title: "Product Details - YQ Wire Mesh",
     description: "View detailed specifications for our industrial metal products.",
   },
   ProductCategory: {
-    title: "Products Category - YQ Metals",
+    title: "Products Category - YQ Wire Mesh",
     description:
-      "Browse products in this category from YQ Metals. Steel grating and galvanized steel wire solutions with full specifications.",
+      "Browse products in this category from YQ Wire Mesh. Steel grating and galvanized steel wire solutions with full specifications.",
   },
   Factory: {
-    title: "Our Factory | Manufacturing Facility Tour - YQ Metals",
+    title: "Our Factory | Manufacturing Facility Tour - YQ Wire Mesh",
     description: "Tour our 20,000 m2 production facility No. 229, Chengnan Industrial Park, Anping County, Hebei. CNC cutting, automated welding, and hot-dip galvanizing capabilities.",
   },
   News: {
-    title: "News & Insights | Industry Updates - YQ Metals",
+    title: "News & Insights | Industry Updates - YQ Wire Mesh",
     description: "Latest company news, industry trends, and exhibition highlights from Anping Yuanquan Metals.",
   },
   NewsDetail: {
-    title: "News Article - YQ Metals",
-    description: "Company update and industry insights from YQ Metals.",
+    title: "News Article - YQ Wire Mesh",
+    description: "Company update and industry insights from YQ Wire Mesh.",
   },
   About: {
-    title: "About Us | YQ Metals - Steel Grating Manufacturer Since 2005",
+    title: "About Us | YQ Wire Mesh - Steel Grating Manufacturer Since 2005",
     description: "Learn about Anping Yuanquan Metals Int'l Co., Ltd. - a professional steel grating and wire mesh manufacturer and exporter based in Anping, China.",
   },
 };
@@ -114,7 +114,7 @@ function routeCrumbs(name: string): string[] {
 export function organization(settings?: Record<string, string>): Record<string, unknown> {
   const base = baseUrl();
   const name = settings?.["company.name"] || "Anping Yuanquan Metals Int'l Co., Ltd.";
-  const alternateName = settings?.["company.trading.name"] || "YQ Metals";
+  const alternateName = settings?.["company.trading.name"] || "YQ Wire Mesh";
   const phone = settings?.["company.phone"];
   return {
     "@context": "https://schema.org",

@@ -5,7 +5,7 @@
       <div class="hero-bg" :style="heroImage ? { backgroundImage: `url(${heroImage})` } : {}" />
       <div class="yq-container">
         <span class="yq-kicker">Company Profile</span>
-        <h1>About YQ Metals</h1>
+        <h1>About YQ Wire Mesh</h1>
         <p>Your trusted partner for steel grating and wire mesh solutions.</p>
       </div>
     </section>

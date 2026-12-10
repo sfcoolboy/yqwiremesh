@@ -2,7 +2,7 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <a href="/" class="footer-logo-link"><img v-if="logoUrl" :src="logoUrl" alt="Yuanquan Metals" class="footer-logo-img" /><span v-else class="footer-logo-text"><span class="mark">YQ</span> Yuanquan Metals</span></a>
+        <a href="/" class="footer-logo-link"><img v-if="logoUrl" :src="logoUrl" alt="YQ Wire Mesh" class="footer-logo-img" /><span v-else class="footer-logo-text"><span class="mark">YQ</span> Wire Mesh</span></a>
         <p class="footer-name">{{ companyName }}</p>
         <p class="footer-desc">Professional metal grating and wire mesh manufacturer since 2005.</p>
       </div>

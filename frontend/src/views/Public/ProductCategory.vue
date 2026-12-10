@@ -31,7 +31,7 @@
           <div class="cluster-links">
             <h3>Explore</h3>
             <RouterLink to="/factory" class="cluster-link">Our Factory</RouterLink>
-            <RouterLink to="/about" class="cluster-link">About YQ Metals</RouterLink>
+            <RouterLink to="/about" class="cluster-link">About YQ Wire Mesh</RouterLink>
           </div>
         </aside>
 
@@ -118,8 +118,8 @@ const specDefs = computed(() => {
 useHead({
   title: () =>
     category.value
-      ? `${category.value.nameEn} - Products | YQ Metals`
-      : "Products Category - YQ Metals",
+      ? `${category.value.nameEn} - Products | YQ Wire Mesh`
+      : "Products Category - YQ Wire Mesh",
   meta: () =>
     category.value
       ? [
@@ -127,7 +127,7 @@ useHead({
             name: "description",
             content:
               category.value.description ||
-              `Browse ${category.value.nameEn || "this category"} products from YQ Metals with full specifications.`,
+              `Browse ${category.value.nameEn || "this category"} products from YQ Wire Mesh with full specifications.`,
           },
         ]
       : [],

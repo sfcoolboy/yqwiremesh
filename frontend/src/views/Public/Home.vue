@@ -31,7 +31,7 @@
       <div class="yq-container">
         <div class="why-head">
           <div class="why-head-inner">
-            <span class="why-badge">Why Choose YQ Metals</span>
+            <span class="why-badge">Why Choose YQ Wire Mesh</span>
             <h2 class="why-title">{{ s("home.why.title", "Your trusted partner for industrial metal products") }}</h2>
           </div>
           <p class="why-lead">
@@ -96,14 +96,14 @@
     <section v-if="!loading" class="about-section">
       <div class="yq-container about-grid">
         <div class="about-copy">
-          <span class="yq-kicker">About YQ Metals</span>
+          <span class="yq-kicker">About YQ Wire Mesh</span>
           <h2>{{ s("home.about.title", "Manufacturing metal solutions since 2005") }}</h2>
           <p>{{ s("home.about.p1", "Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.") }}</p>
           <p>{{ s("home.about.p2", "Our 20,000 m² facility combines CNC cutting, automated welding and hot-dip galvanizing with in-house quality control on every batch.") }}</p>
           <RouterLink to="/about" class="yq-btn yq-btn-dark">Learn More</RouterLink>
         </div>
         <div class="about-media yq-zoom-media">
-          <img v-if="aboutImage" :src="aboutImage" alt="YQ Metals production facility" />
+          <img v-if="aboutImage" :src="aboutImage" alt="YQ Wire Mesh production facility" />
           <div v-else class="media-placeholder"></div>
 
         </div>
@@ -208,7 +208,7 @@
     <section v-if="!loading" class="faq-section">
       <div class="yq-container faq-grid">
         <div class="faq-media yq-zoom-media">
-          <img v-if="faqImage" :src="faqImage" alt="YQ Metals production line" loading="lazy" />
+          <img v-if="faqImage" :src="faqImage" alt="YQ Wire Mesh production line" loading="lazy" />
           <div v-else class="media-placeholder"></div>
 
         </div>

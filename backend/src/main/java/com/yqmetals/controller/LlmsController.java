@@ -67,7 +67,7 @@ public class LlmsController {
 
     private String buildContent(String lastUpdated) {
         List<String> lines = new ArrayList<>();
-        lines.add("# Anping Yuanquan Metals Int'l Co., Ltd. (YQ Metals)");
+        lines.add("# Anping Yuanquan Metals Int'l Co., Ltd. (YQ Wire Mesh)");
         lines.add("");
         lines.add("> **Manufacturer and exporter** of steel grating and galvanized steel wire.");
         lines.add("> Founded 2005. Based in Anping County, Hebei Province — the historic centre");
@@ -80,7 +80,7 @@ public class LlmsController {
         lines.add("## Company profile");
         lines.add("");
         addSetting(lines, "Legal name", "company.name", "Anping Yuanquan Metals Int'l Co., Ltd.");
-        addSetting(lines, "Trade name", "company.trade_name", "YQ Metals");
+        addSetting(lines, "Trade name", "company.trading.name", "YQ Wire Mesh");
         addSetting(lines, "Founded", "company.founded", "2005");
         addSetting(lines, "Address", "company.address", "No. 229, Chengnan Industrial Park, Anping County, Hebei, China");
         addSetting(lines, "Facility", "company.facility", "20,000 m² production area");

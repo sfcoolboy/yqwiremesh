@@ -2,7 +2,7 @@
   <header class="site-header" :class="{ scrolled, 'mobile-open': menuOpen }">
     <div class="header-inner">
       <RouterLink to="/" class="logo">
-        <img v-if="logoUrl" :src="logoUrl" alt="Yuanquan Metals" class="logo-img" />
+        <img v-if="logoUrl" :src="logoUrl" alt="YQ Wire Mesh" class="logo-img" />
         <template v-else>
           <span class="logo-mark">YQ</span>
         </template>
@@ -38,7 +38,7 @@ const menuOpen = ref(false)
 const logoUrl = ref('')
 const scrolled = ref(false)
 const settings = ref<Record<string, string>>({})
-const tradingName = computed(() => settings.value['company.trading.name'] || 'YQ Metals')
+ const tradingName = computed(() => settings.value['company.trading.name'] || 'YQ Wire Mesh')
 const productSubtitle = computed(() => settings.value['company.products'] || 'Steel Grating · Galvanized Wire')
 
 const onScroll = () => { scrolled.value = window.scrollY > 10 }

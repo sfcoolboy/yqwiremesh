@@ -27,7 +27,7 @@
       <h2>公司信息（GEO）</h2>
       <p class="hint">影响前台 schema.org 元数据和 AI 引用。可留空，前台会使用硬编码默认值。</p>
       <div class="field"><label>公司法定名称</label><input v-model="form['company.name']" placeholder="Anping Yuanquan Metals Int'l Co., Ltd." /></div>
-      <div class="field"><label>品牌/简称</label><input v-model="form['company.trading.name']" placeholder="YQ Metals" /></div>
+      <div class="field"><label>品牌/简称</label><input v-model="form['company.trading.name']" placeholder="YQ Wire Mesh" /></div>
       <div class="field"><label>认证（逗号分隔）</label><input v-model="form['company.certifications']" placeholder="ISO 9001:2015, ASTM A36, BS 4592" /></div>
       <div class="field"><label>年产能</label><input v-model="form['company.annual.capacity']" placeholder="15,000 tons" /></div>
       <div class="field"><label>工厂面积</label><input v-model="form['company.factory.area']" placeholder="20,000 m²" /></div>
