@@ -42,4 +42,17 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="006-add-image-name" author="yqmetals">
+        <sql>
+            CREATE TABLE IF NOT EXISTS image_name (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                filename VARCHAR(255) NOT NULL,
+                name VARCHAR(255),
+                create_time DATETIME,
+                update_time DATETIME,
+                UNIQUE KEY uk_image_name_filename (filename)
+            )
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

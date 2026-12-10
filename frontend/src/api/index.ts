@@ -217,6 +217,16 @@ export const api = {
       }),
     delete: (id: number) =>
       request('/admin/factory-images/' + id, { method: 'DELETE' }),
+    allImages: () => request('/admin/factory-images/all'),
+    deleteUnused: (url: string) =>
+      request('/admin/uploads/unused?url=' + encodeURIComponent(url), {
+        method: 'DELETE',
+      }),
+    renameImage: (filename: string, name: string) =>
+      request('/admin/uploads/name', {
+        method: 'PUT',
+        body: JSON.stringify({ filename, name }),
+      }),
   },
   pageHeroes: {
     getAll: () => request('/page-heroes'),

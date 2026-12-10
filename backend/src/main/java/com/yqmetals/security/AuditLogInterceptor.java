@@ -70,6 +70,8 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             return "重置用户密码";
         }
         if ("uploads".equals(resource)) {
+            if ("DELETE".equals(method)) return "删除图片";
+            if (uri.endsWith("/name")) return "重命名图片";
             return "上传图片";
         }
 

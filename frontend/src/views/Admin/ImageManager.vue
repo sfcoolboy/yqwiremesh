@@ -9,6 +9,7 @@
       <button :class="{ active: tab === 'logo' }" @click="tab = 'logo'">导航 Logo</button>
       <button :class="{ active: tab === 'home-img' }" @click="tab = 'home-img'">首页配图</button>
       <button :class="{ active: tab === 'page-hero' }" @click="tab = 'page-hero'">页面背景图</button>
+      <button :class="{ active: tab === 'all' }" @click="tab = 'all'">所有图片</button>
     </div>
 
 
@@ -128,6 +129,40 @@
       </div>
     </div>
 
+    <!-- 所有图片 -->
+    <div v-if="tab === 'all'" class="section">
+      <div class="section-header">
+        <h2>所有图片</h2>
+        <button @click="allFileInput?.click()" class="btn-add">+ 上传图片</button>
+      </div>
+      <p class="hint">统一图片库，标注每张图被站内哪些位置引用；未被引用的可删除。</p>
+      <div class="filter-bar">
+        <button v-for="f in allFilters" :key="f.key"
+          :class="{ active: allFilter === f.key }" @click="allFilter = f.key">{{ f.label }}</button>
+      </div>
+      <input type="file" accept="image/*" ref="allFileInput" @change="onAllFileSelect" style="display:none" />
+      <div class="grid">
+        <div v-for="img in pagedAllImages" :key="img.url" class="card">
+          <img v-if="img.url" :src="img.url" class="card-thumb" @click="preview(img.url)" />
+          <div class="card-body">
+            <div class="card-caption">
+              <span class="caption-text">{{ img.name }}</span>
+              <button class="btn-rename" @click="openRename(img)">重命名</button>
+            </div>
+            <div class="card-foot">
+              <button class="btn-edit" @click="copyImageLink(img.url)">{{ copiedUrl === img.url ? '已复制' : '复制链接' }}</button>
+              <button v-if="!img.used" class="btn-del" @click="requestDeleteUnused(img)">删除</button>
+              <div v-else class="card-refs">
+                <span v-for="r in img.references" :key="r.label" class="ref-tag">{{ r.label }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-if="!pagedAllImages.length" class="empty-row">暂无图片</div>
+      </div>
+      <PaginationBar :page="allPage" :pages="allPages" :total="filteredAllImages.length" @prev="allPrev" @next="allNext" />
+    </div>
+
     <!-- 弹窗 -->
     <div v-if="modalOpen" class="modal-overlay" @click.self="closeModal">
       <div class="modal">
@@ -138,6 +173,7 @@
           <div class="field">
             <label>Logo 图片</label>
             <input type="file" accept="image/*" @change="onFileSelect" />
+            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
               <p class="size-hint">推荐 480×480 (1:1)，前台显示 48×48</p>
@@ -154,6 +190,7 @@
           <div class="field">
             <label>工厂图片</label>
             <input type="file" accept="image/*" @change="onFileSelect" />
+            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
               <p class="size-hint">推荐 560×420 (4:3)，点击可放大查看</p>
@@ -172,6 +209,7 @@
           <div class="field">
             <label>配图图片</label>
             <input type="file" accept="image/*" @change="onFileSelect" />
+            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
             <p class="size-hint">About 配图: 432×432 (1:1) | FAQ 配图: 420×560 (3:4) | Quality 配图: 1920×960 (2:1)</p>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
@@ -197,6 +235,7 @@
           <div class="field">
             <label>背景图片</label>
             <input type="file" accept="image/*" @change="onFileSelect" />
+            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
               <p class="size-hint">推荐 1920×960 (2:1)</p>
@@ -238,19 +277,57 @@
       @confirm="doDelete"
     />
 
+    <ConfirmDialog
+      :visible="!!unusedDeleteTarget"
+      title="删除未使用图片"
+      :message="`确定要删除图片「${unusedDeleteTarget?.name || '未命名'}」吗？该图片未被站内任何位置引用，删除后不可恢复。`"
+      :loading="unusedDeleting"
+      @cancel="unusedDeleteTarget = null"
+      @confirm="doDeleteUnused"
+    />
+
+    <!-- 重命名弹窗 -->
+    <div v-if="renameTarget" class="modal-overlay" @click.self="closeRename">
+      <div class="modal rename-modal">
+        <h2>重命名图片</h2>
+        <div class="field">
+          <label>图片名称</label>
+          <input v-model="renameName" maxlength="100" placeholder="请输入新的图片名称"
+                 @keyup.enter="submitRename" />
+        </div>
+        <div v-if="renameError" class="save-error">{{ renameError }}</div>
+        <div class="actions">
+          <button @click="submitRename" class="btn-save" :disabled="renaming">
+            {{ renaming ? '保存中...' : '确定' }}
+          </button>
+          <button @click="closeRename" class="btn-cancel">取消</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 图片预览 -->
     <div v-if="previewImg" class="preview-overlay" @click="previewImg = null">
       <img :src="previewImg" class="preview-full" />
     </div>
+
+    <ImagePicker
+      :visible="pickerVisible"
+      @select="onPickImage"
+      @cancel="pickerVisible = false"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { api, IMAGE_SIZE_LIMIT_MESSAGE, MAX_IMAGE_UPLOAD_SIZE } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import ImagePicker from '../../components/ImagePicker.vue'
+import PaginationBar from '../../components/PaginationBar.vue'
 
 const tab = ref('factory')
+
+const ALL_PAGE_SIZE = 20
 
 const factoryImages = ref<any[]>([])
 const logoImages = ref<any[]>([])
@@ -258,6 +335,19 @@ const homeAboutImages = ref<any[]>([])
 const homeFaqImages = ref<any[]>([])
 const homeQualityImages = ref<any[]>([])
 const pageHeroImages = ref<any[]>([])
+
+const allImages = ref<any[]>([])
+const allFilter = ref('all')
+const allPage = ref(1)
+const allFileInput = ref<HTMLInputElement | null>(null)
+const unusedDeleteTarget = ref<any>(null)
+const unusedDeleting = ref(false)
+const copiedUrl = ref('')
+
+const renameTarget = ref<any>(null)
+const renameName = ref('')
+const renameError = ref('')
+const renaming = ref(false)
 
 const modalOpen = ref(false)
 const modalType = ref('')
@@ -277,6 +367,18 @@ type ImageForm = {
 }
 const form = ref<ImageForm>({ imageUrl: '', caption: '', sort: 0, page: 'home', type: '', showOnFactory: false })
 const previewImg = ref<string | null>(null)
+const pickerVisible = ref(false)
+
+const allFilters = [
+  { key: 'all', label: '全部' },
+  { key: 'product', label: '产品' },
+  { key: 'news', label: '新闻' },
+  { key: 'factory', label: '工厂图片' },
+  { key: 'home', label: '首页配图' },
+  { key: 'page-hero', label: '页面背景图' },
+  { key: 'logo', label: '导航logo' },
+  { key: 'category', label: '类目' },
+]
 
 const modalTitle = computed(() => {
   const titles: Record<string, string> = {
@@ -299,6 +401,28 @@ const getPageLabel = (page: string) => {
   return labels[page] || page
 }
 
+const filteredAllImages = computed(() => {
+  if (allFilter.value === 'all') return allImages.value
+  return allImages.value.filter(
+    (img: any) => img.categories && img.categories.includes(allFilter.value)
+  )
+})
+
+const allPages = computed(() => Math.max(1, Math.ceil(filteredAllImages.value.length / ALL_PAGE_SIZE)))
+
+const pagedAllImages = computed(() => {
+  const start = (allPage.value - 1) * ALL_PAGE_SIZE
+  return filteredAllImages.value.slice(start, start + ALL_PAGE_SIZE)
+})
+
+function allPrev() {
+  if (allPage.value > 1) allPage.value--
+}
+
+function allNext() {
+  if (allPage.value < allPages.value) allPage.value++
+}
+
 async function load() {
   try {
     const all = await api.factoryImages.adminList()
@@ -310,6 +434,102 @@ async function load() {
     pageHeroImages.value = all.filter((i: any) => i.type === 'page-hero')
   } catch (e: any) {
     saveError.value = '加载失败: ' + e.message
+  }
+}
+
+async function loadAllImages() {
+  try {
+    allImages.value = await api.factoryImages.allImages()
+  } catch (e: any) {
+    saveError.value = '加载图片库失败: ' + e.message
+  }
+}
+
+async function onAllFileSelect(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  if (file.size > MAX_IMAGE_UPLOAD_SIZE) {
+    saveError.value = IMAGE_SIZE_LIMIT_MESSAGE
+    return
+  }
+  try {
+    await api.upload.image(file)
+    await loadAllImages()
+  } catch (err: any) {
+    saveError.value = '上传失败: ' + err.message
+  }
+  (e.target as HTMLInputElement).value = ''
+}
+
+async function copyImageLink(url: string) {
+  const fullUrl = window.location.origin + url
+  try {
+    await navigator.clipboard.writeText(fullUrl)
+  } catch {
+    const input = document.createElement('input')
+    input.value = fullUrl
+    document.body.appendChild(input)
+    input.select()
+    document.execCommand('copy')
+    document.body.removeChild(input)
+  }
+  // 复制成功后按钮标记为"已复制"，下次进入页面（组件重新挂载）才恢复为"复制链接"
+  copiedUrl.value = url
+}
+
+function requestDeleteUnused(img: any) {
+  unusedDeleteTarget.value = img
+}
+
+async function doDeleteUnused() {
+  if (!unusedDeleteTarget.value) return
+  unusedDeleting.value = true
+  try {
+    await api.factoryImages.deleteUnused(unusedDeleteTarget.value.url)
+    unusedDeleteTarget.value = null
+    await loadAllImages()
+  } catch (err: any) {
+    alert('删除失败: ' + err.message)
+  } finally {
+    unusedDeleting.value = false
+  }
+}
+
+function openRename(img: any) {
+  renameTarget.value = img
+  renameName.value = img.name || ''
+  renameError.value = ''
+}
+
+function closeRename() {
+  renameTarget.value = null
+  renameError.value = ''
+}
+
+async function submitRename() {
+  if (!renameTarget.value) return
+  const name = renameName.value.trim()
+  if (!name) {
+    renameError.value = '图片名称不能为空'
+    return
+  }
+  if (name.length > 100) {
+    renameError.value = '图片名称不能超过100个字符'
+    return
+  }
+  renaming.value = true
+  renameError.value = ''
+  try {
+    // url 形如 /uploads/xxx.png，取文件名作为重命名键
+    const filename = renameTarget.value.url.split('/').filter(Boolean).pop() || renameTarget.value.url
+    await api.factoryImages.renameImage(filename, name)
+    const img = allImages.value.find((i: any) => i.url === renameTarget.value.url)
+    if (img) img.name = name
+    closeRename()
+  } catch (err: any) {
+    renameError.value = '重命名失败: ' + err.message
+  } finally {
+    renaming.value = false
   }
 }
 
@@ -356,6 +576,11 @@ async function onFileSelect(e: Event) {
   } catch (err: any) {
     saveError.value = '上传失败: ' + err.message
   }
+}
+
+function onPickImage(url: string) {
+  form.value.imageUrl = url
+  pickerVisible.value = false
 }
 
 async function save() {
@@ -406,7 +631,22 @@ function preview(url: string) {
   previewImg.value = url
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadAllImages()
+})
+
+watch(tab, (t) => {
+  if (t === 'all') loadAllImages()
+})
+
+watch(allFilter, () => {
+  allPage.value = 1
+})
+
+watch(allPages, (p) => {
+  if (allPage.value > p) allPage.value = p
+})
 </script>
 
 <style scoped>
@@ -431,6 +671,7 @@ h1 { font-size: 22px; }
 .meta { font-size: 12px; color: #999; }
 .btn-edit, .btn-del { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
 .btn-del { color: red; border-color: #fcc; }
+.btn-picker { margin-top: 8px; padding: 5px 12px; border: 1px solid var(--yq-gray-300); border-radius: 4px; font-size: 13px; cursor: pointer; background: #fff; color: var(--yq-gray-700); }
 .empty-row { text-align: center; color: #999; padding: 24px; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
 .modal { background: #fff; padding: 24px; border-radius: 8px; width: 480px; max-width: 90vw; max-height: 90vh; overflow-y: auto; }
@@ -456,4 +697,25 @@ h1 { font-size: 22px; }
 .checkbox-row { height: 20px; }
 .checkbox-label { font-size: 13px; font-weight: 600; line-height: 1; color: var(--yq-gray-700); white-space: nowrap; }
 .checkbox-input { display: block; flex: none; width: 16px; height: 16px; min-width: 16px; margin: 0; padding: 0; accent-color: var(--yq-red); cursor: pointer; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filter-bar button { padding: 6px 14px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; cursor: pointer; background: #fff; color: var(--yq-gray-600); }
+.filter-bar button.active { background: var(--yq-red); color: #fff; border-color: var(--yq-red); }
+.refs { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.ref-tag { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: var(--yq-gray-100); color: var(--yq-gray-700); }
+.ref-tag.unused { background: #fef0f0; color: red; }
+/* 所有图片：4 列卡片网格，浅绿边框对齐前台媒体框配色 */
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.card { background: #fff; border: 1px solid #dce7dc; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.25s ease, box-shadow 0.25s ease; }
+.card:hover { border-color: #c9d9cc; box-shadow: 0 8px 24px rgba(20, 40, 24, 0.08); }
+.card-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; cursor: pointer; border-bottom: 1px solid #dce7dc; transition: transform 0.2s; }
+.card-thumb:hover { transform: scale(1.03); }
+.card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.card-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.caption-text { flex: 1; min-width: 0; word-break: break-all; }
+.btn-rename { flex: 0 0 auto; padding: 3px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; color: var(--yq-gray-700); transition: color 0.2s, border-color 0.2s; }
+.btn-rename:hover { color: var(--yq-red); border-color: var(--yq-red); }
+.card-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+.card-foot .btn-edit { flex: 0 0 auto; }
+.card-refs { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.rename-modal { width: 420px; }
 </style>
