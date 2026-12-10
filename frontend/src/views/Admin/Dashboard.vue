@@ -91,23 +91,6 @@
       </div>
     </div>
 
-    <div class="recent-section">
-      <h2>最近询单</h2>
-      <table class="data-table">
-        <thead><tr><th>日期</th><th>姓名</th><th>邮箱</th><th>国家/地区</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
-        <tbody>
-          <tr v-for="q in inquiries.slice(0, 8)" :key="q.id">
-            <td>{{ formatDate(q.createTime) }}</td>
-            <td>{{ q.name }}</td>
-            <td>{{ q.email }}</td>
-            <td>{{ q.country || '—' }}</td>
-            <td><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
-            <td v-if="isAdmin">{{ q.assignedTo ? '是' : '—' }}</td>
-          </tr>
-          <tr v-if="!inquiries.length"><td colspan="6" class="empty">暂无询单</td></tr>
-        </tbody>
-      </table>
-    </div>
   </div>
 </template>
 
@@ -137,7 +120,6 @@ const emptyMonthStats = (): MonthStats => ({
 
 const isAdmin = computed(() => localStorage.getItem('yqmetals_role') === 'ADMIN')
 const stats = ref<any>({})
-const inquiries = ref<any[]>([])
 const salesCount = ref(0)
 
 const currentMonth = ref<MonthStats>(emptyMonthStats())
@@ -235,18 +217,12 @@ async function load() {
       availableYears.value = [now.getFullYear()]
     }
     await loadMonthStats()
-    inquiries.value = await api.inquiries.getAll()
   } else {
-    inquiries.value = await api.inquiries.getMine()
-    salesCount.value = inquiries.value.length
+    const mine = await api.inquiries.getMine()
+    salesCount.value = mine.length
   }
 }
 
-function formatDate(d: string) { return new Date(d).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' }) }
-function statusLabel(s: string) {
-  const map: Record<string, string> = { NEW: '新询单', ASSIGNED: '已分配', IN_PROGRESS: '处理中', CLOSED: '已关闭' }
-  return map[s] || s
-}
 onMounted(load)
 </script>
 
@@ -290,15 +266,5 @@ h2 { font-size: 16px; margin-bottom: 20px; color: var(--yq-gray-800); }
 .day-bar.empty { background: var(--yq-gray-200); }
 .day-bar-value { font-size: 9px; font-weight: 600; color: var(--yq-gray-600); }
 .day-label { font-size: 9px; color: #999; white-space: nowrap; }
-.recent-section { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 20px; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.data-table th { text-align: left; padding: 8px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; }
-.data-table td { padding: 10px 8px; border-bottom: 1px solid var(--yq-gray-100); }
-.badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-.badge.NEW { background: #fef3cd; color: #856404; }
-.badge.ASSIGNED { background: #d1ecf1; color: #0c5460; }
-.badge.IN_PROGRESS { background: #d4edda; color: #155724; }
-.badge.CLOSED { background: var(--yq-gray-200); color: #666; }
-.empty { text-align: center; color: #999; padding: 20px !important; }
 @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; } }
 </style>
