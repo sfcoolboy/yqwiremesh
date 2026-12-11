@@ -6,39 +6,79 @@
       <span class="source-tag desktop">PC端 {{ sourceCounts.desktop }}</span>
       <span class="source-tag other">其他 {{ sourceCounts.other }}</span>
     </div>
-    <div class="toolbar">
-      <select v-model="filterStatus" class="filter">
+    <div v-if="isAdmin" class="toolbar">
+      <input v-model="keyword" class="filter-input" placeholder="搜索客户姓名 / 公司 / 询单内容" @keyup.enter="search" />
+      <select v-model="country" class="filter-select">
+        <option value="">全部国家/地区</option>
+        <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
+      </select>
+      <select v-model="filterStatus" class="filter-select">
         <option value="">全部状态</option>
         <option value="NEW">待分配</option>
         <option value="ASSIGNED">已分配</option>
         <option value="IN_PROGRESS">处理中</option>
         <option value="CLOSED">已关闭</option>
       </select>
+      <button class="btn-query" @click="search">查询</button>
+      <button class="btn-reset" @click="reset">重置</button>
     </div>
-    <table class="data-table">
-      <thead><tr><th>询单时间</th><th>客户姓名</th><th>客户所在公司</th><th>客户邮箱</th><th>客户所在国家/地区</th><th>客户感兴趣产品</th><th>询单内容</th><th>来源</th><th>IP地址</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
-      <tbody>
-        <tr v-for="q in filtered" :key="q.id">
-          <td>{{ formatDateTime(q.createTime) }}</td>
-          <td>{{ q.name }}</td>
-          <td>{{ q.company || '—' }}</td>
-          <td><a :href="`mailto:${q.email}`">{{ q.email }}</a></td>
-          <td>{{ q.country || '—' }}</td>
-          <td>{{ q.interestedProduct || q.categoryId || '—' }}</td>
-          <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
-          <td><span class="badge source" :class="q.source || 'other'">{{ sourceLabel(q.source) }}</span></td>
-          <td class="ip-cell">{{ q.ip || '—' }}</td>
-          <td><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
-          <td v-if="isAdmin">
-            <span v-if="q.assignedTo" class="assignee">{{ userName(q.assignedTo) }}</span>
-            <button class="btn-assign" @click="openAssign(q)">
-              {{ q.assignedTo ? '重新分配' : '分配' }}
-            </button>
-          </td>
-        </tr>
-        <tr v-if="!filtered.length"><td :colspan="isAdmin ? 11 : 10" class="empty">暂无询单</td></tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table class="data-table">
+        <colgroup>
+          <col style="width:56px">
+          <col style="width:130px">
+          <col style="width:110px">
+          <col style="width:140px">
+          <col style="width:170px">
+          <col style="width:120px">
+          <col style="width:140px">
+          <col style="width:280px">
+          <col style="width:80px">
+          <col style="width:170px">
+          <col style="width:96px">
+          <col v-if="isAdmin" style="width:150px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>询单时间</th>
+            <th>客户姓名</th>
+            <th>客户所在公司</th>
+            <th>客户邮箱</th>
+            <th>客户所在国家/地区</th>
+            <th>客户感兴趣产品</th>
+            <th>询单内容</th>
+            <th>来源</th>
+            <th>IP地址</th>
+            <th>状态</th>
+            <th v-if="isAdmin">分配给</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(q, idx) in inquiries" :key="q.id">
+            <td class="num">{{ (page - 1) * size + idx + 1 }}</td>
+            <td>{{ formatDateTime(q.createTime) }}</td>
+            <td>{{ q.name }}</td>
+            <td>{{ q.company || '—' }}</td>
+            <td><a :href="`mailto:${q.email}`">{{ q.email }}</a></td>
+            <td>{{ q.country || '—' }}</td>
+            <td>{{ q.interestedProduct || q.categoryId || '—' }}</td>
+            <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
+            <td><span class="badge source" :class="q.source || 'other'">{{ sourceLabel(q.source) }}</span></td>
+            <td class="ip-cell">{{ q.ip || '—' }}</td>
+            <td class="status-cell"><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
+            <td v-if="isAdmin" class="assign-cell">
+              <span v-if="q.assignedTo" class="assignee">{{ userName(q.assignedTo) }}</span>
+              <button class="btn-assign" @click="openAssign(q)">
+                {{ q.assignedTo ? '重新分配' : '分配' }}
+              </button>
+            </td>
+          </tr>
+          <tr v-if="!inquiries.length"><td :colspan="isAdmin ? 12 : 11" class="empty">暂无询单</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <PaginationBar v-if="isAdmin && pages > 1" :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
 
     <div v-if="detailOpen" class="modal-overlay">
       <div class="modal detail-modal">
@@ -92,11 +132,20 @@
 import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
 import { sourceLabel } from '../../utils/device'
+import PaginationBar from '../../components/PaginationBar.vue'
 
 const isAdmin = computed(() => localStorage.getItem('yqmetals_role') === 'ADMIN')
 const inquiries = ref<any[]>([])
 const users = ref<any[]>([])
+const keyword = ref('')
+const country = ref('')
 const filterStatus = ref('')
+const countries = ref<string[]>([])
+const page = ref(1)
+const size = 20
+const total = ref(0)
+const pages = ref(1)
+const sourceCounts = ref({ mobile: 0, desktop: 0, other: 0 })
 const assignModalOpen = ref(false)
 const assignTarget = ref<any>(null)
 const selectedAssignee = ref<number | null>(null)
@@ -107,22 +156,63 @@ const detailTarget = ref<any>(null)
 
 const salesUsers = computed(() => users.value.filter((u: any) => u.role === 'SALES'))
 
-const filtered = computed(() =>
-  filterStatus.value ? inquiries.value.filter((q: any) => q.status === filterStatus.value) : inquiries.value
-)
-
-const sourceCounts = computed(() => {
-  const counts: Record<string, number> = { mobile: 0, desktop: 0, other: 0 }
-  for (const q of inquiries.value) {
-    const key = q.source || 'other'
-    counts[key] = (counts[key] || 0) + 1
-  }
-  return counts
-})
-
 async function load() {
-  inquiries.value = isAdmin.value ? await api.inquiries.getAll() : await api.inquiries.getMine()
-  if (isAdmin.value) users.value = await api.users.list()
+  if (!isAdmin.value) {
+    inquiries.value = await api.inquiries.getMine()
+    users.value = await api.users.list()
+    return
+  }
+  const [pageData, sourceData] = await Promise.all([
+    api.inquiries.getAll({
+      keyword: keyword.value,
+      country: country.value,
+      status: filterStatus.value,
+      page: page.value,
+      size,
+    }),
+    api.inquiries.sourceStats(),
+  ])
+  inquiries.value = pageData.records || []
+  total.value = pageData.total || 0
+  pages.value = pageData.pages || 1
+  sourceCounts.value = {
+    mobile: sourceData.mobile || 0,
+    desktop: sourceData.desktop || 0,
+    other: sourceData.other || 0,
+  }
+  users.value = await api.users.list()
+}
+
+async function loadCountries() {
+  if (!isAdmin.value) return
+  countries.value = await api.inquiries.countries()
+}
+
+function search() {
+  page.value = 1
+  load()
+}
+
+function reset() {
+  keyword.value = ''
+  country.value = ''
+  filterStatus.value = ''
+  page.value = 1
+  load()
+}
+
+function prevPage() {
+  if (page.value > 1) {
+    page.value--
+    load()
+  }
+}
+
+function nextPage() {
+  if (page.value < pages.value) {
+    page.value++
+    load()
+  }
 }
 
 function userName(id: number) {
@@ -177,7 +267,10 @@ function statusLabel(s: string) {
   const map: Record<string, string> = { NEW: '待分配', ASSIGNED: '已分配', IN_PROGRESS: '处理中', CLOSED: '已关闭' }
   return map[s] || s
 }
-onMounted(load)
+onMounted(() => {
+  load()
+  loadCountries()
+})
 </script>
 
 <style scoped>
@@ -187,14 +280,20 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .source-tag.mobile { background: #d1ecf1; color: #0c5460; }
 .source-tag.desktop { background: #d4edda; color: #155724; }
 .source-tag.other { background: var(--yq-gray-200); color: #666; }
-.toolbar { margin-bottom: 16px; }
-.filter { padding: 6px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; }
+.toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.filter-input { padding: 6px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; min-width: 240px; }
+.filter-select { padding: 6px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; }
+.btn-query { padding: 6px 16px; border: none; background: var(--yq-red); color: #fff; border-radius: 4px; font-size: 13px; cursor: pointer; }
+.btn-reset { padding: 6px 16px; border: 1px solid var(--yq-gray-200); background: #fff; border-radius: 4px; font-size: 13px; cursor: pointer; }
+.table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; overflow: hidden; }
-.data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; }
-.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); }
+.data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; text-wrap: balance; }
+.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); text-wrap: balance; }
 .data-table a { color: var(--yq-red); text-decoration: none; }
-.message-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.message-cell { cursor: pointer; text-wrap: balance; }
 .message-cell:hover { color: var(--yq-red); }
+.num { text-align: center; color: #999; font-size: 12px; }
+.status-cell, .assign-cell { white-space: nowrap; text-wrap: nowrap; background: linear-gradient(180deg, #f0fbe8 0%, #e4f5d6 100%); }
 .badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
 .badge.NEW { background: #fef3cd; color: #856404; }
 .badge.ASSIGNED { background: #d1ecf1; color: #0c5460; }

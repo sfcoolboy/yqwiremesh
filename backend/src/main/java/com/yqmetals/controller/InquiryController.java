@@ -7,6 +7,7 @@ import com.yqmetals.service.AuditLogService;
 import com.yqmetals.service.EmailService;
 import com.yqmetals.service.InquiryService;
 import com.yqmetals.service.UserService;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -59,8 +60,19 @@ public class InquiryController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public List<Inquiry> getAll() {
-        return inquiryService.findAllActive();
+    public IPage<Inquiry> getAll(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) String status) {
+        return inquiryService.queryPage(page, size, keyword, country, status);
+    }
+
+    @GetMapping("/countries")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<String> countries() {
+        return inquiryService.listCountries();
     }
 
     @GetMapping("/mine")
@@ -165,6 +177,12 @@ public class InquiryController {
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> stats() {
         return inquiryService.getMonthlyStats();
+    }
+
+    @GetMapping("/stats/source")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> sourceStats() {
+        return inquiryService.getSourceStats();
     }
 
     @GetMapping("/stats/current-month")

@@ -1,7 +1,9 @@
 package com.yqmetals.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yqmetals.common.enums.InquiryStatus;
 import com.yqmetals.entity.Inquiry;
 import com.yqmetals.mapper.InquiryMapper;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 @Service
 public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> implements InquiryService {
@@ -35,6 +38,65 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
         return list(new LambdaQueryWrapper<Inquiry>()
                 .eq(Inquiry::getDeleted, false)
                 .orderByDesc(Inquiry::getCreateTime));
+    }
+
+    @Override
+    public IPage<Inquiry> queryPage(int page, int size, String keyword, String country, String status) {
+        LambdaQueryWrapper<Inquiry> wrapper = new LambdaQueryWrapper<Inquiry>()
+                .eq(Inquiry::getDeleted, false);
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = keyword.trim();
+            wrapper.and(w -> w.like(Inquiry::getName, kw)
+                    .or().like(Inquiry::getCompany, kw)
+                    .or().like(Inquiry::getMessage, kw));
+        }
+        if (country != null && !country.isBlank()) {
+            wrapper.eq(Inquiry::getCountry, country.trim());
+        }
+        if (status != null && !status.isBlank()) {
+            wrapper.eq(Inquiry::getStatus, status.trim());
+        }
+        wrapper.orderByDesc(Inquiry::getCreateTime);
+        return page(new Page<>(page, size), wrapper);
+    }
+
+    @Override
+    public List<String> listCountries() {
+        return list(new LambdaQueryWrapper<Inquiry>()
+                        .eq(Inquiry::getDeleted, false)
+                        .select(Inquiry::getCountry)
+                        .isNotNull(Inquiry::getCountry)
+                        .ne(Inquiry::getCountry, ""))
+                .stream()
+                .map(Inquiry::getCountry)
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<String, Object> getSourceStats() {
+        List<Inquiry> all = list(new LambdaQueryWrapper<Inquiry>()
+                .eq(Inquiry::getDeleted, false)
+                .select(Inquiry::getSource));
+        int mobile = 0;
+        int desktop = 0;
+        int other = 0;
+        for (Inquiry q : all) {
+            String source = q.getSource();
+            if ("mobile".equals(source)) {
+                mobile++;
+            } else if ("desktop".equals(source)) {
+                desktop++;
+            } else {
+                other++;
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("mobile", mobile);
+        result.put("desktop", desktop);
+        result.put("other", other);
+        return result;
     }
 
     @Override

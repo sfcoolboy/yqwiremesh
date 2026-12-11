@@ -119,8 +119,24 @@ export const api = {
   inquiries: {
     publicSubmit: (data: any) =>
       request('/inquiries/public/submit', { method: 'POST', body: JSON.stringify(data) }),
-    getAll: () => request('/inquiries'),
+    getAll: (params: {
+      page?: number
+      size?: number
+      keyword?: string
+      country?: string
+      status?: string
+    }) => {
+      const query = new URLSearchParams()
+      if (params.page) query.set('page', String(params.page))
+      if (params.size) query.set('size', String(params.size))
+      if (params.keyword) query.set('keyword', params.keyword)
+      if (params.country) query.set('country', params.country)
+      if (params.status) query.set('status', params.status)
+      return request('/inquiries?' + query.toString())
+    },
     getMine: () => request('/inquiries/mine'),
+    countries: () => request('/inquiries/countries'),
+    sourceStats: () => request('/inquiries/stats/source'),
     assign: (id: number, assigneeId: number) =>
       request('/inquiries/' + id + '/assign', {
         method: 'PUT',
