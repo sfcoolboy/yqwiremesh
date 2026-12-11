@@ -16,10 +16,10 @@
       </select>
     </div>
     <table class="data-table">
-      <thead><tr><th>询单日期</th><th>客户姓名</th><th>客户所在公司</th><th>客户邮箱</th><th>客户所在国家/地区</th><th>客户感兴趣产品</th><th>询单内容</th><th>来源</th><th>IP地址</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
+      <thead><tr><th>询单时间</th><th>客户姓名</th><th>客户所在公司</th><th>客户邮箱</th><th>客户所在国家/地区</th><th>客户感兴趣产品</th><th>询单内容</th><th>来源</th><th>IP地址</th><th>状态</th><th v-if="isAdmin">分配给</th></tr></thead>
       <tbody>
         <tr v-for="q in filtered" :key="q.id">
-          <td>{{ formatDate(q.createTime) }}</td>
+          <td>{{ formatDateTime(q.createTime) }}</td>
           <td>{{ q.name }}</td>
           <td>{{ q.company || '—' }}</td>
           <td><a :href="`mailto:${q.email}`">{{ q.email }}</a></td>
@@ -45,7 +45,7 @@
         <h2>询单详情</h2>
         <div class="modal-body">
         <div class="detail-grid">
-          <div><label>询单日期</label><span>{{ formatDate(detailTarget?.createTime) }}</span></div>
+          <div><label>询单时间</label><span>{{ formatDateTime(detailTarget?.createTime) }}</span></div>
           <div><label>客户姓名</label><span>{{ detailTarget?.name }}</span></div>
           <div><label>客户所在公司</label><span>{{ detailTarget?.company || '—' }}</span></div>
           <div><label>客户邮箱</label><span><a :href="`mailto:${detailTarget?.email}`">{{ detailTarget?.email }}</a></span></div>
@@ -168,7 +168,11 @@ async function confirmAssign() {
   }
 }
 
-function formatDate(d: string) { return new Date(d).toLocaleDateString('zh-CN') }
+function formatDateTime(d: string) {
+  if (!d) return '—'
+  // 后端已按北京时间入库，直显存储值，避免浏览器时区二次换算偏移
+  return d.slice(0, 16).replace('T', ' ')
+}
 function statusLabel(s: string) {
   const map: Record<string, string> = { NEW: '待分配', ASSIGNED: '已分配', IN_PROGRESS: '处理中', CLOSED: '已关闭' }
   return map[s] || s
