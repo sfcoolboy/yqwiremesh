@@ -72,6 +72,7 @@ public class AuditLogInterceptor implements HandlerInterceptor {
         if ("uploads".equals(resource)) {
             if ("DELETE".equals(method)) return "删除图片";
             if (uri.endsWith("/name")) return "重命名图片";
+            if (uri.endsWith("/image-by-url")) return "通过URL添加图片";
             return "上传图片";
         }
 

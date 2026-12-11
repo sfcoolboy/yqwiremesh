@@ -46,7 +46,9 @@
             :disabled="uploadingImage"
             @change="onFileSelect"
           />
-          <div v-if="uploadingImage" class="upload-progress">图片上传中...</div>
+          <button class="btn-gallery" :disabled="uploadingImage" @click="pickerVisible = true">从图片库选择</button>
+          <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
+          <div v-if="uploadingImage || imageUrlLoading" class="upload-progress">图片处理中...</div>
           <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" />
         </div>
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
@@ -55,14 +57,19 @@
           <button
             @click="save"
             class="btn-save"
-            :disabled="saving || uploadingImage"
+            :disabled="saving || uploadingImage || imageUrlLoading"
           >
-            {{ uploadingImage ? '图片上传中...' : saving ? '保存中...' : '保存' }}
+            {{ (uploadingImage || imageUrlLoading) ? '图片处理中...' : saving ? '保存中...' : '保存' }}
           </button>
           <button @click="modalOpen = false" class="btn-cancel">取消</button>
         </div>
       </div>
     </div>
+    <ImagePicker
+      :visible="pickerVisible"
+      @select="onPickImage"
+      @cancel="pickerVisible = false"
+    />
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除产品"
@@ -78,6 +85,8 @@
 import { ref, onMounted } from 'vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import ImagePicker from '../../components/ImagePicker.vue'
+import ImageUrlInput from '../../components/ImageUrlInput.vue'
 
 const products = ref<any[]>([])
 const categories = ref<any[]>([])
@@ -85,6 +94,8 @@ const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
 const uploadingImage = ref(false)
+const imageUrlLoading = ref(false)
+const pickerVisible = ref(false)
 const saveError = ref('')
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
@@ -165,6 +176,24 @@ async function onFileSelect(e: Event) {
   }
 }
 
+function onPickImage(url: string) {
+  form.value.imageUrl = url
+  pickerVisible.value = false
+}
+
+async function onUrlConfirm(url: string) {
+  imageUrlLoading.value = true
+  saveError.value = ''
+  try {
+    const res = await api.upload.imageByUrl(url)
+    form.value.imageUrl = res.url
+  } catch (err: any) {
+    alert('添加失败: ' + err.message)
+  } finally {
+    imageUrlLoading.value = false
+  }
+}
+
 
 function buildCatParams(catId?: number | null) {
   catParams.value = []
@@ -180,8 +209,8 @@ async function onCategoryChange() {
 }
 
 async function save() {
-  if (uploadingImage.value) {
-    saveError.value = '图片正在上传，请稍候再保存'
+  if (uploadingImage.value || imageUrlLoading.value) {
+    saveError.value = '图片正在处理，请稍候再保存'
     return
   }
   saving.value = true
@@ -233,6 +262,8 @@ onMounted(load)
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 h1 { font-size: 22px; }
 .btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+.btn-gallery { margin-left: 8px; padding: 5px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; cursor: pointer; background: #fff; color: var(--yq-gray-600); }
+.btn-gallery:disabled { opacity: 0.6; cursor: not-allowed; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; overflow: hidden; }
 .data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; }
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); }

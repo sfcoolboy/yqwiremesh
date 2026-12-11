@@ -110,6 +110,11 @@ export const api = {
       }
       return response.json()
     },
+    imageByUrl: (url: string) =>
+      request('/admin/uploads/image-by-url', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      }),
   },
   inquiries: {
     publicSubmit: (data: any) =>

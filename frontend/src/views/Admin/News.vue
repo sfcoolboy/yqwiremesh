@@ -34,6 +34,8 @@
         <div class="field">
           <label>封面图片</label>
           <input type="file" accept="image/*" @change="onFileSelect" />
+          <button class="btn-gallery" @click="openPicker('cover')">从图片库选择</button>
+          <ImageUrlInput :loading="coverUrlLoading" @confirm="onCoverUrlConfirm" />
           <img v-if="form.coverImageUrl" :src="form.coverImageUrl" class="preview" />
           <span class="hint-text">建议尺寸 2:1（如 800×400）</span>
         </div>
@@ -49,6 +51,10 @@
               @onCreated="handleEditorCreated"
             />
           </div>
+        <div class="editor-image-tools">
+          <button class="btn-gallery" @click="openPicker('content')">从图片库选择</button>
+          <ImageUrlInput :loading="contentUrlLoading" @confirm="onContentUrlConfirm" />
+        </div>
         </div>
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
         </div>
@@ -58,6 +64,11 @@
         </div>
       </div>
     </div>
+    <ImagePicker
+      :visible="pickerVisible"
+      @select="onPickImage"
+      @cancel="pickerVisible = false"
+    />
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除新闻"
@@ -75,12 +86,18 @@ import '@wangeditor/editor/dist/css/style.css'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import ImagePicker from '../../components/ImagePicker.vue'
+import ImageUrlInput from '../../components/ImageUrlInput.vue'
 
 const news = ref<any[]>([])
 const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
 const saveError = ref('')
+const pickerVisible = ref(false)
+const pickerTarget = ref<'cover' | 'content'>('cover')
+const coverUrlLoading = ref(false)
+const contentUrlLoading = ref(false)
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
 const newsCategories = ref<any[]>([])
@@ -136,6 +153,57 @@ async function onFileSelect(e: Event) {
   }
 }
 
+function openPicker(target: 'cover' | 'content') {
+  pickerTarget.value = target
+  pickerVisible.value = true
+}
+
+function onPickImage(url: string) {
+  if (pickerTarget.value === 'content') {
+    try {
+      editorRef.value?.focus()
+      // wangEditor v5 无 insertImage，使用 dangerouslyInsertHtml 插入 <img> 标签
+      editorRef.value?.dangerouslyInsertHtml('<img src="' + url + '" alt="" href="' + url + '" />')
+    } catch (err: any) {
+      alert('插入图片失败: ' + err.message)
+    }
+  } else {
+    form.value.coverImageUrl = url
+  }
+  pickerVisible.value = false
+}
+
+async function onCoverUrlConfirm(url: string) {
+  coverUrlLoading.value = true
+  try {
+    const res = await api.upload.imageByUrl(url)
+    form.value.coverImageUrl = res.url
+  } catch (err: any) {
+    alert('添加失败: ' + err.message)
+  } finally {
+    coverUrlLoading.value = false
+  }
+}
+
+async function onContentUrlConfirm(url: string) {
+  contentUrlLoading.value = true
+  try {
+    const res = await api.upload.imageByUrl(url)
+    try {
+      // URL 输入框会抢占编辑器焦点，插入前先恢复编辑器选区
+      editorRef.value?.focus()
+      // wangEditor v5 无 insertImage，使用 dangerouslyInsertHtml 插入 <img> 标签
+      editorRef.value?.dangerouslyInsertHtml('<img src="' + res.url + '" alt="" href="' + res.url + '" />')
+    } catch (err: any) {
+      alert('插入图片失败: ' + err.message)
+    }
+  } catch (err: any) {
+    alert('添加失败: ' + err.message)
+  } finally {
+    contentUrlLoading.value = false
+  }
+}
+
 async function save() {
   saving.value = true
   saveError.value = ''
@@ -181,6 +249,7 @@ onMounted(load)
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 h1 { font-size: 22px; }
 .btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+.btn-gallery { margin-left: 8px; padding: 5px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; cursor: pointer; background: #fff; color: var(--yq-gray-600); }
 .list { display: flex; flex-direction: column; gap: 10px; }
 .news-item { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 12px; }
 .thumb { width: 80px; height: 50px; background: var(--yq-gray-200); background-size: cover; background-position: center; border-radius: 4px; flex-shrink: 0; }
@@ -215,6 +284,7 @@ h1 { font-size: 22px; }
 .editor-wrapper { border: 1px solid var(--yq-gray-200); border-radius: 4px; overflow: hidden; }
 .editor-toolbar { border-bottom: 1px solid var(--yq-gray-200); }
 .editor-body { height: 320px; overflow-y: auto; }
+.editor-image-tools { margin-top: 8px; }
 .save-error { color: red; font-size: 13px; margin-bottom: 12px; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }

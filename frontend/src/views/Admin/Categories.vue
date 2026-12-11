@@ -60,6 +60,8 @@
         <div class="field">
           <label>分类图片</label>
           <input type="file" accept="image/*" @change="onFileSelect($event, 'imageUrl')" />
+          <button class="btn-gallery" @click="pickerVisible = true">从图片库选择</button>
+          <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
           <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" />
         </div>
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
@@ -71,6 +73,11 @@
         </div>
       </div>
     </div>
+    <ImagePicker
+      :visible="pickerVisible"
+      @select="onPickImage"
+      @cancel="pickerVisible = false"
+    />
 
     <div v-if="typeSelectOpen" class="modal-overlay" @click.self="typeSelectOpen = false">
       <div class="modal type-select-modal">
@@ -199,6 +206,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
+import ImagePicker from '../../components/ImagePicker.vue'
+import ImageUrlInput from '../../components/ImageUrlInput.vue'
 
 const categories = ref<any[]>([])
 const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
@@ -208,6 +217,8 @@ const editing = ref<any>(null)
 const saving = ref(false)
 const saveError = ref('')
 const saveSuccess = ref('')
+const pickerVisible = ref(false)
+const imageUrlLoading = ref(false)
 const form = ref({ nameEn: '', sort: 0, description: '', imageUrl: '' })
 const categoryParams = ref<any[]>([])
 const draggedParamIndex = ref<number | null>(null)
@@ -361,6 +372,23 @@ async function onFileSelect(event: Event, field: 'imageUrl') {
     form.value[field] = res.url
   } catch (err: any) {
     alert('上传失败: ' + err.message)
+  }
+}
+
+function onPickImage(url: string) {
+  form.value.imageUrl = url
+  pickerVisible.value = false
+}
+
+async function onUrlConfirm(url: string) {
+  imageUrlLoading.value = true
+  try {
+    const res = await api.upload.imageByUrl(url)
+    form.value.imageUrl = res.url
+  } catch (err: any) {
+    alert('添加失败: ' + err.message)
+  } finally {
+    imageUrlLoading.value = false
   }
 }
 
@@ -545,6 +573,16 @@ h1 { font-size: 22px; }
   border-radius: 4px;
   font-size: 13px;
   cursor: pointer;
+}
+.btn-gallery {
+  margin-left: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--yq-gray-200);
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  background: #fff;
+  color: var(--yq-gray-600);
 }
 .btn-param {
   background: #1677ff;
