@@ -28,6 +28,10 @@ public class AuditLogInterceptor implements HandlerInterceptor {
         if (uri.startsWith("/api/auth/") || uri.startsWith("/api/inquiries/public/")) {
             return;
         }
+        if (uri.startsWith("/api/visits/")) {
+            // 前台访问埋点为高频公开上报，不属于后台管理操作，不写审计日志。
+            return;
+        }
         if (uri.startsWith("/api/inquiries/") && uri.endsWith("/assign")) {
             // Assignment is recorded explicitly in InquiryController so that
             // first assignment and re-assignment can be distinguished.

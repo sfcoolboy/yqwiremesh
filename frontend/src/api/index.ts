@@ -147,6 +147,21 @@ export const api = {
       request('/inquiries/stats/current-month?year=' + year + '&month=' + month),
     availableYears: () => request('/inquiries/stats/years'),
   },
+  visits: {
+    log: (data: any) =>
+      request('/visits/log', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  stats: {
+    visits: (params: { period?: string; year?: number; month?: number }) => {
+      const query = new URLSearchParams()
+      if (params.period) query.set('period', params.period)
+      if (params.year) query.set('year', String(params.year))
+      if (params.month) query.set('month', String(params.month))
+      return request('/stats/visits?' + query.toString())
+    },
+    seoQueries: (limit?: number) =>
+      request('/stats/seo-queries?limit=' + (limit ?? 20)),
+  },
   categories: {
     tree: () => request('/categories/tree'),
     forFactory: () => request('/factory-images/for-factory'),

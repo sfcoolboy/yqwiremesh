@@ -1,0 +1,144 @@
+package com.yqmetals.service.impl;
+
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.yqmetals.entity.VisitLog;
+import com.yqmetals.mapper.VisitLogMapper;
+import com.yqmetals.service.VisitLogService;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class VisitLogServiceImpl extends ServiceImpl<VisitLogMapper, VisitLog> implements VisitLogService {
+
+    /** 统一按北京时间入库，与项目其他时间口径一致。 */
+    private static final ZoneId BEIJING_ZONE = ZoneId.of("Asia/Shanghai");
+
+    private static final List<String> DEVICES = List.of("mobile", "desktop", "other");
+
+    @Override
+    public void log(VisitLog visitLog) {
+        if (visitLog.getVisitedAt() == null) {
+            visitLog.setVisitedAt(LocalDateTime.now(BEIJING_ZONE));
+        }
+        visitLog.setDeviceType(normalizeDevice(visitLog.getDeviceType()));
+        save(visitLog);
+    }
+
+    @Override
+    public Map<String, Object> getVisitStats(String period, Integer year, Integer month) {
+        boolean daily = "daily".equalsIgnoreCase(period);
+        LocalDate today = LocalDate.now(BEIJING_ZONE);
+
+        LocalDateTime start;
+        LocalDateTime end;
+        List<String> labels = new ArrayList<>();
+
+        if (daily) {
+            int y = year != null ? year : today.getYear();
+            int m = month != null ? month : today.getMonthValue();
+            YearMonth ym = YearMonth.of(y, m);
+            start = ym.atDay(1).atStartOfDay();
+            end = ym.plusMonths(1).atDay(1).atStartOfDay();
+            for (int d = 1; d <= ym.lengthOfMonth(); d++) {
+                labels.add(String.format("%02d-%02d", m, d));
+            }
+        } else {
+            int y = year != null ? year : today.getYear();
+            start = LocalDate.of(y, 1, 1).atStartOfDay();
+            end = LocalDate.of(y + 1, 1, 1).atStartOfDay();
+            for (int m = 1; m <= 12; m++) {
+                labels.add(m + "月");
+            }
+        }
+
+        List<Map<String, Object>> rows = daily
+                ? baseMapper.aggregateByDayAndDevice(start, end)
+                : baseMapper.aggregateByMonthAndDevice(start, end);
+
+        // 按 标签 -> 设备 -> [uv, pv] 归集
+        Map<String, Map<String, int[]>> byLabel = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            String label = String.valueOf(row.get("day") != null ? row.get("day") : row.get("month"));
+            String device = normalizeDevice(str(row.get("deviceType")));
+            int[] arr = byLabel
+                    .computeIfAbsent(label, k -> new HashMap<>())
+                    .computeIfAbsent(device, k -> new int[2]);
+            arr[0] += toInt(row.get("uv"));
+            arr[1] += toInt(row.get("pv"));
+        }
+
+        Map<String, int[]> byDevice = new LinkedHashMap<>();
+        for (String dev : DEVICES) {
+            byDevice.put(dev, new int[2]);
+        }
+
+        List<Map<String, Object>> series = new ArrayList<>();
+        int totalPv = 0;
+        for (String label : labels) {
+            Map<String, int[]> deviceMap = byLabel.getOrDefault(label, Map.of());
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("label", label);
+            int dayUv = 0;
+            int dayPv = 0;
+            for (String dev : DEVICES) {
+                int[] arr = deviceMap.getOrDefault(dev, new int[2]);
+                item.put(dev, arr[0]);
+                dayUv += arr[0];
+                dayPv += arr[1];
+                byDevice.get(dev)[0] += arr[0];
+                byDevice.get(dev)[1] += arr[1];
+            }
+            item.put("uv", dayUv);
+            item.put("pv", dayPv);
+            totalPv += dayPv;
+            series.add(item);
+        }
+
+        Map<String, Object> byDeviceOut = new LinkedHashMap<>();
+        for (String dev : DEVICES) {
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("uv", byDevice.get(dev)[0]);
+            d.put("pv", byDevice.get(dev)[1]);
+            byDeviceOut.put(dev, d);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("period", daily ? "daily" : "monthly");
+        result.put("year", year != null ? year : today.getYear());
+        if (daily) {
+            result.put("month", month != null ? month : today.getMonthValue());
+        }
+        result.put("totalUv", baseMapper.countDistinctUv(start, end));
+        result.put("totalPv", totalPv);
+        result.put("byDevice", byDeviceOut);
+        result.put("series", series);
+        return result;
+    }
+
+    private String normalizeDevice(String device) {
+        return "mobile".equals(device) || "desktop".equals(device) ? device : "other";
+    }
+
+    private String str(Object o) {
+        return o == null ? null : o.toString();
+    }
+
+    private int toInt(Object o) {
+        if (o == null) return 0;
+        if (o instanceof Number n) return n.intValue();
+        try {
+            return Integer.parseInt(o.toString());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+}

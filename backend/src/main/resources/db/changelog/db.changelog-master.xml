@@ -55,4 +55,19 @@
         </sql>
     </changeSet>
 
+    <changeSet id="007-add-visit-log" author="yqmetals">
+        <sql>
+            CREATE TABLE IF NOT EXISTS visit_log (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                path VARCHAR(500) NOT NULL,
+                visited_at DATETIME NOT NULL,
+                device_type VARCHAR(20) NOT NULL DEFAULT 'other',
+                visitor_id VARCHAR(128) NOT NULL,
+                KEY idx_visit_log_visited_at (visited_at),
+                KEY idx_visit_log_device_type (device_type),
+                KEY idx_visit_log_visitor_id (visitor_id)
+            )
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>
