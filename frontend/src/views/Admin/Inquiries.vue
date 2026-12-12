@@ -354,7 +354,7 @@ h1 { font-size: 22px; margin-bottom: 16px; }
   padding: 12px 20px;
   flex-shrink: 0;
 }
-.detail-modal .modal-footer .actions { margin-top: 0; }
+.detail-modal .modal-footer .actions { margin-top: 0; justify-content: flex-end; }
 .assign-modal {
   display: flex;
   flex-direction: column;
@@ -372,7 +372,7 @@ h1 { font-size: 22px; margin-bottom: 16px; }
   padding: 12px 20px;
   flex-shrink: 0;
 }
-.assign-modal .modal-footer .actions { margin-top: 0; }
+.assign-modal .modal-footer .actions { margin-top: 0; justify-content: flex-end; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-bottom: 16px; }
 .detail-grid > div { display: flex; flex-direction: column; gap: 2px; }
 .detail-grid label { font-size: 12px; color: #999; }

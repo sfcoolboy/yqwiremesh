@@ -294,7 +294,7 @@ h1 { font-size: 22px; }
   padding: 12px 20px;
   flex-shrink: 0;
 }
-.form-modal .modal-footer .actions { margin-top: 0; }
+.form-modal .modal-footer .actions { margin-top: 0; justify-content: flex-end; }
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .field input, .field select, .field textarea { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }

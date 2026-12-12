@@ -1,13 +1,19 @@
 <template>
   <div v-if="visible" class="confirm-overlay">
     <div class="confirm-dialog">
-      <h3>{{ title }}</h3>
-      <p class="confirm-message">{{ message }}</p>
-      <div class="confirm-actions">
-        <button class="btn-cancel" @click="$emit('cancel')">{{ cancelText }}</button>
-        <button class="btn-confirm" :disabled="loading" @click="$emit('confirm')">
-          {{ loading ? '处理中...' : confirmText }}
-        </button>
+      <div class="confirm-header">
+        <h3>{{ title }}</h3>
+      </div>
+      <div class="confirm-body">
+        <p class="confirm-message">{{ message }}</p>
+      </div>
+      <div class="confirm-footer">
+        <div class="confirm-actions">
+          <button class="btn-cancel" @click="$emit('cancel')">{{ cancelText }}</button>
+          <button class="btn-confirm" :disabled="loading" @click="$emit('confirm')">
+            {{ loading ? '处理中...' : confirmText }}
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -43,22 +49,41 @@ defineEmits<{ confirm: []; cancel: [] }>()
 }
 .confirm-dialog {
   background: #fff;
-  padding: 24px;
+  padding: 0;
   border-radius: 4px;
   width: 380px;
   max-width: 90vw;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
 }
-.confirm-dialog h3 {
+.confirm-header {
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
+}
+.confirm-header h3 {
   font-size: 17px;
-  margin-bottom: 10px;
+  margin: 0;
   color: var(--yq-gray-900);
+}
+.confirm-body {
+  padding: 24px 24px 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .confirm-message {
   font-size: 14px;
   color: #555;
   line-height: 1.6;
-  margin-bottom: 20px;
+  margin: 0;
+}
+.confirm-footer {
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
 }
 .confirm-actions {
   display: flex;

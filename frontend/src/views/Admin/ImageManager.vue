@@ -686,7 +686,7 @@ h1 { font-size: 22px; }
 .modal.form-modal .modal-header h2 { margin: 0; }
 .modal.form-modal .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; }
 .modal.form-modal .modal-footer { border-top: 1px solid #eef3ee; padding: 12px 20px; flex-shrink: 0; }
-.modal.form-modal .modal-footer .actions { margin-top: 0; }
+.modal.form-modal .modal-footer .actions { margin-top: 0; justify-content: flex-end; }
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .field input, .field select { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }

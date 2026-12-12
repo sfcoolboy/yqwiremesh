@@ -132,7 +132,7 @@
                 </td>
                 <td class="param-actions">
                   <button @click="openParamEditor(p)" class="btn-edit-sm">编辑</button>
-                  <button @click="deleteParam(p.id)" class="btn-del-sm">删除</button>
+                  <button @click="requestDeleteParam(p.id)" class="btn-del-sm">删除</button>
                 </td>
               </tr>
               <tr v-if="paramsList.length === 0">
@@ -204,6 +204,20 @@
         </div>
       </div>
     </div>
+    <ConfirmDialog
+      :visible="!!deleteTarget"
+      title="删除类目"
+      :message="`确定删除类目「${deleteTarget?.nameEn}」吗？`"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
+    <ConfirmDialog
+      :visible="!!paramDeleteTarget"
+      title="删除参数"
+      message="确定删除该参数吗？"
+      @confirm="confirmDeleteParam"
+      @cancel="cancelDeleteParam"
+    />
   </div>
 </template>
 
@@ -212,6 +226,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import ConfirmDialog from '../../components/ConfirmDialog.vue'
 
 const categories = ref<any[]>([])
 const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
@@ -245,6 +260,8 @@ const savingAssign = ref(false)
 
 const disableConfirmOpen = ref(false)
 const disableTarget = ref<any>(null)
+const deleteTarget = ref<any>(null)
+const paramDeleteTarget = ref<number | null>(null)
 
 const allAssigned = computed(
   () => productCats.value.length > 0 && selectedCats.value.length === productCats.value.length,
@@ -363,9 +380,23 @@ async function save() {
 }
 
 function requestDelete(cat: any) {
-  if (confirm('确定删除类目「' + cat.nameEn + '」吗？')) {
-    api.categories.delete(cat.id).then(load)
+  deleteTarget.value = cat
+}
+
+async function confirmDelete() {
+  const cat = deleteTarget.value
+  if (!cat) return
+  try {
+    await api.categories.delete(cat.id)
+    deleteTarget.value = null
+    await load()
+  } catch (err: any) {
+    alert('删除失败: ' + err.message)
   }
+}
+
+function cancelDelete() {
+  deleteTarget.value = null
 }
 
 async function onFileSelect(event: Event, field: 'imageUrl') {
@@ -457,14 +488,24 @@ async function saveParam() {
   }
 }
 
-async function deleteParam(id: number) {
-  if (!confirm('确定删除该参数吗？')) return
+function requestDeleteParam(id: number) {
+  paramDeleteTarget.value = id
+}
+
+async function confirmDeleteParam() {
+  const id = paramDeleteTarget.value
+  if (id == null) return
   try {
     await api.categories.params.delete(id)
     paramsList.value = paramsList.value.filter((item: any) => item.id !== id)
+    paramDeleteTarget.value = null
   } catch (err: any) {
     alert('删除失败: ' + err.message)
   }
+}
+
+function cancelDeleteParam() {
+  paramDeleteTarget.value = null
 }
 
 async function onEnableChange(param: any, event: Event) {
