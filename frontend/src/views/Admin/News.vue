@@ -1,8 +1,11 @@
 <template>
-  <div>
-    <div class="header"><h1>新闻动态</h1><button @click="openModal()" class="btn-add">+ 添加新闻</button></div>
+  <div class="page">
+    <div class="page-header">
+      <div class="header"><h1>新闻动态</h1><button @click="openModal()" class="btn-add">+ 添加新闻</button></div>
+    </div>
+    <div class="page-body">
     <div class="list">
-      <div v-for="n in news" :key="n.id" class="news-item">
+      <div v-for="n in pagedNews" :key="n.id" class="news-item">
         <div class="thumb" v-if="n.coverImageUrl" :style="{ backgroundImage: 'url(' + n.coverImageUrl + ')' }" />
         <div class="thumb empty" v-else />
         <div class="info">
@@ -16,6 +19,8 @@
         </div>
       </div>
       <div v-if="!news.length" class="empty">暂无新闻</div>
+    </div>
+    <PaginationBar :page="page" :pages="pages" :total="news.length" @prev="prevPage" @next="nextPage" />
     </div>
     <div v-if="modalOpen" class="modal-overlay">
       <div class="modal form-modal">
@@ -92,8 +97,11 @@ import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import PaginationBar from '../../components/PaginationBar.vue'
+import { usePagination } from '../../composables/usePagination'
 
 const news = ref<any[]>([])
+const { page, pages, paged: pagedNews, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(news, 20)
 const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
@@ -135,6 +143,7 @@ onBeforeUnmount(() => {
 
 async function load() {
   news.value = await api.news.list()
+  resetPage()
   newsCategories.value = await api.categories.listByType('NEWS')
 }
 
@@ -250,6 +259,10 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header .header { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 h1 { font-size: 22px; }
 .btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }

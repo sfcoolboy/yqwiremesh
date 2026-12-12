@@ -1,27 +1,30 @@
 <template>
-  <div>
-    <h1>询单管理</h1>
-    <div class="source-stats">
-      <span class="source-tag mobile">移动端 {{ sourceCounts.mobile }}</span>
-      <span class="source-tag desktop">PC端 {{ sourceCounts.desktop }}</span>
-      <span class="source-tag other">其他 {{ sourceCounts.other }}</span>
+  <div class="page">
+    <div class="page-header">
+      <h1>询单管理</h1>
+      <div class="source-stats">
+        <span class="source-tag mobile">移动端 {{ sourceCounts.mobile }}</span>
+        <span class="source-tag desktop">PC端 {{ sourceCounts.desktop }}</span>
+        <span class="source-tag other">其他 {{ sourceCounts.other }}</span>
+      </div>
+      <div v-if="isAdmin" class="toolbar">
+        <input v-model="keyword" class="filter-input" placeholder="搜索客户姓名 / 公司 / 询单内容" @keyup.enter="search" />
+        <select v-model="country" class="filter-select">
+          <option value="">全部国家/地区</option>
+          <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
+        </select>
+        <select v-model="filterStatus" class="filter-select">
+          <option value="">全部状态</option>
+          <option value="NEW">待分配</option>
+          <option value="ASSIGNED">已分配</option>
+          <option value="IN_PROGRESS">处理中</option>
+          <option value="CLOSED">已关闭</option>
+        </select>
+        <button class="btn-query" @click="search">查询</button>
+        <button class="btn-reset" @click="reset">重置</button>
+      </div>
     </div>
-    <div v-if="isAdmin" class="toolbar">
-      <input v-model="keyword" class="filter-input" placeholder="搜索客户姓名 / 公司 / 询单内容" @keyup.enter="search" />
-      <select v-model="country" class="filter-select">
-        <option value="">全部国家/地区</option>
-        <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
-      </select>
-      <select v-model="filterStatus" class="filter-select">
-        <option value="">全部状态</option>
-        <option value="NEW">待分配</option>
-        <option value="ASSIGNED">已分配</option>
-        <option value="IN_PROGRESS">处理中</option>
-        <option value="CLOSED">已关闭</option>
-      </select>
-      <button class="btn-query" @click="search">查询</button>
-      <button class="btn-reset" @click="reset">重置</button>
-    </div>
+    <div class="page-body">
     <div class="table-wrap">
       <table class="data-table">
         <colgroup>
@@ -79,6 +82,7 @@
       </table>
     </div>
     <PaginationBar v-if="isAdmin && pages > 1" :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
+    </div>
 
     <div v-if="detailOpen" class="modal-overlay">
       <div class="modal detail-modal">
@@ -284,6 +288,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header h1 { margin-bottom: 12px; }
+.page-header .source-stats { margin-bottom: 12px; }
+.page-header .toolbar { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 h1 { font-size: 22px; margin-bottom: 16px; }
 .source-stats { display: flex; gap: 8px; margin-bottom: 16px; }
 .source-tag { padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }

@@ -1,12 +1,15 @@
 <template>
-  <div>
-    <div class="header">
-      <h1>工厂图片</h1>
-      <button @click="openModal()" class="btn-add">+ 添加图片</button>
+  <div class="page">
+    <div class="page-header">
+      <div class="header">
+        <h1>工厂图片</h1>
+        <button @click="openModal()" class="btn-add">+ 添加图片</button>
+      </div>
+      <p class="hint">此处图片会展示在前台“工厂实景”页面，按排序从小到大显示。</p>
     </div>
-    <p class="hint">此处图片会展示在前台“工厂实景”页面，按排序从小到大显示。</p>
+    <div class="page-body">
     <div class="list">
-      <div v-for="img in images" :key="img.id" class="row">
+      <div v-for="img in pagedImages" :key="img.id" class="row">
         <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" />
         <span v-else class="thumb empty">未上传</span>
         <span class="caption">{{ img.caption || '（无说明）' }}</span>
@@ -15,6 +18,8 @@
         <button @click="requestDelete(img)" class="btn-del">删除</button>
       </div>
       <div v-if="!images.length" class="empty-row">暂无图片</div>
+    </div>
+    <PaginationBar :page="page" :pages="pages" :total="images.length" @prev="prevPage" @next="nextPage" />
     </div>
 
     <div v-if="modalOpen" class="modal-overlay">
@@ -51,8 +56,11 @@
 import { ref, onMounted } from 'vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PaginationBar from '../../components/PaginationBar.vue'
+import { usePagination } from '../../composables/usePagination'
 
 const images = ref<any[]>([])
+const { page, pages, paged: pagedImages, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(images, 20)
 const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
@@ -65,6 +73,7 @@ const form = ref({ imageUrl: '', caption: '', sort: 0 })
 async function load() {
   try {
     images.value = await api.factoryImages.adminList()
+    resetPage()
   } catch (e: any) {
     images.value = []
     saveError.value = '加载失败: ' + e.message
@@ -141,6 +150,11 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header .header { margin-bottom: 0; }
+.page-header .hint { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 h1 { font-size: 22px; }
 .hint { font-size: 13px; color: #888; margin-bottom: 16px; }

@@ -1,16 +1,19 @@
 <template>
-  <div>
-    <div class="header">
-      <h1>图片管理</h1>
-    </div>
-
-    <div class="tabs">
+  <div class="page">
+    <div class="page-header">
+      <div class="header">
+        <h1>图片管理</h1>
+      </div>
+      <div class="tabs">
       <button :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
       <button :class="{ active: tab === 'logo' }" @click="tab = 'logo'">导航 Logo</button>
       <button :class="{ active: tab === 'home-img' }" @click="tab = 'home-img'">首页配图</button>
       <button :class="{ active: tab === 'page-hero' }" @click="tab = 'page-hero'">页面背景图</button>
       <button :class="{ active: tab === 'all' }" @click="tab = 'all'">所有图片</button>
+      </div>
     </div>
+
+    <div class="page-body">
 
 
     <!-- 工厂图片 -->
@@ -21,7 +24,7 @@
       </div>
       <p class="hint">比例建议 4:3（560×420），点击可放大查看原图。</p>
       <div class="list">
-        <div v-for="img in factoryImages" :key="img.id" class="row">
+        <div v-for="img in pagedFactory" :key="img.id" class="row">
           <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
           <span v-else class="thumb empty">未上传</span>
           <span class="caption">{{ img.caption || '（无说明）' }}</span>
@@ -31,6 +34,7 @@
         </div>
         <div v-if="!factoryImages.length" class="empty-row">暂无图片</div>
       </div>
+      <PaginationBar :page="factoryPage" :pages="factoryPages" :total="factoryImages.length" @prev="factoryPrev" @next="factoryNext" />
     </div>
 
     <!-- 导航 Logo -->
@@ -41,7 +45,7 @@
       </div>
       <p class="hint">比例 1:1，推荐尺寸 480×480，前台显示 48×48。</p>
       <div class="list">
-        <div v-for="img in logoImages" :key="img.id" class="row">
+        <div v-for="img in pagedLogo" :key="img.id" class="row">
           <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" style="border-radius: 50%;" @click="preview(img.imageUrl)" />
           <span v-else class="thumb empty">未上传</span>
           <span class="meta">排序: {{ img.sort }}</span>
@@ -50,6 +54,7 @@
         </div>
         <div v-if="!logoImages.length" class="empty-row">暂无 Logo</div>
       </div>
+      <PaginationBar :page="logoPage" :pages="logoPages" :total="logoImages.length" @prev="logoPrev" @next="logoNext" />
     </div>
 
     <!-- 首页配图 -->
@@ -65,7 +70,7 @@
         <h3>首页 About 配图</h3>
         <p class="hint">比例 1:1，推荐尺寸 432×432</p>
         <div class="list">
-          <div v-for="img in homeAboutImages" :key="img.id" class="row">
+          <div v-for="img in pagedHomeAbout" :key="img.id" class="row">
             <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
             <span v-else class="thumb empty">未上传</span>
             <span class="caption">{{ img.caption }}</span>
@@ -74,6 +79,7 @@
           </div>
           <div v-if="!homeAboutImages.length" class="empty-row">暂无配图</div>
         </div>
+        <PaginationBar :page="homeAboutPage" :pages="homeAboutPages" :total="homeAboutImages.length" @prev="homeAboutPrev" @next="homeAboutNext" />
       </div>
 
       <!-- FAQ 配图 -->
@@ -81,7 +87,7 @@
         <h3>首页 FAQ 配图</h3>
         <p class="hint">比例 3:4，推荐尺寸 420×560</p>
         <div class="list">
-          <div v-for="img in homeFaqImages" :key="img.id" class="row">
+          <div v-for="img in pagedHomeFaq" :key="img.id" class="row">
             <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
             <span v-else class="thumb empty">未上传</span>
             <span class="caption">{{ img.caption }}</span>
@@ -90,6 +96,7 @@
           </div>
           <div v-if="!homeFaqImages.length" class="empty-row">暂无配图</div>
         </div>
+        <PaginationBar :page="homeFaqPage" :pages="homeFaqPages" :total="homeFaqImages.length" @prev="homeFaqPrev" @next="homeFaqNext" />
       </div>
 
       <!-- Quality 配图 -->
@@ -97,7 +104,7 @@
         <h3>首页 Quality 配图</h3>
         <p class="hint">比例 2:1，推荐尺寸 1920×960，用于 Quality Control 模块背景。</p>
         <div class="list">
-          <div v-for="img in homeQualityImages" :key="img.id" class="row">
+          <div v-for="img in pagedHomeQuality" :key="img.id" class="row">
             <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb quality-thumb" @click="preview(img.imageUrl)" />
             <span v-else class="thumb empty">未上传</span>
             <span class="caption">{{ img.caption }}</span>
@@ -106,6 +113,7 @@
           </div>
           <div v-if="!homeQualityImages.length" class="empty-row">暂无配图</div>
         </div>
+        <PaginationBar :page="homeQualityPage" :pages="homeQualityPages" :total="homeQualityImages.length" @prev="homeQualityPrev" @next="homeQualityNext" />
       </div>
     </div>
 
@@ -117,7 +125,7 @@
       </div>
       <p class="hint">比例 2:1（1920×960），用于各一级页面 Hero 区域背景。</p>
       <div class="list">
-        <div v-for="img in pageHeroImages" :key="img.id" class="row">
+        <div v-for="img in pagedPageHero" :key="img.id" class="row">
           <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
           <span v-else class="thumb empty">未上传</span>
           <span class="caption">{{ getPageLabel(img.page) }}</span>
@@ -127,6 +135,7 @@
         </div>
         <div v-if="!pageHeroImages.length" class="empty-row">暂无背景图</div>
       </div>
+      <PaginationBar :page="pageHeroPage" :pages="pageHeroPages" :total="pageHeroImages.length" @prev="pageHeroPrev" @next="pageHeroNext" />
     </div>
 
     <!-- 所有图片 -->
@@ -161,6 +170,7 @@
         <div v-if="!pagedAllImages.length" class="empty-row">暂无图片</div>
       </div>
       <PaginationBar :page="allPage" :pages="allPages" :total="filteredAllImages.length" @prev="allPrev" @next="allNext" />
+    </div>
     </div>
 
     <!-- 弹窗 -->
@@ -329,6 +339,7 @@ import { api, IMAGE_SIZE_LIMIT_MESSAGE, MAX_IMAGE_UPLOAD_SIZE } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
+import { usePagination } from '../../composables/usePagination'
 
 const tab = ref('factory')
 
@@ -385,6 +396,13 @@ const allFilters = [
   { key: 'category', label: '类目' },
 ]
 
+const { page: factoryPage, pages: factoryPages, paged: pagedFactory, prev: factoryPrev, next: factoryNext, reset: factoryReset } = usePagination(factoryImages, 20)
+const { page: logoPage, pages: logoPages, paged: pagedLogo, prev: logoPrev, next: logoNext, reset: logoReset } = usePagination(logoImages, 20)
+const { page: homeAboutPage, pages: homeAboutPages, paged: pagedHomeAbout, prev: homeAboutPrev, next: homeAboutNext, reset: homeAboutReset } = usePagination(homeAboutImages, 20)
+const { page: homeFaqPage, pages: homeFaqPages, paged: pagedHomeFaq, prev: homeFaqPrev, next: homeFaqNext, reset: homeFaqReset } = usePagination(homeFaqImages, 20)
+const { page: homeQualityPage, pages: homeQualityPages, paged: pagedHomeQuality, prev: homeQualityPrev, next: homeQualityNext, reset: homeQualityReset } = usePagination(homeQualityImages, 20)
+const { page: pageHeroPage, pages: pageHeroPages, paged: pagedPageHero, prev: pageHeroPrev, next: pageHeroNext, reset: pageHeroReset } = usePagination(pageHeroImages, 20)
+
 const modalTitle = computed(() => {
   const titles: Record<string, string> = {
     'factory': editing.value?.id ? '编辑工厂图片' : '添加工厂图片',
@@ -437,6 +455,12 @@ async function load() {
     homeFaqImages.value = all.filter((i: any) => i.type === 'home-img' && i.page === "faq")
     homeQualityImages.value = all.filter((i: any) => i.type === 'home-img' && i.page === "quality")
     pageHeroImages.value = all.filter((i: any) => i.type === 'page-hero')
+    factoryReset()
+    logoReset()
+    homeAboutReset()
+    homeFaqReset()
+    homeQualityReset()
+    pageHeroReset()
   } catch (e: any) {
     saveError.value = '加载失败: ' + e.message
   }
@@ -655,6 +679,11 @@ watch(allPages, (p) => {
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header .header { margin-bottom: 0; }
+.page-header .tabs { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 h1 { font-size: 22px; }
 .tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid var(--yq-gray-200); padding-bottom: 0; }

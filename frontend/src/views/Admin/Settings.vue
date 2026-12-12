@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div style="flex:1;min-height:0;overflow-y:auto;">
     <div class="header"><h1>系统设置</h1></div>
 
     <div class="panel">

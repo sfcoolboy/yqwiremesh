@@ -1,10 +1,13 @@
 <template>
-  <div>
-    <div class="header"><h1>用户管理</h1><button @click="openModal()" class="btn-add">+ 添加用户</button></div>
+  <div class="page">
+    <div class="page-header">
+      <div class="header"><h1>用户管理</h1><button @click="openModal()" class="btn-add">+ 添加用户</button></div>
+    </div>
+    <div class="page-body">
     <table class="data-table">
       <thead><tr><th>用户名</th><th>姓名</th><th>工号</th><th>工作邮箱</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
       <tbody>
-        <tr v-for="u in users" :key="u.id">
+        <tr v-for="u in pagedUsers" :key="u.id">
           <td>{{ u.username }}</td>
           <td>{{ u.displayName || '—' }}</td>
           <td>{{ u.employeeNumber || '—' }}</td>
@@ -23,6 +26,8 @@
         <tr v-if="!users.length"><td colspan="7" class="empty">暂无用户</td></tr>
       </tbody>
     </table>
+    <PaginationBar :page="page" :pages="pages" :total="users.length" @prev="prevPage" @next="nextPage" />
+    </div>
     <div v-if="modalOpen" class="modal-overlay">
       <div class="modal form-modal">
         <div class="modal-header">
@@ -94,9 +99,12 @@
 import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PaginationBar from '../../components/PaginationBar.vue'
+import { usePagination } from '../../composables/usePagination'
 
 const currentUserId = computed(() => JSON.parse(localStorage.getItem('yqmetals_user') || '{}').id)
 const users = ref<any[]>([])
+const { page, pages, paged: pagedUsers, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(users, 20)
 const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
@@ -112,7 +120,7 @@ const pwdSuccess = ref(false)
 const resetting = ref(false)
 const form = ref({ username: '', displayName: '', employeeNumber: '', workEmail: '', role: 'SALES', password: '', active: true })
 
-async function load() { users.value = await api.users.list() }
+async function load() { users.value = await api.users.list(); resetPage() }
 
 function openModal(u?: any) {
   editing.value = u
@@ -232,6 +240,10 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header .header { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 h1 { font-size: 22px; }
 .btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }

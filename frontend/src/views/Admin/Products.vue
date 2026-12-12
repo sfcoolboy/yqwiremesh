@@ -1,10 +1,13 @@
 <template>
-  <div>
-    <div class="header"><h1>产品管理</h1><button @click="openModal()" class="btn-add">+ 添加产品</button></div>
+  <div class="page">
+    <div class="page-header">
+      <div class="header"><h1>产品管理</h1><button @click="openModal()" class="btn-add">+ 添加产品</button></div>
+    </div>
+    <div class="page-body">
     <table class="data-table">
       <thead><tr><th>产品名称</th><th>分类</th><th>排序</th><th>图片</th><th>操作</th></tr></thead>
       <tbody>
-        <tr v-for="p in products" :key="p.id">
+        <tr v-for="p in pagedProducts" :key="p.id">
           <td>{{ p.name }}</td>
           <td>{{ categoryName(p.categoryId) }}</td>
           <td>{{ p.sort }}</td>
@@ -17,6 +20,8 @@
         <tr v-if="!products.length"><td colspan="5" class="empty">暂无产品</td></tr>
       </tbody>
     </table>
+    <PaginationBar :page="page" :pages="pages" :total="products.length" @prev="prevPage" @next="nextPage" />
+    </div>
     <div v-if="modalOpen" class="modal-overlay">
       <div class="modal form-modal">
         <div class="modal-header">
@@ -91,8 +96,11 @@ import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import PaginationBar from '../../components/PaginationBar.vue'
+import { usePagination } from '../../composables/usePagination'
 
 const products = ref<any[]>([])
+const { page, pages, paged: pagedProducts, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(products, 20)
 const categories = ref<any[]>([])
 const modalOpen = ref(false)
 const editing = ref<any>(null)
@@ -117,6 +125,7 @@ const categoryName = (id?: number) => id ? (catMap.value.get(id) ?? String(id)) 
 
 async function load() {
   products.value = await api.products.list()
+  resetPage()
   const cats = await api.categories.tree()
   categories.value = cats
   const m = new Map<number, string>()
@@ -263,6 +272,10 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header .header { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 h1 { font-size: 22px; }
 .btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }

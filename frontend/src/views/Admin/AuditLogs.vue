@@ -1,18 +1,21 @@
 <template>
-  <div>
-    <div class="header">
-      <h1>系统日志</h1>
-      <span class="hint">记录登录与后台操作，仅管理员可见</span>
+  <div class="page">
+    <div class="page-header">
+      <div class="header">
+        <h1>系统日志</h1>
+        <span class="hint">记录登录与后台操作，仅管理员可见</span>
+      </div>
+      <div class="toolbar">
+        <input v-model="filterUsername" class="filter-input" placeholder="按用户名筛选" @keyup.enter="search" />
+        <select v-model="filterAction" class="filter-select">
+          <option value="">全部操作</option>
+          <option v-for="a in actionOptions" :key="a" :value="a">{{ a }}</option>
+        </select>
+        <button class="btn-query" @click="search">查询</button>
+        <button class="btn-reset" @click="reset">重置</button>
+      </div>
     </div>
-    <div class="toolbar">
-      <input v-model="filterUsername" class="filter-input" placeholder="按用户名筛选" @keyup.enter="search" />
-      <select v-model="filterAction" class="filter-select">
-        <option value="">全部操作</option>
-        <option v-for="a in actionOptions" :key="a" :value="a">{{ a }}</option>
-      </select>
-      <button class="btn-query" @click="search">查询</button>
-      <button class="btn-reset" @click="reset">重置</button>
-    </div>
+    <div class="page-body">
     <table class="data-table">
       <thead>
         <tr><th>时间</th><th>用户</th><th>操作</th><th>详情</th><th>IP</th><th>结果</th></tr>
@@ -31,10 +34,7 @@
         <tr v-if="!logs.length"><td colspan="6" class="empty">暂无日志</td></tr>
       </tbody>
     </table>
-    <div class="pagination">
-      <button :disabled="page <= 1" @click="prevPage">上一页</button>
-      <span>第 {{ page }} / {{ pages }} 页 · 共 {{ total }} 条</span>
-      <button :disabled="page >= pages" @click="nextPage">下一页</button>
+    <PaginationBar :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
     </div>
   </div>
 </template>
@@ -42,6 +42,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { api } from '../../api'
+import PaginationBar from '../../components/PaginationBar.vue'
 
 const logs = ref<any[]>([])
 const page = ref(1)
@@ -124,6 +125,11 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header .header { margin-bottom: 0; }
+.page-header .toolbar { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 .header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
 h1 { font-size: 22px; }
 .hint { font-size: 12px; color: #999; }

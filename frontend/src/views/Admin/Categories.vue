@@ -1,18 +1,21 @@
 <template>
-  <div>
-    <div class="header">
-      <h1>类目管理</h1>
-      <button @click="openParamManager" class="btn-param">产品参数设置</button>
-      <button @click="openTypeSelect" class="btn-add">+ 添加类目</button>
+  <div class="page">
+    <div class="page-header">
+      <div class="header">
+        <h1>类目管理</h1>
+        <button @click="openParamManager" class="btn-param">产品参数设置</button>
+        <button @click="openTypeSelect" class="btn-add">+ 添加类目</button>
+      </div>
+
+      <div class="tabs">
+        <button :class="{ active: type === 'PRODUCT' }" @click="switchType('PRODUCT')">产品类目</button>
+        <button :class="{ active: type === 'NEWS' }" @click="switchType('NEWS')">新闻类目</button>
+      </div>
     </div>
 
-    <div class="tabs">
-      <button :class="{ active: type === 'PRODUCT' }" @click="switchType('PRODUCT')">产品类目</button>
-      <button :class="{ active: type === 'NEWS' }" @click="switchType('NEWS')">新闻类目</button>
-    </div>
-
+    <div class="page-body">
     <div class="list">
-      <div v-for="cat in categories" :key="cat.id" class="row">
+      <div v-for="cat in pagedCategories" :key="cat.id" class="row">
         <img v-if="cat.imageUrl" :src="cat.imageUrl" class="thumb" />
         <span v-else class="thumb empty" />
         <span class="name">{{ cat.nameEn }}</span>
@@ -21,6 +24,8 @@
         <button @click="requestDelete(cat)" class="btn-del">删除</button>
       </div>
       <div v-if="!categories.length" class="empty">暂无类目</div>
+    </div>
+    <PaginationBar :page="page" :pages="pages" :total="categories.length" @prev="prevPage" @next="nextPage" />
     </div>
 
     <div v-if="modalOpen" class="modal-overlay">
@@ -227,8 +232,11 @@ import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PaginationBar from '../../components/PaginationBar.vue'
+import { usePagination } from '../../composables/usePagination'
 
 const categories = ref<any[]>([])
+const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(categories, 20)
 const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
 const modalOpen = ref(false)
 const typeSelectOpen = ref(false)
@@ -269,6 +277,7 @@ const allAssigned = computed(
 
 async function load() {
   categories.value = await api.categories.listByType(type.value)
+  resetPage()
 }
 
 function switchType(nextType: 'PRODUCT' | 'NEWS') {
@@ -603,6 +612,11 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header .header { margin-bottom: 0; }
+.page-header .tabs { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 .header {
   display: flex;
   justify-content: space-between;

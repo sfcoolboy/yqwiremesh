@@ -1,11 +1,14 @@
 <template>
-  <div>
-    <h1>数据概览</h1>
-    <div class="stats-grid">
-      <div class="stat-card"><strong>{{ stats.total ?? 0 }}</strong><span>询单总数</span></div>
-      <div class="stat-card"><strong>{{ stats.newThisMonth ?? 0 }}</strong><span>本月新增</span></div>
-      <div class="stat-card sales-only" v-if="isAdmin"><strong>{{ salesCount }}</strong><span>我负责的</span></div>
+  <div class="page">
+    <div class="page-header">
+      <h1>数据概览</h1>
+      <div class="stats-grid">
+        <div class="stat-card"><strong>{{ stats.total ?? 0 }}</strong><span>询单总数</span></div>
+        <div class="stat-card"><strong>{{ stats.newThisMonth ?? 0 }}</strong><span>本月新增</span></div>
+        <div class="stat-card sales-only" v-if="isAdmin"><strong>{{ salesCount }}</strong><span>我负责的</span></div>
+      </div>
     </div>
+    <div class="page-body">
 
     <div class="chart-section" v-if="isAdmin">
       <div class="chart-head">
@@ -208,6 +211,7 @@
           <span class="seo-meta">{{ q.impressions }} 曝光 · {{ q.ctr }}% CTR · 第 {{ q.position }} 位</span>
         </div>
       </div>
+    </div>
     </div>
 
   </div>
@@ -469,6 +473,11 @@ onMounted(load)
 </script>
 
 <style scoped>
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header h1 { margin-bottom: 16px; }
+.page-header .stats-grid { margin-bottom: 0; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
 h1 { font-size: 22px; margin-bottom: 20px; }
 h2 { font-size: 16px; margin-bottom: 20px; color: var(--yq-gray-800); }
 .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
