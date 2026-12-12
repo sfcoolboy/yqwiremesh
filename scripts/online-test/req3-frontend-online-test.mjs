@@ -128,22 +128,19 @@ async function checkModal(page, label) {
       log('询单弹窗打开', false, '无询单数据')
     }
 
-    // ConfirmDialog（删除确认弹窗）：点用户列表删除按钮
+    // ConfirmDialog（短确认弹窗，非长表单弹窗）：校验基础样式（4px圆角+浮层阴影）
     await page.goto(BASE + '/admin/users', { waitUntil: 'networkidle' })
     await page.waitForTimeout(500)
-    const delBtn = page.locator('.list .row .btn-del, .list .row .btn-delete').first()
+    const delBtn = page.locator('td .btn-del').first()
     if (await delBtn.count()) {
       await delBtn.click().catch(() => {})
       await page.waitForTimeout(500)
-      const confirmModal = page.locator('.modal').first()
-      if (await confirmModal.count() && await confirmModal.isVisible().catch(() => false)) {
-        // 不真正删除，仅校验样式后关闭
-        const header = confirmModal.locator('.modal-header').first()
-        const radius = await confirmModal.evaluate((el) => getComputedStyle(el).borderRadius)
-        const radiusOk = radius === '4px'
-        log('确认弹窗 4px圆角', radiusOk, `radius=${radius}`)
-        const hasHeader = await header.count()
-        log('确认弹窗 顶部浅蓝渐变', hasHeader ? true : false, hasHeader ? '有header' : '无header')
+      const confirmDialog = page.locator('.confirm-dialog').first()
+      if (await confirmDialog.count() && await confirmDialog.isVisible().catch(() => false)) {
+        const radius = await confirmDialog.evaluate((el) => getComputedStyle(el).borderRadius)
+        log('确认弹窗 4px圆角', radius === '4px', `radius=${radius}`)
+        const shadow = await confirmDialog.evaluate((el) => getComputedStyle(el).boxShadow)
+        log('确认弹窗 四周浮层阴影', shadow.includes('8px') && shadow.includes('24px') && shadow.includes('0.15'), `shadow=${shadow}`)
         await page.keyboard.press('Escape')
       } else {
         log('确认弹窗 打开', false, '未弹出')
