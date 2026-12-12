@@ -19,7 +19,9 @@
     </table>
     <div v-if="modalOpen" class="modal-overlay">
       <div class="modal form-modal">
-        <h2>{{ editing?.id ? '编辑产品' : '添加产品' }}</h2>
+        <div class="modal-header">
+          <h2>{{ editing?.id ? '编辑产品' : '添加产品' }}</h2>
+        </div>
         <div class="modal-body">
         <div class="field"><label>产品名称 *</label><input v-model="form.name" /></div>
         <div class="field"><label>所属分类 *</label>
@@ -53,15 +55,17 @@
         </div>
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
         </div>
-        <div class="actions">
-          <button
-            @click="save"
-            class="btn-save"
-            :disabled="saving || uploadingImage || imageUrlLoading"
-          >
-            {{ (uploadingImage || imageUrlLoading) ? '图片处理中...' : saving ? '保存中...' : '保存' }}
-          </button>
-          <button @click="modalOpen = false" class="btn-cancel">取消</button>
+        <div class="modal-footer">
+          <div class="actions">
+            <button
+              @click="save"
+              class="btn-save"
+              :disabled="saving || uploadingImage || imageUrlLoading"
+            >
+              {{ (uploadingImage || imageUrlLoading) ? '图片处理中...' : saving ? '保存中...' : '保存' }}
+            </button>
+            <button @click="modalOpen = false" class="btn-cancel">取消</button>
+          </div>
         </div>
       </div>
     </div>
@@ -272,19 +276,33 @@ h1 { font-size: 22px; }
 .btn-del { color: red; border-color: #fcc; }
 .empty { text-align: center; color: #999; padding: 20px !important; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; padding: 24px; border-radius: 8px; width: 480px; max-width: 90vw; }
+.modal { background: #fff; padding: 24px; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); width: 480px; max-width: 90vw; }
 .modal h2 { margin-bottom: 16px; }
 .form-modal {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 32px);
+  padding: 0;
 }
 .form-modal .modal-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding: 24px;
 }
 .form-modal .actions { flex-shrink: 0; }
+.form-modal .modal-header {
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
+}
+.form-modal .modal-header h2 { margin: 0; }
+.form-modal .modal-footer {
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+.form-modal .modal-footer .actions { margin-top: 0; }
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .field input, .field select, .field textarea { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }

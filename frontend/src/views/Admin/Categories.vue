@@ -25,7 +25,9 @@
 
     <div v-if="modalOpen" class="modal-overlay">
       <div class="modal form-modal">
-        <h2>{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ type === 'PRODUCT' ? '产品' : '新闻' }}）</h2>
+        <div class="modal-header">
+          <h2>{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ type === 'PRODUCT' ? '产品' : '新闻' }}）</h2>
+        </div>
         <div class="modal-body">
         <div class="field"><label>名称（英文）*</label><input v-model="form.nameEn" /></div>
         <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
@@ -67,9 +69,11 @@
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
         <div v-if="saveSuccess" class="save-success">已保存</div>
         </div>
-        <div class="actions">
-          <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
-          <button @click="closeModal" class="btn-cancel">取消</button>
+        <div class="modal-footer">
+          <div class="actions">
+            <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
+            <button @click="closeModal" class="btn-cancel">取消</button>
+          </div>
         </div>
       </div>
     </div>
@@ -658,7 +662,8 @@ h1 { font-size: 22px; }
 .modal {
   background: #fff;
   padding: 24px;
-  border-radius: 8px;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   width: 480px;
   max-width: calc(100vw - 32px);
 }
@@ -667,13 +672,27 @@ h1 { font-size: 22px; }
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 32px);
+  padding: 0;
 }
 .form-modal .modal-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding: 24px;
 }
 .form-modal .actions { flex-shrink: 0; }
+.form-modal .modal-header {
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
+}
+.form-modal .modal-header h2 { margin: 0; }
+.form-modal .modal-footer {
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+.form-modal .modal-footer .actions { margin-top: 0; }
 .field { margin-bottom: 12px; }
 .field label {
   display: block;
@@ -777,12 +796,15 @@ h1 { font-size: 22px; }
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
+  padding: 0;
 }
 .param-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 0;
+  padding: 14px 20px;
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
 }
 .param-modal-header h2 { margin: 0; font-size: 18px; }
 .btn-add-param {
@@ -801,7 +823,7 @@ h1 { font-size: 22px; }
   overflow-y: auto;
   border: 1px solid var(--yq-gray-200);
   border-radius: 4px;
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 .param-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .param-table th {
@@ -895,7 +917,7 @@ h1 { font-size: 22px; }
 }
 .toggle input:checked + .slider { background: #52c41a; }
 .toggle input:checked + .slider::before { transform: translateX(16px); }
-.param-modal-footer { display: flex; justify-content: flex-end; }
+.param-modal-footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid #eef3ee; }
 .btn-back {
   background: var(--yq-gray-200);
   border: none;

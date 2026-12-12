@@ -165,9 +165,11 @@
 
     <!-- 弹窗 -->
     <div v-if="modalOpen" class="modal-overlay" @click.self="closeModal">
-      <div class="modal">
-        <h2>{{ modalTitle }}</h2>
-        
+      <div class="modal form-modal">
+        <div class="modal-header">
+          <h2>{{ modalTitle }}</h2>
+        </div>
+        <div class="modal-body">
         <!-- Logo 专用 -->
         <template v-if="modalType === 'logo'">
           <div class="field">
@@ -260,9 +262,12 @@
 
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
         <div v-if="saveSuccess" class="save-success">已保存</div>
+        </div>
+        <div class="modal-footer">
         <div class="actions">
           <button @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
           <button @click="closeModal" class="btn-cancel">取消</button>
+        </div>
         </div>
       </div>
     </div>
@@ -674,8 +679,14 @@ h1 { font-size: 22px; }
 .btn-picker { margin-top: 8px; padding: 5px 12px; border: 1px solid var(--yq-gray-300); border-radius: 4px; font-size: 13px; cursor: pointer; background: #fff; color: var(--yq-gray-700); }
 .empty-row { text-align: center; color: #999; padding: 24px; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; padding: 24px; border-radius: 8px; width: 480px; max-width: 90vw; max-height: 90vh; overflow-y: auto; }
+.modal { background: #fff; padding: 24px; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); width: 480px; max-width: 90vw; max-height: 90vh; overflow-y: auto; }
 .modal h2 { margin-bottom: 16px; }
+.modal.form-modal { display: flex; flex-direction: column; max-height: calc(100vh - 32px); padding: 0; overflow: visible; }
+.modal.form-modal .modal-header { background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 20px; flex-shrink: 0; }
+.modal.form-modal .modal-header h2 { margin: 0; }
+.modal.form-modal .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; }
+.modal.form-modal .modal-footer { border-top: 1px solid #eef3ee; padding: 12px 20px; flex-shrink: 0; }
+.modal.form-modal .modal-footer .actions { margin-top: 0; }
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .field input, .field select { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }

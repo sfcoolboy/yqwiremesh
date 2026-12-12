@@ -44,10 +44,10 @@ defineEmits<{ confirm: []; cancel: [] }>()
 .confirm-dialog {
   background: #fff;
   padding: 24px;
-  border-radius: 8px;
+  border-radius: 4px;
   width: 380px;
   max-width: 90vw;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 .confirm-dialog h3 {
   font-size: 17px;

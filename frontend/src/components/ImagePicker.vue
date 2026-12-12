@@ -173,8 +173,9 @@ watch(activeFilter, applyFilter)
 }
 .picker {
   background: #fff;
-  padding: 24px;
-  border-radius: 8px;
+  padding: 0;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   width: 720px;
   max-width: 92vw;
   max-height: 85vh;
@@ -185,7 +186,9 @@ watch(activeFilter, applyFilter)
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
 }
 .picker-header h3 {
   font-size: 17px;
@@ -200,7 +203,9 @@ watch(activeFilter, applyFilter)
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 12px 20px;
+  flex-shrink: 0;
 }
 .filter-bar button {
   padding: 5px 12px;
@@ -223,7 +228,7 @@ watch(activeFilter, applyFilter)
   overflow-y: auto;
   flex: 1;
   min-height: 200px;
-  padding: 2px;
+  padding: 14px 20px;
 }
 .card {
   background: #fff;
@@ -304,7 +309,9 @@ watch(activeFilter, applyFilter)
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
 }
 .btn-confirm {
   padding: 8px 20px;

@@ -24,8 +24,11 @@
       </tbody>
     </table>
     <div v-if="modalOpen" class="modal-overlay">
-      <div class="modal">
-        <h2>{{ editing?.id ? '编辑用户' : '添加用户' }}</h2>
+      <div class="modal form-modal">
+        <div class="modal-header">
+          <h2>{{ editing?.id ? '编辑用户' : '添加用户' }}</h2>
+        </div>
+        <div class="modal-body">
         <div class="field"><label>用户名 *</label><input v-model="form.username" /></div>
         <div class="field"><label>姓名</label><input v-model="form.displayName" /></div>
         <div class="field"><label>工号</label><input v-model="form.employeeNumber" maxlength="50" /></div>
@@ -47,23 +50,32 @@
         </div>
         <div class="field"><label>密码{{ editing?.id ? '（留空不修改）' : ' *' }}</label><input v-model="form.password" type="password" /></div>
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
-        <div class="actions">
-          <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
-          <button @click="modalOpen = false" class="btn-cancel">取消</button>
+        </div>
+        <div class="modal-footer">
+          <div class="actions">
+            <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
+            <button @click="modalOpen = false" class="btn-cancel">取消</button>
+        </div>
         </div>
       </div>
     </div>
     <div v-if="pwdModalOpen" class="modal-overlay">
-      <div class="modal">
-        <h2>重置密码</h2>
-        <p class="pwd-info">{{ pwdTarget?.displayName || pwdTarget?.username }}</p>
-        <div class="field"><label>新密码 *</label><input v-model="newPassword" type="password" placeholder="至少 6 位" /></div>
-        <div class="field"><label>确认新密码 *</label><input v-model="confirmPassword" type="password" /></div>
-        <div v-if="pwdError" class="error">{{ pwdError }}</div>
-        <div v-if="pwdSuccess" class="success">密码已重置</div>
-        <div class="actions">
-          <button @click="confirmResetPassword" class="btn-save" :disabled="resetting">{{ resetting ? '处理中...' : '确定重置' }}</button>
-          <button @click="closePwdModal" class="btn-cancel">取消</button>
+      <div class="modal pwd-modal">
+        <div class="modal-header">
+          <h2>重置密码</h2>
+        </div>
+        <div class="modal-body">
+          <p class="pwd-info">{{ pwdTarget?.displayName || pwdTarget?.username }}</p>
+          <div class="field"><label>新密码 *</label><input v-model="newPassword" type="password" placeholder="至少 6 位" /></div>
+          <div class="field"><label>确认新密码 *</label><input v-model="confirmPassword" type="password" /></div>
+          <div v-if="pwdError" class="error">{{ pwdError }}</div>
+          <div v-if="pwdSuccess" class="success">密码已重置</div>
+        </div>
+        <div class="modal-footer">
+          <div class="actions">
+            <button @click="confirmResetPassword" class="btn-save" :disabled="resetting">{{ resetting ? '处理中...' : '确定重置' }}</button>
+            <button @click="closePwdModal" class="btn-cancel">取消</button>
+          </div>
         </div>
       </div>
     </div>
@@ -241,8 +253,51 @@ h1 { font-size: 22px; }
 .badge.inactive { background: var(--yq-gray-200); color: #666; }
 .empty { text-align: center; color: #999; padding: 20px !important; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; padding: 24px; border-radius: 8px; width: 420px; max-width: 90vw; }
+.modal { background: #fff; padding: 24px; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); width: 420px; max-width: 90vw; }
 .modal h2 { margin-bottom: 16px; }
+.form-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  padding: 0;
+}
+.form-modal .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+}
+.form-modal .actions { flex-shrink: 0; }
+.form-modal .modal-header {
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
+}
+.form-modal .modal-header h2 { margin: 0; }
+.form-modal .modal-footer {
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+.form-modal .modal-footer .actions { margin-top: 0; }
+.pwd-modal {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.pwd-modal .modal-body { padding: 0 24px 24px; }
+.pwd-modal .modal-header {
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
+}
+.pwd-modal .modal-header h2 { margin: 0; }
+.pwd-modal .modal-footer {
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+.pwd-modal .modal-footer .actions { margin-top: 0; }
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .field input, .field select { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }

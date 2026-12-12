@@ -82,7 +82,9 @@
 
     <div v-if="detailOpen" class="modal-overlay">
       <div class="modal detail-modal">
-        <h2>询单详情</h2>
+        <div class="modal-header">
+          <h2>询单详情</h2>
+        </div>
         <div class="modal-body">
         <div class="detail-grid">
           <div><label>询单时间</label><span>{{ formatDateTime(detailTarget?.createTime) }}</span></div>
@@ -101,27 +103,35 @@
           <div class="message-body">{{ detailTarget?.message || '—' }}</div>
         </div>
         </div>
-        <div class="actions">
-          <button @click="detailOpen = false" class="btn-cancel">关闭</button>
+        <div class="modal-footer">
+          <div class="actions">
+            <button @click="detailOpen = false" class="btn-cancel">关闭</button>
+          </div>
         </div>
       </div>
     </div>
 
     <div v-if="assignModalOpen" class="modal-overlay">
-      <div class="modal">
-        <h2>{{ assignTarget?.assignedTo ? '重新分配询单' : '分配询单' }}</h2>
-        <p class="assign-info">{{ assignTarget?.name }} · {{ assignTarget?.company || '—' }} · {{ assignTarget?.country || '—' }}</p>
-        <div class="field">
-          <label>选择业务员</label>
-          <select v-model="selectedAssignee">
-            <option :value="null">请选择...</option>
-            <option v-for="u in salesUsers" :key="u.id" :value="u.id">{{ u.displayName || u.username }}</option>
-          </select>
+      <div class="modal assign-modal">
+        <div class="modal-header">
+          <h2>{{ assignTarget?.assignedTo ? '重新分配询单' : '分配询单' }}</h2>
         </div>
-        <div v-if="assignError" class="assign-error">{{ assignError }}</div>
-        <div class="actions">
-          <button @click="confirmAssign" class="btn-save" :disabled="assigning">{{ assigning ? '分配中...' : '确定' }}</button>
-          <button @click="closeAssignModal" class="btn-cancel">取消</button>
+        <div class="modal-body">
+          <p class="assign-info">{{ assignTarget?.name }} · {{ assignTarget?.company || '—' }} · {{ assignTarget?.country || '—' }}</p>
+          <div class="field">
+            <label>选择业务员</label>
+            <select v-model="selectedAssignee">
+              <option :value="null">请选择...</option>
+              <option v-for="u in salesUsers" :key="u.id" :value="u.id">{{ u.displayName || u.username }}</option>
+            </select>
+          </div>
+          <div v-if="assignError" class="assign-error">{{ assignError }}</div>
+        </div>
+        <div class="modal-footer">
+          <div class="actions">
+            <button @click="confirmAssign" class="btn-save" :disabled="assigning">{{ assigning ? '分配中...' : '确定' }}</button>
+            <button @click="closeAssignModal" class="btn-cancel">取消</button>
+          </div>
         </div>
       </div>
     </div>
@@ -308,7 +318,7 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .btn-assign:hover { background: var(--yq-red); color: #fff; }
 .empty { text-align: center; color: #999; padding: 20px !important; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; padding: 24px; border-radius: 8px; width: 420px; max-width: 90vw; }
+.modal { background: #fff; padding: 24px; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); width: 420px; max-width: 90vw; }
 .modal h2 { margin-bottom: 8px; font-size: 18px; }
 .assign-info { font-size: 13px; color: #666; margin-bottom: 16px; }
 .field { margin-bottom: 12px; }
@@ -324,13 +334,45 @@ h1 { font-size: 22px; margin-bottom: 16px; }
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 32px);
+  padding: 0;
 }
 .detail-modal .modal-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding: 24px;
 }
 .detail-modal .actions { flex-shrink: 0; }
+.detail-modal .modal-header {
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
+}
+.detail-modal .modal-header h2 { margin: 0; }
+.detail-modal .modal-footer {
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+.detail-modal .modal-footer .actions { margin-top: 0; }
+.assign-modal {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.assign-modal .modal-body { padding: 0 24px 24px; }
+.assign-modal .modal-header {
+  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+  padding: 14px 20px;
+  flex-shrink: 0;
+}
+.assign-modal .modal-header h2 { margin: 0; }
+.assign-modal .modal-footer {
+  border-top: 1px solid #eef3ee;
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+.assign-modal .modal-footer .actions { margin-top: 0; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-bottom: 16px; }
 .detail-grid > div { display: flex; flex-direction: column; gap: 2px; }
 .detail-grid label { font-size: 12px; color: #999; }
