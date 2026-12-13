@@ -1,5 +1,7 @@
 package com.yqmetals.controller;
 
+import com.yqmetals.entity.WatermarkConfig;
+import com.yqmetals.service.WatermarkService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,6 +21,9 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class FileUploadControllerTest {
 
@@ -28,13 +33,19 @@ class FileUploadControllerTest {
     Path uploadDir;
 
     private FileUploadController controller;
+    private WatermarkService watermarkService;
 
     @BeforeEach
     void setUp() throws Exception {
-        controller = new FileUploadController();
+        watermarkService = mock(WatermarkService.class);
+        controller = new FileUploadController(watermarkService);
         Field uploadDirField = FileUploadController.class.getDeclaredField("uploadDir");
         uploadDirField.setAccessible(true);
         uploadDirField.set(controller, uploadDir.toString());
+        Field originalDirField = FileUploadController.class.getDeclaredField("originalDir");
+        originalDirField.setAccessible(true);
+        originalDirField.set(controller, uploadDir.resolve("original").toString());
+        when(watermarkService.getEffectiveConfig(any())).thenReturn(new WatermarkConfig());
     }
 
     @Test
@@ -42,7 +53,7 @@ class FileUploadControllerTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "too-large.png", "image/png", new byte[MAX_FILE_SIZE + 1]);
 
-        ResponseEntity<?> response = controller.upload(file);
+        ResponseEntity<?> response = controller.upload(file, null);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("图片太大，请控制在3MB以内上传", ((Map<?, ?>) response.getBody()).get("error"));
@@ -58,7 +69,7 @@ class FileUploadControllerTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "valid.png", "image/png", input);
 
-        ResponseEntity<?> response = controller.upload(file);
+        ResponseEntity<?> response = controller.upload(file, null);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
