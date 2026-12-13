@@ -79,6 +79,11 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             if (uri.endsWith("/image-by-url")) return "通过URL添加图片";
             return "上传图片";
         }
+        if ("docs".equals(resource)) {
+            if ("POST".equals(method)) return "上传资料";
+            if ("DELETE".equals(method)) return "删除资料";
+            return "资料库操作";
+        }
 
         String label = switch (resource) {
             case "users" -> "用户";

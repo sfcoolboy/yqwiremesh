@@ -278,6 +278,22 @@ export const api = {
         body: JSON.stringify(data),
       }),
   },
+  docs: {
+    list: (params: { page?: number; size?: number; keyword?: string }) => {
+      const query = new URLSearchParams()
+      if (params.page) query.set('page', String(params.page))
+      if (params.size) query.set('size', String(params.size))
+      if (params.keyword) query.set('keyword', params.keyword)
+      return request('/admin/docs?' + query.toString())
+    },
+    get: (id: number) => request('/admin/docs/' + id),
+    create: (data: {
+      fileName: string
+      content: string
+      images: Array<{ originalPath: string; url: string }>
+    }) => request('/admin/docs', { method: 'POST', body: JSON.stringify(data) }),
+    delete: (id: number) => request('/admin/docs/' + id, { method: 'DELETE' }),
+  },
   pageHeroes: {
     getAll: () => request('/page-heroes'),
     getByPage: (page: string) => request('/page-heroes/' + page),

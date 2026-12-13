@@ -9,6 +9,7 @@
         <RouterLink v-if="isAdmin" to="/admin/products" class="nav-item" :class="{ active: $route.path.startsWith('/admin/products') }">产品管理</RouterLink>
         <RouterLink v-if="isAdmin" to="/admin/news" class="nav-item" :class="{ active: $route.path.startsWith('/admin/news') }">新闻管理</RouterLink>
         <RouterLink v-if="isAdmin" to="/admin/image-manager" class="nav-item" :class="{ active: $route.path.startsWith('/admin/image-manager') }">图片管理</RouterLink>
+        <RouterLink to="/admin/docs" class="nav-item" :class="{ active: $route.path.startsWith('/admin/docs') }">资料库</RouterLink>
         <RouterLink v-if="isAdmin" to="/admin/users" class="nav-item" :class="{ active: $route.path.startsWith('/admin/users') }">用户管理</RouterLink>
         <RouterLink v-if="isAdmin" to="/admin/settings" class="nav-item" :class="{ active: $route.path.startsWith('/admin/settings') }">系统设置</RouterLink>
         <RouterLink v-if="isAdmin" to="/admin/email-settings" class="nav-item" :class="{ active: $route.path.startsWith('/admin/email-settings') }">邮件通知</RouterLink>

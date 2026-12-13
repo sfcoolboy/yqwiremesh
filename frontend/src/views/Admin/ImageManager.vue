@@ -538,6 +538,7 @@ const allFilters = [
   { key: 'factory', label: '工厂图片' },
   { key: 'home', label: '首页配图' },
   { key: 'page-hero', label: '页面背景图' },
+  { key: 'docs', label: '资料库' },
   { key: 'logo', label: '导航logo' },
   { key: 'category', label: '类目' },
 ]

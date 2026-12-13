@@ -1,11 +1,13 @@
 package com.yqmetals.controller;
 
 import com.yqmetals.entity.Category;
+import com.yqmetals.entity.DocumentLibrary;
 import com.yqmetals.entity.FactoryImage;
 import com.yqmetals.entity.ImageName;
 import com.yqmetals.entity.News;
 import com.yqmetals.entity.Product;
 import com.yqmetals.service.CategoryService;
+import com.yqmetals.service.DocumentLibraryService;
 import com.yqmetals.service.FactoryImageService;
 import com.yqmetals.service.ImageNameService;
 import com.yqmetals.service.NewsService;
@@ -25,17 +27,22 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @RestController
 public class FactoryImageController {
 
+    private static final Pattern DOC_IMAGE_PATTERN = Pattern.compile("/uploads/([A-Za-z0-9._-]+)");
+
     private final FactoryImageService factoryImageService;
     private final ProductService productService;
     private final CategoryService categoryService;
     private final NewsService newsService;
     private final ImageNameService imageNameService;
+    private final DocumentLibraryService documentLibraryService;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -47,12 +54,14 @@ public class FactoryImageController {
                                   ProductService productService,
                                   CategoryService categoryService,
                                   NewsService newsService,
-                                  ImageNameService imageNameService) {
+                                  ImageNameService imageNameService,
+                                  DocumentLibraryService documentLibraryService) {
         this.factoryImageService = factoryImageService;
         this.productService = productService;
         this.categoryService = categoryService;
         this.newsService = newsService;
         this.imageNameService = imageNameService;
+        this.documentLibraryService = documentLibraryService;
     }
 
     @GetMapping("/api/factory-images")
@@ -140,6 +149,7 @@ public class FactoryImageController {
         Map<String, String> nameMap = imageNameService.list().stream()
                 .collect(Collectors.toMap(
                         ImageName::getFilename, ImageName::getName, (a, b) -> a));
+        Set<String> docImageFilenames = documentLibraryService.listDocImageFilenames();
         List<Map<String, Object>> result = new ArrayList<>();
         Path dir = Paths.get(uploadDir);
         if (Files.isDirectory(dir)) {
@@ -154,6 +164,7 @@ public class FactoryImageController {
                          boolean used = !refs.isEmpty();
                          Set<String> cats = new HashSet<>();
                          for (Map<String, String> r : refs) cats.add(r.get("category"));
+                         if (docImageFilenames.contains(filename)) cats.add("docs");
                          Map<String, Object> item = new HashMap<>();
                          item.put("url", url);
                         item.put("name", nameMap.getOrDefault(filename, filename));
@@ -220,6 +231,8 @@ public class FactoryImageController {
             if (originalTarget.startsWith(originalDirPath) && Files.exists(originalTarget)) {
                 Files.delete(originalTarget);
             }
+            // 清理资料库图片登记，避免"所有图片"残留已删除图片的资料库分类
+            documentLibraryService.removeImageRecord(filename);
             return ResponseEntity.ok(Map.of("message", "已删除"));
         } catch (IOException e) {
             return ResponseEntity.internalServerError()
@@ -240,6 +253,18 @@ public class FactoryImageController {
         }
         for (News n : newsService.list()) {
             addRef(refMap, n.getCoverImageUrl(), "news", "新闻：" + safeName(n.getTitle()));
+        }
+        for (DocumentLibrary doc : documentLibraryService.listAll()) {
+            try {
+                String content = documentLibraryService.readContent(doc);
+                Matcher matcher = DOC_IMAGE_PATTERN.matcher(content);
+                while (matcher.find()) {
+                    addRef(refMap, "/uploads/" + matcher.group(1), "docs",
+                            "资料库：" + safeName(doc.getFileName()));
+                }
+            } catch (IOException ignored) {
+                // 文档文件缺失时跳过引用收集，不影响图片列表展示
+            }
         }
         return refMap;
     }

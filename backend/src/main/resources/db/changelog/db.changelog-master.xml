@@ -117,4 +117,38 @@
         </sql>
     </changeSet>
 
+    <changeSet id="009-document-library" author="yqmetals">
+        <sql>
+            CREATE TABLE IF NOT EXISTS document_library (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                file_name VARCHAR(255) NOT NULL,
+                stored_path VARCHAR(500) NOT NULL,
+                file_size BIGINT NOT NULL DEFAULT 0,
+                create_time DATETIME,
+                update_time DATETIME,
+                KEY idx_document_library_file_name (file_name)
+            )
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS document_image (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                doc_id BIGINT NOT NULL,
+                filename VARCHAR(255) NOT NULL,
+                original_path VARCHAR(500),
+                create_time DATETIME,
+                KEY idx_document_image_doc (doc_id),
+                KEY idx_document_image_filename (filename)
+            )
+        </sql>
+        <sql>
+            INSERT IGNORE INTO watermark_module (module_code, module_name, sort_order, watermark_enabled, create_time, update_time) VALUES
+            ('docs', '资料库', 8, 1, NOW(), NOW())
+        </sql>
+        <sql>
+            INSERT INTO watermark_config (module_code, text, color, opacity, font_scale, mode, angle, spacing, enabled, create_time, update_time)
+            SELECT 'docs', 'YQ Wire Mesh', '#000000', 0.100, 0.0500, 'tile', -30, 3, 0, NOW(), NOW()
+            WHERE NOT EXISTS (SELECT 1 FROM watermark_config WHERE module_code = 'docs')
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>
