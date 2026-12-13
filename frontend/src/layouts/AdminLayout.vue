@@ -57,6 +57,6 @@ function logout() {
 .logout-btn { background: transparent; border: 1px solid rgba(255,255,255,0.5); color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; }
 .logout-btn:hover { background: rgba(255,255,255,0.2); border-color: #fff; }
 /* 有界 flex 列（需求 13）：页面名称区固定，内容区在页面内部独立滚动 */
-.main-content { background: var(--yq-gray-50); padding: 24px; margin-left: 220px; height: 100vh; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-@media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; } }
+.main-content { background: var(--yq-gray-50); padding: 0; margin-left: 220px; height: 100vh; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+@media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; padding: 16px; } }
 </style>

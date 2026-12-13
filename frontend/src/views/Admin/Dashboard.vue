@@ -474,10 +474,10 @@ onMounted(load)
 
 <style scoped>
 .page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: #eef3ee; padding: 14px 0; border-radius: 6px; }
+.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
 .page-header h1 { margin-bottom: 16px; }
 .page-header .stats-grid { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding-top: 16px; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
 h1 { font-size: 22px; margin-bottom: 20px; }
 h2 { font-size: 16px; margin-bottom: 20px; color: var(--yq-gray-800); }
 .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
