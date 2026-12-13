@@ -46,9 +46,16 @@ services:
       YQ_JWT_SECRET: ${YQ_JWT_SECRET}
       BASE_URL: ${BASE_URL}
       YQ_UPLOAD_DIR: /var/lib/yqmetals/uploads
+      YQ_UPLOAD_ORIGINAL_DIR: /var/lib/yqmetals/uploads-original
       YQ_JAVA_OPTS: ${YQ_JAVA_OPTS}
+      # Google Search Console OAuth 凭证（需求2 SEO 关键词看板）
+      GOOGLE_GSC_CLIENT_ID: ${GOOGLE_GSC_CLIENT_ID}
+      GOOGLE_GSC_CLIENT_SECRET: ${GOOGLE_GSC_CLIENT_SECRET}
+      GOOGLE_GSC_REFRESH_TOKEN: ${GOOGLE_GSC_REFRESH_TOKEN}
+      GOOGLE_GSC_PROPERTY_URL: ${GOOGLE_GSC_PROPERTY_URL}
     volumes:
       - ./uploads:/var/lib/yqmetals/uploads
+      - ./uploads-original:/var/lib/yqmetals/uploads-original
       - ./logs:/var/log/yqmetals
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro

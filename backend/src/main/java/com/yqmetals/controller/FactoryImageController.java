@@ -40,6 +40,9 @@ public class FactoryImageController {
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
+    @Value("${app.upload.original-dir:./uploads-original}")
+    private String originalDir;
+
     public FactoryImageController(FactoryImageService factoryImageService,
                                   ProductService productService,
                                   CategoryService categoryService,
@@ -211,6 +214,12 @@ public class FactoryImageController {
         }
         try {
             Files.delete(target);
+            // 同步删除未加水印的原图，避免残留
+            Path originalDirPath = Paths.get(originalDir).toAbsolutePath().normalize();
+            Path originalTarget = originalDirPath.resolve(filename).normalize();
+            if (originalTarget.startsWith(originalDirPath) && Files.exists(originalTarget)) {
+                Files.delete(originalTarget);
+            }
             return ResponseEntity.ok(Map.of("message", "已删除"));
         } catch (IOException e) {
             return ResponseEntity.internalServerError()

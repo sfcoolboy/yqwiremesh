@@ -412,7 +412,7 @@ async function onFileSelect(event: Event, field: 'imageUrl') {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    const res = await api.upload.image(file)
+    const res = await api.upload.image(file, 'category')
     form.value[field] = res.url
   } catch (err: any) {
     alert('上传失败: ' + err.message)
@@ -427,7 +427,7 @@ function onPickImage(url: string) {
 async function onUrlConfirm(url: string) {
   imageUrlLoading.value = true
   try {
-    const res = await api.upload.imageByUrl(url)
+    const res = await api.upload.imageByUrl(url, 'category')
     form.value.imageUrl = res.url
   } catch (err: any) {
     alert('添加失败: ' + err.message)

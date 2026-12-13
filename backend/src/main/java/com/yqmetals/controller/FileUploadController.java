@@ -1,5 +1,7 @@
 package com.yqmetals.controller;
 
+import com.yqmetals.entity.WatermarkConfig;
+import com.yqmetals.service.WatermarkService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -36,6 +38,16 @@ public class FileUploadController {
     @Value("${app.upload.dir:L:/????/AI??/international trade website/uploads/}")
     private String uploadDir;
 
+    /** 未加水印的原图目录，与 uploads 同名对应，便于水印配置变更后重新生成 */
+    @Value("${app.upload.original-dir:./uploads-original}")
+    private String originalDir;
+
+    private final WatermarkService watermarkService;
+
+    public FileUploadController(WatermarkService watermarkService) {
+        this.watermarkService = watermarkService;
+    }
+
     private static final long MAX_FILE_SIZE = 3L * 1024 * 1024;
     private static final int MAX_DIMENSION = 3000;
     private static final int TARGET_MAX_WIDTH = 2400;
@@ -46,7 +58,8 @@ public class FileUploadController {
     private static final int MAX_REDIRECTS = 3;
 
     @PostMapping("/image")
-    public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file,
+                                    @RequestParam(value = "module", required = false) String module) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "File is empty"));
         }
@@ -66,9 +79,6 @@ public class FileUploadController {
             }
             BufferedImage processed = compress(original, ext);
             String newName = UUID.randomUUID() + "." + ext;
-            Path dir = Paths.get(uploadDir);
-            Files.createDirectories(dir);
-            Path target = dir.resolve(newName);
             byte[] bytes = encodeImage(processed, ext);
             int resizeAttempts = 0;
             while (bytes.length > MAX_FILE_SIZE && resizeAttempts < 6) {
@@ -84,11 +94,12 @@ public class FileUploadController {
                 return ResponseEntity.status(413)
                         .body(Map.of("error", "图片压缩后仍超过3MB，请压缩后重试"));
             }
-            Files.write(target, bytes);
+            // 原图（未加水印）存入 uploads-original，带水印版本存入 uploads
+            byte[] storedBytes = writeWithWatermark(processed, ext, newName, module, bytes);
             Map<String, String> result = new HashMap<>();
             result.put("url", "/uploads/" + newName);
             result.put("filename", newName);
-            if (bytes.length < size) result.put("compressed", "true");
+            if (storedBytes.length < size) result.put("compressed", "true");
             return ResponseEntity.ok(result);
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
@@ -101,9 +112,39 @@ public class FileUploadController {
                 .body(Map.of("error", "图片太大，请控制在3MB以内上传"));
     }
 
+    /**
+     * 保存图片：原图（未加水印）写入 uploads-original，带水印版本写入 uploads。
+     * 返回写入 uploads 的字节数；水印失败或加水印后超限则回退为未加水印的原图，不阻断上传。
+     */
+    private byte[] writeWithWatermark(BufferedImage processed, String ext, String newName,
+                                      String module, byte[] fallbackBytes) throws IOException {
+        Path originalPath = Paths.get(originalDir).resolve(newName);
+        Files.createDirectories(originalPath.getParent());
+        Files.write(originalPath, fallbackBytes);
+
+        byte[] storedBytes = fallbackBytes;
+        try {
+            WatermarkConfig config = watermarkService.getEffectiveConfig(module);
+            BufferedImage watermarked = watermarkService.applyWatermark(processed, config);
+            if (watermarked != processed) {
+                byte[] watermarkedBytes = encodeImage(watermarked, ext);
+                if (watermarkedBytes.length <= MAX_FILE_SIZE) {
+                    storedBytes = watermarkedBytes;
+                }
+            }
+        } catch (Exception ignored) {
+            // 水印失败不阻断上传，回退为未加水印的原图
+        }
+        Path target = Paths.get(uploadDir).resolve(newName);
+        Files.createDirectories(target.getParent());
+        Files.write(target, storedBytes);
+        return storedBytes;
+    }
+
     @PostMapping("/image-by-url")
     public ResponseEntity<?> uploadByUrl(@RequestBody Map<String, String> body) {
         String url = body == null ? null : body.get("url");
+        String module = body == null ? null : body.get("module");
         if (url == null || url.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "URL不能为空"));
         }
@@ -132,9 +173,6 @@ public class FileUploadController {
             }
             BufferedImage processed = compress(original, ext);
             String newName = UUID.randomUUID() + "." + ext;
-            Path dir = Paths.get(uploadDir);
-            Files.createDirectories(dir);
-            Path target = dir.resolve(newName);
             byte[] imgBytes = encodeImage(processed, ext);
             int resizeAttempts = 0;
             while (imgBytes.length > MAX_FILE_SIZE && resizeAttempts < 6) {
@@ -150,11 +188,12 @@ public class FileUploadController {
                 return ResponseEntity.status(413)
                         .body(Map.of("error", "图片压缩后仍超过3MB，请换一张更小的图"));
             }
-            Files.write(target, imgBytes);
+            // 原图（未加水印）存入 uploads-original，带水印版本存入 uploads
+            byte[] storedBytes = writeWithWatermark(processed, ext, newName, module, imgBytes);
             Map<String, String> result = new HashMap<>();
             result.put("url", "/uploads/" + newName);
             result.put("filename", newName);
-            if (imgBytes.length < bytes.length) result.put("compressed", "true");
+            if (storedBytes.length < bytes.length) result.put("compressed", "true");
             return ResponseEntity.ok(result);
         } catch (SSRFBlockedException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));

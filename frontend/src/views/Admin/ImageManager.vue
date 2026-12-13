@@ -3,6 +3,7 @@
     <div class="page-header">
       <div class="header">
         <h1>图片管理</h1>
+        <button class="btn-wm" @click="openWatermark">水印设置</button>
       </div>
       <div class="tabs">
       <button :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
@@ -320,6 +321,141 @@
       </div>
     </div>
 
+    <!-- 水印设置弹窗 -->
+    <div v-if="watermarkOpen" class="modal-overlay" @click.self="closeWatermark">
+      <div class="modal form-modal watermark-modal">
+        <div class="modal-header">
+          <h2>水印设置</h2>
+        </div>
+        <div class="modal-body">
+          <div class="wm-tabs">
+            <button :class="{ active: wmTab === 'global' }" @click="wmTab = 'global'">全局设置</button>
+            <button :class="{ active: wmTab === 'modules' }" @click="wmTab = 'modules'">按模块设置</button>
+          </div>
+
+          <template v-if="wmTab === 'global'">
+            <div class="field">
+              <label class="wm-switch-label">
+                <input type="checkbox" v-model="wmGlobal.enabled" />
+                <span>启用全局水印（未单独配置的模块使用此配置）</span>
+              </label>
+            </div>
+            <div class="wm-form">
+              <div class="field">
+                <label>水印文字</label>
+                <input v-model="wmGlobal.text" placeholder="如 YQ Wire Mesh" maxlength="50" />
+              </div>
+              <div class="wm-row">
+                <div class="field">
+                  <label>文字颜色</label>
+                  <input type="color" v-model="wmGlobal.color" class="wm-color" />
+                </div>
+                <div class="field">
+                  <label>透明度 {{ Math.round(wmGlobal.opacity * 100) }}%</label>
+                  <input type="range" min="0" max="100" step="5"
+                         :value="Math.round(wmGlobal.opacity * 100)"
+                         @input="wmGlobal.opacity = +($event.target as HTMLInputElement).value / 100" />
+                </div>
+              </div>
+              <div class="wm-row">
+                <div class="field">
+                  <label>字号缩放 {{ Math.round(wmGlobal.fontScale * 100) }}%</label>
+                  <input type="range" min="2" max="20" step="1"
+                         :value="Math.round(wmGlobal.fontScale * 100)"
+                         @input="wmGlobal.fontScale = +($event.target as HTMLInputElement).value / 100" />
+                </div>
+                <div class="field">
+                  <label>排列模式</label>
+                  <select v-model="wmGlobal.mode">
+                    <option value="tile">平铺（防盗）</option>
+                    <option value="center">单条居中</option>
+                  </select>
+                </div>
+              </div>
+              <div class="wm-row">
+                <div class="field">
+                  <label>旋转角度 {{ wmGlobal.angle }}°</label>
+                  <input type="range" min="-90" max="90" step="5" v-model.number="wmGlobal.angle" />
+                </div>
+                <div class="field">
+                  <label>平铺间距 {{ wmGlobal.spacing }}</label>
+                  <input type="range" min="0" max="10" step="1" v-model.number="wmGlobal.spacing" />
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="wm-hint">每个模块可单独配置水印，未启用或未保存的模块使用全局配置。</div>
+            <div v-for="m in wmModules" :key="m.moduleCode" class="wm-module-card">
+              <div class="wm-module-head">
+                <label class="wm-switch-label">
+                  <input type="checkbox" v-model="m.watermarkEnabled" />
+                  <span>{{ m.moduleName }}</span>
+                </label>
+                <button @click="saveModuleConfig(m)" class="btn-save btn-sm" :disabled="wmSaving">
+                  保存
+                </button>
+              </div>
+              <div class="wm-module-body">
+                <div class="field">
+                  <label>水印文字</label>
+                  <input v-model="m.text" placeholder="如 YQ Wire Mesh" maxlength="50" />
+                </div>
+                <div class="wm-row">
+                  <div class="field">
+                    <label>文字颜色</label>
+                    <input type="color" v-model="m.color" class="wm-color" />
+                  </div>
+                  <div class="field">
+                    <label>透明度 {{ Math.round(m.opacity * 100) }}%</label>
+                    <input type="range" min="0" max="100" step="5"
+                           :value="Math.round(m.opacity * 100)"
+                           @input="m.opacity = +($event.target as HTMLInputElement).value / 100" />
+                  </div>
+                </div>
+                <div class="wm-row">
+                  <div class="field">
+                    <label>字号缩放 {{ Math.round(m.fontScale * 100) }}%</label>
+                    <input type="range" min="2" max="20" step="1"
+                           :value="Math.round(m.fontScale * 100)"
+                           @input="m.fontScale = +($event.target as HTMLInputElement).value / 100" />
+                  </div>
+                  <div class="field">
+                    <label>排列模式</label>
+                    <select v-model="m.mode">
+                      <option value="tile">平铺（防盗）</option>
+                      <option value="center">单条居中</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="wm-row">
+                  <div class="field">
+                    <label>旋转角度 {{ m.angle }}°</label>
+                    <input type="range" min="-90" max="90" step="5" v-model.number="m.angle" />
+                  </div>
+                  <div class="field">
+                    <label>平铺间距 {{ m.spacing }}</label>
+                    <input type="range" min="0" max="10" step="1" v-model.number="m.spacing" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div v-if="wmError" class="save-error">{{ wmError }}</div>
+        </div>
+        <div class="modal-footer">
+          <div class="actions">
+            <button v-if="wmTab === 'global'" @click="saveWatermarkGlobal" class="btn-save" :disabled="wmSaving">
+              {{ wmSaving ? '保存中...' : '保存全局设置' }}
+            </button>
+            <button @click="closeWatermark" class="btn-cancel">关闭</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 图片预览 -->
     <div v-if="previewImg" class="preview-overlay" @click="previewImg = null">
       <img :src="previewImg" class="preview-full" />
@@ -384,6 +520,16 @@ type ImageForm = {
 const form = ref<ImageForm>({ imageUrl: '', caption: '', sort: 0, page: 'home', type: '', showOnFactory: false })
 const previewImg = ref<string | null>(null)
 const pickerVisible = ref(false)
+
+const watermarkOpen = ref(false)
+const wmTab = ref<'global' | 'modules'>('global')
+const wmSaving = ref(false)
+const wmError = ref('')
+const wmGlobal = ref<any>({
+  text: '', color: '#000000', opacity: 0.1, fontScale: 0.05,
+  mode: 'tile', angle: -30, spacing: 3, enabled: false,
+})
+const wmModules = ref<any[]>([])
 
 const allFilters = [
   { key: 'all', label: '全部' },
@@ -600,10 +746,114 @@ async function onFileSelect(e: Event) {
     return
   }
   try {
-    const res = await api.upload.image(file)
+    const res = await api.upload.image(file, modalModuleCode(modalType.value))
     form.value.imageUrl = res.url
   } catch (err: any) {
     saveError.value = '上传失败: ' + err.message
+  }
+}
+
+/** 弹窗类型 -> 水印模块编码，"所有图片"页签上传不传模块、走全局配置 */
+function modalModuleCode(modalType: string): string | undefined {
+  const map: Record<string, string> = {
+    'factory': 'factory',
+    'logo': 'logo',
+    'home-img': 'home',
+    'page-hero': 'background',
+  }
+  return map[modalType]
+}
+
+/** 打开水印设置弹窗，加载全局与各模块配置 */
+async function openWatermark() {
+  wmError.value = ''
+  wmTab.value = 'global'
+  watermarkOpen.value = true
+  try {
+    const data = await api.watermark.getConfig()
+    const g = data.global
+    if (g) {
+      wmGlobal.value = {
+        text: g.text ?? 'YQ Wire Mesh',
+        color: g.color ?? '#000000',
+        opacity: g.opacity != null ? Number(g.opacity) : 0.1,
+        fontScale: g.fontScale != null ? Number(g.fontScale) : 0.05,
+        mode: g.mode ?? 'tile',
+        angle: g.angle ?? -30,
+        spacing: g.spacing ?? 3,
+        enabled: Boolean(g.enabled),
+      }
+    }
+    wmModules.value = (data.modules ?? []).map((m: any) => {
+      const c = m.config
+      return {
+        moduleCode: m.moduleCode,
+        moduleName: m.moduleName,
+        watermarkEnabled: Boolean(m.watermarkEnabled),
+        text: c?.text ?? wmGlobal.value.text,
+        color: c?.color ?? wmGlobal.value.color,
+        opacity: c?.opacity != null ? Number(c.opacity) : wmGlobal.value.opacity,
+        fontScale: c?.fontScale != null ? Number(c.fontScale) : wmGlobal.value.fontScale,
+        mode: c?.mode ?? wmGlobal.value.mode,
+        angle: c?.angle ?? wmGlobal.value.angle,
+        spacing: c?.spacing ?? wmGlobal.value.spacing,
+      }
+    })
+  } catch (err: any) {
+    wmError.value = '加载水印配置失败: ' + err.message
+  }
+}
+
+function closeWatermark() {
+  watermarkOpen.value = false
+  wmError.value = ''
+}
+
+function buildConfigPayload(c: any) {
+  return {
+    text: c.text,
+    color: c.color,
+    opacity: c.opacity,
+    fontScale: c.fontScale,
+    mode: c.mode,
+    angle: c.angle,
+    spacing: c.spacing,
+    enabled: c.enabled,
+  }
+}
+
+async function saveWatermarkGlobal() {
+  wmSaving.value = true
+  wmError.value = ''
+  try {
+    await api.watermark.saveGlobal(buildConfigPayload(wmGlobal.value))
+    await openWatermark()
+  } catch (err: any) {
+    wmError.value = '保存失败: ' + err.message
+  } finally {
+    wmSaving.value = false
+  }
+}
+
+async function saveModuleConfig(m: any) {
+  wmSaving.value = true
+  wmError.value = ''
+  try {
+    await api.watermark.saveModule(m.moduleCode, {
+      text: m.text,
+      color: m.color,
+      opacity: m.opacity,
+      fontScale: m.fontScale,
+      mode: m.mode,
+      angle: m.angle,
+      spacing: m.spacing,
+      enabled: m.watermarkEnabled,
+    })
+    m.watermarkEnabled = Boolean(m.watermarkEnabled)
+  } catch (err: any) {
+    wmError.value = '保存失败: ' + err.message
+  } finally {
+    wmSaving.value = false
   }
 }
 
@@ -758,4 +1008,21 @@ h1 { font-size: 22px; }
 .card-foot .btn-edit { flex: 0 0 auto; }
 .card-refs { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
 .rename-modal { width: 420px; }
+.btn-wm { background: #fff; border: 1px solid var(--yq-red); color: var(--yq-red); padding: 6px 14px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-wm:hover { background: var(--yq-red); color: #fff; }
+.watermark-modal { width: 620px; }
+.wm-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--yq-gray-200); margin-bottom: 16px; }
+.wm-tabs button { padding: 8px 18px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--yq-gray-600); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.wm-tabs button.active { color: var(--yq-red); border-bottom-color: var(--yq-red); }
+.wm-form { max-width: 460px; }
+.wm-row { display: flex; gap: 16px; }
+.wm-row .field { flex: 1; min-width: 0; }
+.wm-color { width: 60px; height: 34px; padding: 2px; border: 1px solid var(--yq-gray-200); border-radius: 4px; cursor: pointer; }
+.wm-switch-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #333; }
+.wm-switch-label input { width: 16px; height: 16px; cursor: pointer; }
+.wm-hint { font-size: 13px; color: #888; margin-bottom: 12px; }
+.wm-module-card { border: 1px solid var(--yq-gray-200); border-radius: 4px; padding: 14px 16px; margin-bottom: 14px; }
+.wm-module-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.btn-sm { padding: 5px 14px; font-size: 13px; }
+.wm-module-body { padding-left: 24px; }
 </style>

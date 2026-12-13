@@ -88,6 +88,7 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             case "factory-images" -> "工厂图片";
             case "settings" -> "系统设置";
             case "inquiries" -> "询单";
+            case "watermark" -> "水印设置";
             default -> resource;
         };
         return switch (method) {

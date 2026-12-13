@@ -1,6 +1,7 @@
 FROM eclipse-temurin:17-jre-alpine
 
-RUN apk add --no-cache nginx netcat-openbsd
+# fontconfig + ttf-dejavu: 提供 java.awt 绘制水印文字所需的字体，否则容器内画不出文字
+RUN apk add --no-cache nginx netcat-openbsd fontconfig ttf-dejavu
 
 COPY frontend/dist /usr/share/nginx/html
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf

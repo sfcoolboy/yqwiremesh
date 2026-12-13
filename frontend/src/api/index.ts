@@ -78,12 +78,13 @@ export const api = {
       request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   },
   upload: {
-    image: async (file: File): Promise<any> => {
+    image: async (file: File, module?: string): Promise<any> => {
       if (file.size > MAX_IMAGE_UPLOAD_SIZE) {
         throw new Error(IMAGE_SIZE_LIMIT_MESSAGE)
       }
       const form = new FormData()
       form.append('file', file)
+      if (module) form.append('module', module)
       const token = getToken()
 
       let response: Response
@@ -110,10 +111,10 @@ export const api = {
       }
       return response.json()
     },
-    imageByUrl: (url: string) =>
+    imageByUrl: (url: string, module?: string) =>
       request('/admin/uploads/image-by-url', {
         method: 'POST',
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, ...(module ? { module } : {}) }),
       }),
   },
   inquiries: {
@@ -262,6 +263,19 @@ export const api = {
       request('/admin/uploads/name', {
         method: 'PUT',
         body: JSON.stringify({ filename, name }),
+      }),
+  },
+  watermark: {
+    getConfig: () => request('/admin/watermark/config'),
+    saveGlobal: (data: any) =>
+      request('/admin/watermark/config/global', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    saveModule: (moduleCode: string, data: any) =>
+      request('/admin/watermark/config/' + moduleCode, {
+        method: 'PUT',
+        body: JSON.stringify(data),
       }),
   },
   pageHeroes: {

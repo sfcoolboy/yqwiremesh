@@ -53,6 +53,12 @@ temp_test/
 ### User-uploaded content (not source code) ###
 /uploads/
 /backend/uploads-dev/
+# 本地测试运行时上传目录（本地后端未设 YQ_UPLOAD_DIR 时回退到 backend 相对路径），不入库
+backend/uploads/
+backend/uploads-original/
+# 本地测试产生的截图/图片产物，不入库
+scripts/local-test/*.png
+scripts/local-test/req13-shots/
 
 ### Secrets / local env ###
 .env
@@ -64,6 +70,9 @@ backend/reset-admin-password.ps1
 backend/update.sql
 backend/update_db.py
 backend/update_pwd.sql
+
+# GSC OAuth 本地密钥文件，含 Client Secret / refresh_token，禁止入库
+scripts/gsc/gsc.local.json
 
 ### Build diagnostics ###
 *.out

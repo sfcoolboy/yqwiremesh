@@ -179,7 +179,7 @@ async function onFileSelect(e: Event) {
   uploadingImage.value = true
   saveError.value = ''
   try {
-    const res = await api.upload.image(file)
+    const res = await api.upload.image(file, 'product')
     form.value.imageUrl = res.url
   } catch (err: any) {
     alert('上传失败: ' + err.message)
@@ -198,7 +198,7 @@ async function onUrlConfirm(url: string) {
   imageUrlLoading.value = true
   saveError.value = ''
   try {
-    const res = await api.upload.imageByUrl(url)
+    const res = await api.upload.imageByUrl(url, 'product')
     form.value.imageUrl = res.url
   } catch (err: any) {
     alert('添加失败: ' + err.message)

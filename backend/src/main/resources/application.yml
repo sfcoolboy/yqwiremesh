@@ -39,3 +39,5 @@ app:
     allowed-origins: http://localhost:5173,http://localhost:3000
   upload:
     dir: ${YQ_UPLOAD_DIR:./uploads}
+    # 未加水印的原图目录，便于水印配置变更后重新生成；容器内通过 YQ_UPLOAD_ORIGINAL_DIR 挂载持久化
+    original-dir: ${YQ_UPLOAD_ORIGINAL_DIR:./uploads-original}

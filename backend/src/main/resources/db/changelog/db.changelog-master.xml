@@ -70,4 +70,51 @@
         </sql>
     </changeSet>
 
+    <changeSet id="008-watermark" author="yqmetals">
+        <sql>
+            CREATE TABLE IF NOT EXISTS watermark_module (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                module_code VARCHAR(50) NOT NULL,
+                module_name VARCHAR(100) NOT NULL,
+                sort_order INT NOT NULL DEFAULT 0,
+                watermark_enabled TINYINT NOT NULL DEFAULT 1,
+                create_time DATETIME,
+                update_time DATETIME,
+                UNIQUE KEY uk_watermark_module_code (module_code)
+            )
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS watermark_config (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                module_code VARCHAR(50) NULL,
+                text VARCHAR(200) NOT NULL,
+                color VARCHAR(20) NOT NULL,
+                opacity DECIMAL(4,3) NOT NULL,
+                font_scale DECIMAL(5,4) NOT NULL,
+                mode VARCHAR(20) NOT NULL,
+                angle INT NOT NULL,
+                spacing INT NOT NULL,
+                enabled TINYINT NOT NULL DEFAULT 1,
+                create_time DATETIME,
+                update_time DATETIME,
+                KEY idx_watermark_config_module (module_code)
+            )
+        </sql>
+        <sql>
+            INSERT IGNORE INTO watermark_module (module_code, module_name, sort_order, watermark_enabled, create_time, update_time) VALUES
+            ('product', '产品', 1, 1, NOW(), NOW()),
+            ('news', '新闻', 2, 1, NOW(), NOW()),
+            ('factory', '工厂图片', 3, 1, NOW(), NOW()),
+            ('home', '首页配图', 4, 1, NOW(), NOW()),
+            ('background', '页面背景图', 5, 1, NOW(), NOW()),
+            ('logo', '导航Logo', 6, 1, NOW(), NOW()),
+            ('category', '类目', 7, 1, NOW(), NOW())
+        </sql>
+        <sql>
+            INSERT INTO watermark_config (module_code, text, color, opacity, font_scale, mode, angle, spacing, enabled, create_time, update_time)
+            SELECT NULL, 'YQ Wire Mesh', '#000000', 0.100, 0.0500, 'tile', -30, 3, 1, NOW(), NOW()
+            WHERE NOT EXISTS (SELECT 1 FROM watermark_config WHERE module_code IS NULL)
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

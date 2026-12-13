@@ -99,7 +99,7 @@ async function onFileSelect(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    const res = await api.upload.image(file)
+    const res = await api.upload.image(file, 'factory')
     form.value.imageUrl = res.url
   } catch (err: any) {
     alert('上传失败: ' + err.message)

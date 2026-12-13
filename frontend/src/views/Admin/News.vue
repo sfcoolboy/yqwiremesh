@@ -123,7 +123,7 @@ const editorConfig = {
     uploadImage: {
       async customUpload(file: File, insertFn: (url: string, alt?: string, href?: string) => void) {
         try {
-          const res = await api.upload.image(file)
+          const res = await api.upload.image(file, 'news')
           insertFn(res.url, '', res.url)
         } catch (e: any) {
           alert('图片上传失败: ' + e.message)
@@ -159,7 +159,7 @@ async function onFileSelect(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    const res = await api.upload.image(file)
+    const res = await api.upload.image(file, 'news')
     form.value.coverImageUrl = res.url
   } catch (err: any) {
     alert('上传失败: ' + err.message)
@@ -189,7 +189,7 @@ function onPickImage(url: string) {
 async function onCoverUrlConfirm(url: string) {
   coverUrlLoading.value = true
   try {
-    const res = await api.upload.imageByUrl(url)
+    const res = await api.upload.imageByUrl(url, 'news')
     form.value.coverImageUrl = res.url
   } catch (err: any) {
     alert('添加失败: ' + err.message)
@@ -201,7 +201,7 @@ async function onCoverUrlConfirm(url: string) {
 async function onContentUrlConfirm(url: string) {
   contentUrlLoading.value = true
   try {
-    const res = await api.upload.imageByUrl(url)
+    const res = await api.upload.imageByUrl(url, 'news')
     try {
       // URL 输入框会抢占编辑器焦点，插入前先恢复编辑器选区
       editorRef.value?.focus()

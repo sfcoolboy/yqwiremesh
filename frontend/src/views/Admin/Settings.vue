@@ -108,7 +108,7 @@ async function onHeroImage(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    const res = await api.upload.image(file)
+    const res = await api.upload.image(file, 'home')
     form.value['hero.image'] = res.url
     await save()
   } catch (err: any) {
