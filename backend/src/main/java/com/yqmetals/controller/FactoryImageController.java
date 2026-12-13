@@ -1,15 +1,12 @@
 package com.yqmetals.controller;
 
-import com.yqmetals.entity.Category;
-import com.yqmetals.entity.DocumentLibrary;
 import com.yqmetals.entity.FactoryImage;
 import com.yqmetals.entity.ImageName;
-import com.yqmetals.entity.News;
-import com.yqmetals.entity.Product;
 import com.yqmetals.service.CategoryService;
 import com.yqmetals.service.DocumentLibraryService;
 import com.yqmetals.service.FactoryImageService;
 import com.yqmetals.service.ImageNameService;
+import com.yqmetals.service.ImageReferenceService;
 import com.yqmetals.service.NewsService;
 import com.yqmetals.service.ProductService;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,15 +24,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @RestController
 public class FactoryImageController {
-
-    private static final Pattern DOC_IMAGE_PATTERN = Pattern.compile("/uploads/([A-Za-z0-9._-]+)");
 
     private final FactoryImageService factoryImageService;
     private final ProductService productService;
@@ -43,6 +36,7 @@ public class FactoryImageController {
     private final NewsService newsService;
     private final ImageNameService imageNameService;
     private final DocumentLibraryService documentLibraryService;
+    private final ImageReferenceService imageReferenceService;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -55,13 +49,15 @@ public class FactoryImageController {
                                   CategoryService categoryService,
                                   NewsService newsService,
                                   ImageNameService imageNameService,
-                                  DocumentLibraryService documentLibraryService) {
+                                  DocumentLibraryService documentLibraryService,
+                                  ImageReferenceService imageReferenceService) {
         this.factoryImageService = factoryImageService;
         this.productService = productService;
         this.categoryService = categoryService;
         this.newsService = newsService;
         this.imageNameService = imageNameService;
         this.documentLibraryService = documentLibraryService;
+        this.imageReferenceService = imageReferenceService;
     }
 
     @GetMapping("/api/factory-images")
@@ -144,7 +140,7 @@ public class FactoryImageController {
     @GetMapping("/api/admin/factory-images/all")
     @PreAuthorize("hasRole('ADMIN')")
     public List<Map<String, Object>> allImages() {
-        Map<String, List<Map<String, String>>> refMap = collectReferences();
+        Map<String, List<Map<String, String>>> refMap = imageReferenceService.collectReferences();
         // 优先使用用户自定义的重命名，未重命名的图回退到文件名
         Map<String, String> nameMap = imageNameService.list().stream()
                 .collect(Collectors.toMap(
@@ -219,8 +215,7 @@ public class FactoryImageController {
         if (!Files.exists(target)) {
             return ResponseEntity.badRequest().body(Map.of("error", "文件不存在"));
         }
-        Map<String, List<Map<String, String>>> refMap = collectReferences();
-        if (refMap.containsKey(filename)) {
+        if (imageReferenceService.isReferenced(filename)) {
             return ResponseEntity.badRequest().body(Map.of("error", "图片已被使用，无法删除"));
         }
         try {
@@ -239,89 +234,11 @@ public class FactoryImageController {
                     .body(Map.of("error", "删除失败: " + e.getMessage()));
         }
     }
-
-    private Map<String, List<Map<String, String>>> collectReferences() {
-        Map<String, List<Map<String, String>>> refMap = new HashMap<>();
-        for (FactoryImage fi : factoryImageService.findAll()) {
-            addRef(refMap, fi.getImageUrl(), factoryImageCategory(fi), factoryImageLabel(fi));
-        }
-        for (Product p : productService.list()) {
-            addRef(refMap, p.getImageUrl(), "product", "产品：" + safeName(p.getName()));
-        }
-        for (Category c : categoryService.list()) {
-            addRef(refMap, c.getImageUrl(), "category", "类目：" + safeName(c.getNameEn()));
-        }
-        for (News n : newsService.list()) {
-            addRef(refMap, n.getCoverImageUrl(), "news", "新闻：" + safeName(n.getTitle()));
-        }
-        for (DocumentLibrary doc : documentLibraryService.listAll()) {
-            try {
-                String content = documentLibraryService.readContent(doc);
-                Matcher matcher = DOC_IMAGE_PATTERN.matcher(content);
-                while (matcher.find()) {
-                    addRef(refMap, "/uploads/" + matcher.group(1), "docs",
-                            "资料库：" + safeName(doc.getFileName()));
-                }
-            } catch (IOException ignored) {
-                // 文档文件缺失时跳过引用收集，不影响图片列表展示
-            }
-        }
-        return refMap;
-    }
-
-    private void addRef(Map<String, List<Map<String, String>>> refMap,
-                        String url, String category, String label) {
-        if (url == null || url.isBlank()) return;
-        String filename = urlToFilename(url);
-        if (filename == null || filename.isBlank()) return;
-        refMap.computeIfAbsent(filename, k -> new ArrayList<>())
-              .add(Map.of("category", category, "label", label));
-    }
-
     private String urlToFilename(String url) {
         if (url == null) return null;
         int slash = url.lastIndexOf('/');
         return slash >= 0 ? url.substring(slash + 1) : url;
     }
-
-    private String factoryImageCategory(FactoryImage fi) {
-        String type = fi.getType();
-        if ("factory".equals(type)) return "factory";
-        if ("logo".equals(type)) return "logo";
-        if ("home-img".equals(type)) return "home";
-        if ("page-hero".equals(type)) return "page-hero";
-        return "factory";
-    }
-
-    private String factoryImageLabel(FactoryImage fi) {
-        String type = fi.getType();
-        if ("factory".equals(type)) return "工厂图片：" + safeName(fi.getCaption());
-        if ("logo".equals(type)) return "导航Logo";
-        if ("home-img".equals(type)) return "首页配图：" + homePageLabel(fi.getPage());
-        if ("page-hero".equals(type)) return "页面背景图：" + pageLabel(fi.getPage());
-        return "工厂图片：" + safeName(fi.getCaption());
-    }
-
-    private String homePageLabel(String page) {
-        if ("about".equals(page)) return "About";
-        if ("faq".equals(page)) return "FAQ";
-        if ("quality".equals(page)) return "Quality";
-        return page != null ? page : "";
-    }
-
-    private String pageLabel(String page) {
-        if (page == null) return "";
-        Map<String, String> labels = Map.of(
-            "home", "首页", "products", "Products",
-            "about", "About", "news", "News", "factory", "Factory"
-        );
-        return labels.getOrDefault(page, page);
-    }
-
-    private String safeName(String s) {
-        return s != null ? s : "未命名";
-    }
-
     private boolean isImageFile(String name) {
         String lower = name.toLowerCase();
         return lower.endsWith(".jpg") || lower.endsWith(".jpeg")

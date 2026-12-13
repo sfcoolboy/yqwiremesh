@@ -12,6 +12,8 @@ import com.yqmetals.entity.DocumentLibrary;
 import com.yqmetals.mapper.DocumentImageMapper;
 import com.yqmetals.mapper.DocumentLibraryMapper;
 import com.yqmetals.service.DocumentLibraryService;
+import com.yqmetals.service.ImageReferenceService;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,9 +46,12 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
     private String originalDir;
 
     private final DocumentImageMapper documentImageMapper;
+    private final ImageReferenceService imageReferenceService;
 
-    public DocumentLibraryServiceImpl(DocumentImageMapper documentImageMapper) {
+    public DocumentLibraryServiceImpl(DocumentImageMapper documentImageMapper,
+                                      @Lazy ImageReferenceService imageReferenceService) {
         this.documentImageMapper = documentImageMapper;
+        this.imageReferenceService = imageReferenceService;
     }
 
     @Override
@@ -160,9 +165,8 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
         removeById(id);
 
         for (DocumentImage image : images) {
-            Long remaining = documentImageMapper.selectCount(
-                    new LambdaQueryWrapper<DocumentImage>().eq(DocumentImage::getFilename, image.getFilename()));
-            if (remaining != null && remaining > 0) {
+            // 与图片管理对齐：仅当图片在全站（产品/新闻/类目/工厂图/资料库等）无任何引用时才物理删除，被引用则保留
+            if (imageReferenceService.isReferenced(image.getFilename())) {
                 continue;
             }
             deleteFileIfExists(uploadsBase().resolve(image.getFilename()).normalize());
