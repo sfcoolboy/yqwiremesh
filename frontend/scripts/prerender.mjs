@@ -187,7 +187,17 @@ try {
 
     const outputPath = resolveOutputPath(route.path)
     mkdirSync(dirname(outputPath), { recursive: true })
-    writeFileSync(outputPath, assembleHtml({ html, headTags, stateScript }), 'utf-8')
+    const fullHtml = assembleHtml({ html, headTags, stateScript })
+
+    // 每个路由只允许一个 H1。noscript 兜底文案不能再用 H1，否则预渲染原始 HTML
+    // 会与页面主 H1 重复；这里把守门检查前置到构建期，避免问题扩散到全站。
+    const h1Count = (fullHtml.match(/<h1[\s>]/g) || []).length
+    if (h1Count !== 1) {
+      console.error(`[prerender] 路由 ${route.path} 的 H1 数量为 ${h1Count}，要求恰好 1 个，构建中止。`)
+      process.exit(1)
+    }
+
+    writeFileSync(outputPath, fullHtml, 'utf-8')
     renderedCount++
     console.log(`[prerender] ${route.path} -> ${outputPath.replace(distDir, 'dist')}`)
   }
