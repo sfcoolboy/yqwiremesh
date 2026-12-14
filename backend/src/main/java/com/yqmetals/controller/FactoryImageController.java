@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -161,17 +162,30 @@ public class FactoryImageController {
                          Set<String> cats = new HashSet<>();
                          for (Map<String, String> r : refs) cats.add(r.get("category"));
                          if (docImageFilenames.contains(filename)) cats.add("docs");
+                        // 上传时间取文件最后修改时间（上传时 Files.write 落盘写入）；读取失败回退 0
+                        long uploadTime;
+                        try {
+                            uploadTime = Files.getLastModifiedTime(p).toMillis();
+                        } catch (IOException ex) {
+                            uploadTime = 0L;
+                        }
                          Map<String, Object> item = new HashMap<>();
                          item.put("url", url);
                         item.put("name", nameMap.getOrDefault(filename, filename));
                          item.put("used", used);
                          item.put("references", refs);
                          item.put("categories", cats);
+                        item.put("uploadTime", uploadTime);
+                        item.put("filename", filename);
                          result.add(item);
                      });
             } catch (IOException ignored) {
             }
         }
+        // 按上传时间倒序（最新上传在前），时间相同按文件名升序，保证顺序稳定可复现
+        result.sort(Comparator
+                .comparingLong((Map<String, Object> m) -> (Long) m.get("uploadTime")).reversed()
+                .thenComparing(m -> (String) m.get("filename")));
         return result;
     }
 
