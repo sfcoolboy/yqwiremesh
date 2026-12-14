@@ -151,4 +151,16 @@
         </sql>
     </changeSet>
 
+    <changeSet id="010-add-content-sections" author="yqmetals">
+        <addColumn tableName="product">
+            <column name="content_sections" type="TEXT"/>
+        </addColumn>
+        <addColumn tableName="category">
+            <column name="content_sections" type="TEXT"/>
+        </addColumn>
+        <addColumn tableName="visit_log">
+            <column name="referrer" type="VARCHAR(500)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

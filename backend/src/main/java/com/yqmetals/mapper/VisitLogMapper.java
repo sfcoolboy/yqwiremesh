@@ -29,4 +29,11 @@ public interface VisitLogMapper extends BaseMapper<VisitLog> {
     @Select("SELECT COUNT(DISTINCT visitor_id) FROM visit_log " +
             "WHERE visited_at >= #{start} AND visited_at < #{end}")
     long countDistinctUv(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Select("SELECT referrer, COUNT(*) AS pv, COUNT(DISTINCT visitor_id) AS uv " +
+            "FROM visit_log WHERE visited_at >= #{start} AND visited_at < #{end} " +
+            "AND referrer IS NOT NULL AND referrer <> '' " +
+            "GROUP BY referrer ORDER BY pv DESC LIMIT 200")
+    List<Map<String, Object>> aggregateByReferrer(@Param("start") LocalDateTime start,
+                                                   @Param("end") LocalDateTime end);
 }

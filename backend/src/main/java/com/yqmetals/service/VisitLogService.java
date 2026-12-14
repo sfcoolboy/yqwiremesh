@@ -19,4 +19,12 @@ public interface VisitLogService extends IService<VisitLog> {
      * @return 含 totalUv/totalPv/byDevice/series 的统计结构
      */
     Map<String, Object> getVisitStats(String period, Integer year, Integer month);
+
+    /**
+     * 按 referrer 聚合最近 N 天来源，并归类 AI 平台。
+     *
+     * @param days 统计窗口天数，服务端限制在 1~365
+     * @return 含 sources/referrers/totalPv 的结构
+     */
+    Map<String, Object> getReferrerStats(int days);
 }

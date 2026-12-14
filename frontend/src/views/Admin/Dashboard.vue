@@ -212,6 +212,33 @@
         </div>
       </div>
     </div>
+
+    <div class="chart-section" v-if="isAdmin">
+      <div class="chart-head">
+        <h2 class="chart-title">AI 来源</h2>
+        <span class="chart-sub">近 30 天 · referrer 归因</span>
+      </div>
+      <div class="ai-summary">
+        <div class="ai-stat" v-for="item in aiSummary" :key="item.label">
+          <strong>{{ item.pv }}</strong>
+          <span>{{ item.label }}</span>
+          <small>{{ item.uv }} UV</small>
+        </div>
+      </div>
+      <div v-if="aiSources.length" class="seo-list">
+        <div class="seo-row ai-row" v-for="source in aiSources" :key="source.source">
+          <span class="seo-query" :title="source.source">{{ source.source }}</span>
+          <div class="seo-bar-wrap">
+            <div class="seo-bar" :style="{ width: aiBarWidth(source.pv) + '%' }" />
+          </div>
+          <span class="seo-clicks">{{ source.pv }}</span>
+          <span class="seo-meta">{{ source.uv }} UV · {{ source.referrers }} 个 referrer</span>
+        </div>
+      </div>
+      <div v-else class="seo-empty">
+        近 30 天暂无 AI 入口 referrer 记录。上线后来自 ChatGPT / Perplexity / Gemini / Claude 的访问会在这里出现。
+      </div>
+    </div>
     </div>
 
   </div>
@@ -437,6 +464,32 @@ async function loadSeoQueries() {
   }
 }
 
+// ===== AI 来源归因（GEO 阶段1） =====
+const aiReferrers = ref<any>({ days: 30, totalPv: 0, sources: [], referrers: [] })
+const AI_SOURCES = ['ChatGPT', 'Perplexity', 'Gemini', 'Claude', 'Copilot / Bing']
+
+const aiSources = computed(() =>
+  (aiReferrers.value.sources || []).filter((source: any) => AI_SOURCES.includes(source.source))
+)
+
+const aiSummary = computed(() =>
+  AI_SOURCES.map((label) => {
+    const item = aiSources.value.find((source: any) => source.source === label)
+    return { label, pv: item?.pv ?? 0, uv: item?.uv ?? 0 }
+  })
+)
+
+const aiMaxPv = computed(() => Math.max(...aiSources.value.map((source: any) => source.pv), 1))
+const aiBarWidth = (pv: number) => Math.round((pv / aiMaxPv.value) * 100)
+
+async function loadAiReferrers() {
+  try {
+    aiReferrers.value = await api.stats.referrers(30)
+  } catch {
+    aiReferrers.value = { days: 30, totalPv: 0, sources: [], referrers: [] }
+  }
+}
+
 async function loadMonthStats() {
   try {
     currentMonth.value = await api.inquiries.currentMonthStats(selectedYear.value, selectedMonth.value)
@@ -462,7 +515,7 @@ async function load() {
       availableYears.value = [now.getFullYear()]
     }
     await loadMonthStats()
-    await Promise.all([loadVisitStats(), loadSeoQueries()])
+    await Promise.all([loadVisitStats(), loadSeoQueries(), loadAiReferrers()])
   } else {
     const mine = await api.inquiries.getMine()
     salesCount.value = mine.length
@@ -530,4 +583,15 @@ h2 { font-size: 16px; margin-bottom: 20px; color: var(--yq-gray-800); }
 .seo-clicks { font-size: 13px; font-weight: 600; color: var(--yq-gray-900); text-align: right; }
 .seo-meta { font-size: 11px; color: #999; text-align: right; }
 .seo-empty { padding: 24px 0; text-align: center; color: #999; font-size: 13px; }
+.ai-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.ai-stat { background: var(--yq-gray-50); border: 1px solid var(--yq-gray-100); border-radius: 6px; padding: 12px 14px; }
+.ai-stat strong { display: block; font-size: 24px; line-height: 1.2; color: var(--yq-gray-900); }
+.ai-stat span { display: block; margin-top: 2px; font-size: 12px; color: #666; }
+.ai-stat small { display: block; margin-top: 2px; font-size: 11px; color: #999; }
+.ai-row { grid-template-columns: 180px 1fr 56px 180px; }
+@media (max-width: 900px) {
+  .ai-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-row { grid-template-columns: 1fr; gap: 6px; }
+  .ai-row .seo-clicks, .ai-row .seo-meta { text-align: left; }
+}
 </style>

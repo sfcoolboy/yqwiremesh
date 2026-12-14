@@ -26,6 +26,7 @@ public class VisitController {
         visitLog.setPath(trimToNull(req.path()));
         visitLog.setVisitorId(trimToNull(req.visitorId()));
         visitLog.setDeviceType(req.deviceType());
+        visitLog.setReferrer(trimToNull(req.referrer()));
         visitLogService.log(visitLog);
         return ResponseEntity.ok(Map.of("message", "ok"));
     }
@@ -40,6 +41,13 @@ public class VisitController {
         return visitLogService.getVisitStats(period, year, month);
     }
 
+    /** 按 referrer 聚合来源，用于识别 ChatGPT / Perplexity 等 AI 入口。 */
+    @GetMapping("/api/stats/referrers")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> referrers(@RequestParam(defaultValue = "30") int days) {
+        return visitLogService.getReferrerStats(days);
+    }
+
     private String trimToNull(String value) {
         if (value == null) return null;
         String trimmed = value.trim();
@@ -49,6 +57,7 @@ public class VisitController {
     public record LogRequest(
             @NotBlank String path,
             @NotBlank String visitorId,
-            String deviceType
+            String deviceType,
+            String referrer
     ) {}
 }

@@ -1,5 +1,6 @@
 import { useRoute } from "vue-router";
 import { useHead } from "@unhead/vue";
+import { parseContentSections } from "./contentSections";
 
 // 构建期由 .env 里的 VITE_BASE_URL 注入；本地或 CI 未配时回退到正式域名。
 // 运行时 baseUrl() 还会用 window.location.origin 再兜底一次，所以 og:image 等
@@ -197,6 +198,8 @@ export function faqPage(faqs: { q: string; a: string }[]): Record<string, unknow
 
 export function productSchema(product: any, category: any): Record<string, unknown>[] {
   const base = baseUrl();
+  const sections = parseContentSections(product.contentSections);
+  const description = product.description || sections?.definition;
   const defs: any[] = (parseSpecs(category?.specs) as any[]) || [];
   const defMap = new Map<string, any>();
   defs.forEach((d: any) => {
@@ -219,12 +222,14 @@ export function productSchema(product: any, category: any): Record<string, unkno
       "@context": "https://schema.org",
       "@type": "Product",
       name: product.name,
-      description: product.description,
+      ...(description ? { description } : {}),
       ...(image ? { image } : {}),
+      ...(category?.nameEn ? { category: category.nameEn } : {}),
       manufacturer: { "@type": "Organization", name: "Anping Yuanquan Metals Int'l Co., Ltd.", url: base + "/" },
       ...(additional.length ? { additionalProperty: additional } : {}),
     },
     breadcrumb(["Home", "Products", product.name], `/products/${product.categorySlug}/${product.slug}`),
+    ...(sections?.faqs.length ? [faqPage(sections.faqs)] : []),
   ];
 }
 
@@ -259,6 +264,8 @@ export function newsArticle(news: any): Record<string, unknown>[] {
 // 与分类落地页 URL 一致，帮助爬虫理解分类-产品层级关系。
 export function categoryPageSchema(category: any, products: any[]): Record<string, unknown>[] {
   const base = baseUrl();
+  const sections = parseContentSections(category?.contentSections);
+  const description = category?.description || sections?.definition;
   const slug = category?.slug;
   const path = slug ? `/products/${slug}` : "/products";
   const items = (products || [])
@@ -274,11 +281,12 @@ export function categoryPageSchema(category: any, products: any[]): Record<strin
       "@context": "https://schema.org",
       "@type": "CollectionPage",
       name: category?.nameEn,
-      description: category?.description,
+      ...(description ? { description } : {}),
       url: base + path,
       ...(items.length ? { itemListElement: items } : {}),
     },
     breadcrumb(["Home", "Products", category?.nameEn || "Category"], path),
+    ...(sections?.faqs.length ? [faqPage(sections.faqs)] : []),
   ];
 }
 

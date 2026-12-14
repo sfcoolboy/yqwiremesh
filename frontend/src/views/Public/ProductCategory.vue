@@ -36,6 +36,7 @@
         </aside>
 
         <main class="category-main">
+          <GeoContentSections :sections="contentSections" />
           <div v-if="products.length" class="product-list">
             <RouterLink
               v-for="p in products"
@@ -76,6 +77,8 @@ import { useHead } from "@unhead/vue";
 import { useRoute, RouterLink } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
+import GeoContentSections from "../../components/GeoContentSections.vue";
+import { parseContentSections } from "../../composables/contentSections";
 import { categoryPageSchema } from "../../composables/useMeta";
 import { useSsrData } from "../../composables/useSsrData";
 import { api } from "../../api";
@@ -105,6 +108,7 @@ const { data: pageData, loading } = useSsrData<CategoryPageData>(
 
 const category = computed(() => pageData.value.category);
 const products = computed(() => pageData.value.products);
+const contentSections = computed(() => parseContentSections(category.value?.contentSections));
 
 const specDefs = computed(() => {
   const raw = parseJson(category.value?.specs);

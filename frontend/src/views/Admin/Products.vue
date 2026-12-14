@@ -44,6 +44,7 @@
             <span v-if="p.unit" class="param-unit">{{ p.unit }}</span>
           </div>
         </div>
+        <GeoContentEditor v-model="form.contentSections" />
         
         <div class="field">
           <label>产品图片</label>
@@ -96,6 +97,7 @@ import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 
@@ -117,6 +119,7 @@ const form = ref({
   sort: 0,
   imageUrl: '',
   specs: {} as Record<string, string>,
+  contentSections: '',
 })
 
 const catMap = ref(new Map<number, string>())
@@ -141,8 +144,9 @@ function openModal(p?: any) {
     sort: p.sort ?? 0,
     imageUrl: p.imageUrl ?? '',
     specs: normalizeSpecs(p.specs),
+    contentSections: p.contentSections ?? '',
   }
-    : { name: '', categoryId: null, sort: 0, imageUrl: '', specs: {} }
+    : { name: '', categoryId: null, sort: 0, imageUrl: '', specs: {}, contentSections: '' }
   saveError.value = ''
   modalOpen.value = true
   buildCatParams(form.value.categoryId)

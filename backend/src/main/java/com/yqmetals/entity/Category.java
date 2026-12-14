@@ -17,6 +17,7 @@ public class Category {
     private Integer sort;
     private String description;
     private String specs;
+    private String contentSections;
     private String imageUrl;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

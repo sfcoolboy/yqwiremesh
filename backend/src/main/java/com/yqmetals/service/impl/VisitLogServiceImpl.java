@@ -6,6 +6,7 @@ import com.yqmetals.mapper.VisitLogMapper;
 import com.yqmetals.service.VisitLogService;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -30,7 +32,88 @@ public class VisitLogServiceImpl extends ServiceImpl<VisitLogMapper, VisitLog> i
             visitLog.setVisitedAt(LocalDateTime.now(BEIJING_ZONE));
         }
         visitLog.setDeviceType(normalizeDevice(visitLog.getDeviceType()));
+        visitLog.setReferrer(normalizeReferrer(visitLog.getReferrer()));
         save(visitLog);
+    }
+
+    @Override
+    public Map<String, Object> getReferrerStats(int days) {
+        int window = Math.max(1, Math.min(days, 365));
+        LocalDateTime end = LocalDateTime.now(BEIJING_ZONE);
+        LocalDateTime start = end.minusDays(window);
+        List<Map<String, Object>> rows = baseMapper.aggregateByReferrer(start, end);
+
+        Map<String, Map<String, Object>> bySource = new LinkedHashMap<>();
+        List<Map<String, Object>> referrers = new ArrayList<>();
+        int totalPv = 0;
+
+        for (Map<String, Object> row : rows) {
+            String referrer = str(row.get("referrer"));
+            int pv = toInt(row.get("pv"));
+            int uv = toInt(row.get("uv"));
+            totalPv += pv;
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("referrer", referrer);
+            item.put("source", classifyReferrer(referrer));
+            item.put("pv", pv);
+            item.put("uv", uv);
+            referrers.add(item);
+
+            String sourceName = String.valueOf(item.get("source"));
+            Map<String, Object> source = bySource.computeIfAbsent(sourceName, key -> {
+                Map<String, Object> created = new LinkedHashMap<>();
+                created.put("source", key);
+                created.put("pv", 0);
+                created.put("uv", 0);
+                created.put("referrers", 0);
+                return created;
+            });
+            source.put("pv", (Integer) source.get("pv") + pv);
+            source.put("uv", (Integer) source.get("uv") + uv);
+            source.put("referrers", (Integer) source.get("referrers") + 1);
+        }
+
+        List<Map<String, Object>> sources = new ArrayList<>(bySource.values());
+        sources.sort((a, b) -> Integer.compare((Integer) b.get("pv"), (Integer) a.get("pv")));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("days", window);
+        result.put("totalPv", totalPv);
+        result.put("totalUv", baseMapper.countDistinctUv(start, end));
+        result.put("sources", sources);
+        result.put("referrers", referrers);
+        return result;
+    }
+
+    private String normalizeReferrer(String referrer) {
+        if (referrer == null) return null;
+        String trimmed = referrer.trim();
+        if (trimmed.isEmpty()) return null;
+        return trimmed.length() > 500 ? trimmed.substring(0, 500) : trimmed;
+    }
+
+    private String classifyReferrer(String referrer) {
+        if (referrer == null || referrer.isBlank()) return "Direct / Unknown";
+        String host;
+        try {
+            host = URI.create(referrer.trim()).getHost();
+        } catch (IllegalArgumentException e) {
+            return "Other";
+        }
+        if (host == null) return "Other";
+        host = host.toLowerCase(Locale.ROOT);
+        if (host.contains("chatgpt.com") || host.contains("chat.openai.com") || host.contains("openai.com")) {
+            return "ChatGPT";
+        }
+        if (host.contains("perplexity.ai")) return "Perplexity";
+        if (host.contains("gemini.google.com") || host.contains("bard.google.com")) return "Gemini";
+        if (host.contains("claude.ai")) return "Claude";
+        if (host.contains("copilot.microsoft.com") || host.contains("bing.com")) return "Copilot / Bing";
+        if (host.contains("google.")) return "Google";
+        if (host.contains("duckduckgo.com")) return "DuckDuckGo";
+        if (host.contains("yahoo.com")) return "Yahoo";
+        return host;
     }
 
     @Override

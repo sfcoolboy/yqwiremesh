@@ -37,6 +37,7 @@
         <div class="field"><label>名称（英文）*</label><input v-model="form.nameEn" /></div>
         <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
         <div class="field"><label>描述</label><textarea v-model="form.description" rows="3" /></div>
+        <GeoContentEditor v-if="type === 'PRODUCT'" v-model="form.contentSections" />
         <div v-if="type === 'PRODUCT' && editing?.id" class="field">
           <label>参数展示顺序</label>
           <div v-if="categoryParams.length" class="param-order-list">
@@ -231,6 +232,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
@@ -246,7 +248,7 @@ const saveError = ref('')
 const saveSuccess = ref('')
 const pickerVisible = ref(false)
 const imageUrlLoading = ref(false)
-const form = ref({ nameEn: '', sort: 0, description: '', imageUrl: '' })
+const form = ref({ nameEn: '', sort: 0, description: '', imageUrl: '', contentSections: '' })
 const categoryParams = ref<any[]>([])
 const draggedParamIndex = ref<number | null>(null)
 const dragOverParamIndex = ref<number | null>(null)
@@ -302,8 +304,9 @@ async function openModal(cat?: any) {
         sort: currentCat.sort ?? 0,
         description: currentCat.description ?? '',
         imageUrl: currentCat.imageUrl ?? '',
+        contentSections: currentCat.contentSections ?? '',
       }
-    : { nameEn: '', sort: 0, description: '', imageUrl: '' }
+    : { nameEn: '', sort: 0, description: '', imageUrl: '', contentSections: '' }
   categoryParams.value = currentCat && type.value === 'PRODUCT' ? parseCategoryParams(currentCat.specs) : []
   endParamDrag()
   saveError.value = ''

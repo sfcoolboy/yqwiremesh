@@ -162,6 +162,7 @@ export const api = {
     },
     seoQueries: (limit?: number) =>
       request('/stats/seo-queries?limit=' + (limit ?? 20)),
+    referrers: (days = 30) => request('/stats/referrers?days=' + days),
   },
   categories: {
     tree: () => request('/categories/tree'),

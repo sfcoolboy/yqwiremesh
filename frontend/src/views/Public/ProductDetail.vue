@@ -27,6 +27,7 @@
           <RouterLink to="/about#contact" class="btn-primary">Request a Quote</RouterLink>
         </div>
       </div>
+      <GeoContentSections :sections="contentSections" />
     </div>
     <PublicFooter />
   </div>
@@ -38,6 +39,8 @@ import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
+import GeoContentSections from '../../components/GeoContentSections.vue'
+import { parseContentSections } from '../../composables/contentSections'
 import { productSchema } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
@@ -75,6 +78,7 @@ const { data: detailData } = useSsrData<ProductDetailData>(
 const product = computed(() => detailData.value.product)
 const category = computed(() => detailData.value.category)
 const categoryParams = computed(() => detailData.value.categoryParams)
+const contentSections = computed(() => parseContentSections(product.value?.contentSections))
 
 const specs = computed(() => {
   const raw = parseJson(product.value?.specs)

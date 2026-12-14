@@ -43,10 +43,12 @@ export function reportVisit(path: string): void {
   if (!hasWindow()) return
   if (!path || path.startsWith('/admin')) return
   const deviceType: DeviceSource = getDeviceSource()
+  const referrer = hasWindow() && window.document.referrer ? window.document.referrer.slice(0, 500) : ''
   const body = JSON.stringify({
     path,
     visitorId: getVisitorId(),
     deviceType,
+    referrer,
   })
   // sendBeacon 以 POST 发送，Content-Type 自动为 text/plain，Spring 侧按 JSON 解析需兼容
   const endpoint = '/api/visits/log'

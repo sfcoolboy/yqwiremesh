@@ -15,4 +15,5 @@ public class VisitLog {
     private LocalDateTime visitedAt;
     private String deviceType;
     private String visitorId;
+    private String referrer;
 }
