@@ -1,8 +1,8 @@
 package com.yqmetals.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.yqmetals.common.enums.UserRole;
 import com.yqmetals.entity.User;
 import com.yqmetals.mapper.UserMapper;
 import com.yqmetals.service.UserService;
@@ -35,14 +35,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public User register(String username, String password, String displayName, String employeeNumber,
-                         String workEmail, String role, Boolean active) {
+                         String workEmail, String role, Long roleId, Boolean active) {
         User user = new User();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(password));
         user.setDisplayName(displayName);
         user.setEmployeeNumber(employeeNumber);
         user.setWorkEmail(workEmail);
-        user.setRole(UserRole.valueOf(role));
+        user.setRole(role == null ? null : role.trim().toUpperCase());
+        user.setRoleId(roleId);
+        user.setTokenVersion(0);
         user.setActive(active == null || active);
         save(user);
         return user;
@@ -68,5 +70,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setId(id);
         user.setPassword(passwordEncoder.encode(newPassword));
         updateById(user);
+        bumpTokenVersion(id);
+    }
+
+    @Override
+    public void bumpTokenVersion(Long id) {
+        update(new LambdaUpdateWrapper<User>()
+                .eq(User::getId, id)
+                .setSql("token_version = token_version + 1"));
     }
 }

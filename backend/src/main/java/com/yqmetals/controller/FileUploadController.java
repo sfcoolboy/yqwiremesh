@@ -3,6 +3,8 @@ package com.yqmetals.controller;
 import com.yqmetals.entity.WatermarkConfig;
 import com.yqmetals.service.WatermarkService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,6 +35,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin/uploads")
+@PreAuthorize("hasAnyAuthority('image.manage','docs.upload')")
 public class FileUploadController {
 
     @Value("${app.upload.dir:L:/????/AI??/international trade website/uploads/}")
@@ -48,6 +51,12 @@ public class FileUploadController {
         this.watermarkService = watermarkService;
     }
 
+    private boolean hasAuthority(String authority) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> authority.equals(a.getAuthority()));
+    }
+
     private static final long MAX_FILE_SIZE = 3L * 1024 * 1024;
     private static final int MAX_DIMENSION = 3000;
     private static final int TARGET_MAX_WIDTH = 2400;
@@ -60,6 +69,9 @@ public class FileUploadController {
     @PostMapping("/image")
     public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file,
                                     @RequestParam(value = "module", required = false) String module) {
+        if (!"docs".equals(module) && !hasAuthority("image.manage")) {
+            return ResponseEntity.status(403).body(Map.of("error", "没有权限执行此操作"));
+        }
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "File is empty"));
         }
@@ -142,6 +154,7 @@ public class FileUploadController {
     }
 
     @PostMapping("/image-by-url")
+    @PreAuthorize("hasAuthority('image.manage')")
     public ResponseEntity<?> uploadByUrl(@RequestBody Map<String, String> body) {
         String url = body == null ? null : body.get("url");
         String module = body == null ? null : body.get("module");

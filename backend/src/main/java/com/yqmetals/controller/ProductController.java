@@ -32,14 +32,14 @@ public class ProductController {
     }
 
     @PostMapping
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.edit')")
     public Product create(@RequestBody Product p) {
         productService.save(p);
         return p;
     }
 
     @PutMapping("/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.edit')")
     public Product update(@PathVariable Long id, @RequestBody Product p) {
         p.setId(id);
         productService.updateById(p);
@@ -47,7 +47,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.edit')")
     public void delete(@PathVariable Long id) {
         productService.removeById(id);
     }

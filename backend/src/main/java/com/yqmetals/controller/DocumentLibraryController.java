@@ -21,7 +21,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/docs")
-@PreAuthorize("hasAnyRole('ADMIN','SALES')")
+@PreAuthorize("hasAuthority('docs.view')")
 public class DocumentLibraryController {
 
     private final DocumentLibraryService documentLibraryService;
@@ -62,7 +62,7 @@ public class DocumentLibraryController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('docs.manage')")
     public ResponseEntity<?> delete(@PathVariable("id") Long id) {
         try {
             documentLibraryService.deleteDocument(id);

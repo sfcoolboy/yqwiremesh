@@ -1,13 +1,16 @@
 package com.yqmetals.controller;
 
 import com.yqmetals.entity.Inquiry;
+import com.yqmetals.entity.Role;
 import com.yqmetals.entity.User;
 import com.yqmetals.security.AuditLogInterceptor;
 import com.yqmetals.service.AuditLogService;
 import com.yqmetals.service.EmailService;
 import com.yqmetals.service.InquiryService;
+import com.yqmetals.service.RoleService;
 import com.yqmetals.service.UserService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -17,8 +20,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.time.format.DateTimeFormatter;
 
@@ -26,15 +30,19 @@ import java.time.format.DateTimeFormatter;
 @RequestMapping("/api/inquiries")
 public class InquiryController {
 
+    private static final String MODULE_INQUIRY = "inquiry";
+
     private final InquiryService inquiryService;
     private final UserService userService;
+    private final RoleService roleService;
     private final EmailService emailService;
     private final AuditLogService auditLogService;
 
-    public InquiryController(InquiryService inquiryService, UserService userService, EmailService emailService,
-                             AuditLogService auditLogService) {
+    public InquiryController(InquiryService inquiryService, UserService userService, RoleService roleService,
+                             EmailService emailService, AuditLogService auditLogService) {
         this.inquiryService = inquiryService;
         this.userService = userService;
+        this.roleService = roleService;
         this.emailService = emailService;
         this.auditLogService = auditLogService;
     }
@@ -59,29 +67,61 @@ public class InquiryController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('inquiry.view')")
     public IPage<Inquiry> getAll(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String country,
-            @RequestParam(required = false) String status) {
-        return inquiryService.queryPage(page, size, keyword, country, status);
+            @RequestParam(required = false) String status,
+            Authentication auth) {
+        Long currentUserId = currentUserId(auth);
+        String scope = currentDataScope(currentUserId);
+        if ("NONE".equals(scope)) {
+            return new Page<>(page, size);
+        }
+        Long assigneeFilter = "ALL".equals(scope) ? null : currentUserId;
+        return inquiryService.queryPage(page, size, keyword, country, status, assigneeFilter);
     }
 
     @GetMapping("/countries")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('inquiry.view')")
     public List<String> countries() {
         return inquiryService.listCountries();
     }
 
     @GetMapping("/mine")
+    @PreAuthorize("hasAuthority('inquiry.view')")
     public List<Inquiry> getMyInquiries(Authentication auth) {
-        return inquiryService.findByAssigneeId(Long.parseLong(auth.getName()));
+        Long currentUserId = currentUserId(auth);
+        if (currentUserId == null) {
+            return List.of();
+        }
+        return inquiryService.findByAssigneeId(currentUserId);
+    }
+
+    @GetMapping("/assignable-users")
+    @PreAuthorize("hasAuthority('inquiry.assign')")
+    public List<Map<String, Object>> assignableUsers() {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (User user : userService.findAllActive()) {
+            if (!Boolean.TRUE.equals(user.getActive())) continue;
+            Role role = roleService.getEffectiveRole(user.getRoleId(), user.getRole());
+            if (role == null || !Boolean.TRUE.equals(role.getAssignable())) continue;
+            if (user.getWorkEmail() == null || user.getWorkEmail().isBlank()) continue;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", user.getId());
+            item.put("username", user.getUsername());
+            item.put("displayName", user.getDisplayName());
+            item.put("role", role.getRoleCode());
+            item.put("roleName", role.getRoleName());
+            result.add(item);
+        }
+        return result;
     }
 
     @PutMapping("/{id}/assign")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('inquiry.assign')")
     public ResponseEntity<?> assign(@PathVariable Long id, @RequestBody Map<String, Long> body,
                                     HttpServletRequest request, Authentication auth) {
         Long assigneeId = body.get("assigneeId");
@@ -93,16 +133,19 @@ public class InquiryController {
             return ResponseEntity.badRequest().body(Map.of("error", "请选择业务员"));
         }
         User assignee = userService.getById(assigneeId);
-        if (assignee == null || assignee.getRole() == null
-                || !"SALES".equals(assignee.getRole().name())
-                || Boolean.FALSE.equals(assignee.getActive())) {
+        Role assigneeRole = assignee == null
+                ? null
+                : roleService.getEffectiveRole(assignee.getRoleId(), assignee.getRole());
+        if (assignee == null || assigneeRole == null
+                || !Boolean.TRUE.equals(assignee.getActive())
+                || !Boolean.TRUE.equals(assigneeRole.getAssignable())) {
             return ResponseEntity.badRequest().body(Map.of("error", "所选业务员不存在或已停用"));
         }
         String workEmail = assignee.getWorkEmail() == null ? "" : assignee.getWorkEmail().trim();
         if (workEmail.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "所选业务员未配置工作邮箱"));
         }
-        Long previousAssignee = before != null ? before.getAssignedTo() : null;
+        Long previousAssignee = before.getAssignedTo();
 
         inquiryService.assign(id, assigneeId);
 
@@ -138,6 +181,56 @@ public class InquiryController {
         return ResponseEntity.ok(result);
     }
 
+    @GetMapping("/stats")
+    @PreAuthorize("hasAuthority('inquiry.view')")
+    public Map<String, Object> stats(Authentication auth) {
+        return inquiryService.getMonthlyStats(scopedAssignee(auth));
+    }
+
+    @GetMapping("/stats/source")
+    @PreAuthorize("hasAuthority('inquiry.view')")
+    public Map<String, Object> sourceStats(Authentication auth) {
+        return inquiryService.getSourceStats(scopedAssignee(auth));
+    }
+
+    @GetMapping("/stats/current-month")
+    @PreAuthorize("hasAuthority('inquiry.view')")
+    public Map<String, Object> currentMonthStats(
+            @RequestParam(value = "year", required = false) Integer year,
+            @RequestParam(value = "month", required = false) Integer month,
+            Authentication auth) {
+        return inquiryService.getMonthlyDailyStats(year, month, scopedAssignee(auth));
+    }
+
+    @GetMapping("/stats/years")
+    @PreAuthorize("hasAuthority('inquiry.view')")
+    public List<Integer> availableYears(Authentication auth) {
+        return inquiryService.getAvailableYears(scopedAssignee(auth));
+    }
+
+    private Long scopedAssignee(Authentication auth) {
+        Long userId = currentUserId(auth);
+        String scope = currentDataScope(userId);
+        if ("ALL".equals(scope)) return null;
+        if ("NONE".equals(scope) || userId == null) return Long.MIN_VALUE;
+        return userId;
+    }
+
+    private Long currentUserId(Authentication auth) {
+        if (auth == null || auth.getName() == null) return null;
+        return userService.findByUsername(auth.getName()).map(User::getId).orElse(null);
+    }
+
+    private String currentDataScope(Long userId) {
+        if (userId == null) return "NONE";
+        User user = userService.getById(userId);
+        if (user == null) return "NONE";
+        Role role = roleService.getEffectiveRole(user.getRoleId(), user.getRole());
+        if (role == null) return "NONE";
+        return roleService.findDataScopes(role.getId())
+                .getOrDefault(MODULE_INQUIRY, "NONE");
+    }
+
     private String buildInquiryEmailBody(Inquiry inquiry) {
         return "询单编号：" + value(inquiry.getId())
                 + "\n询单日期：" + formatInquiryDate(inquiry)
@@ -171,32 +264,6 @@ public class InquiryController {
         return user.getDisplayName() != null && !user.getDisplayName().isBlank()
                 ? user.getDisplayName()
                 : user.getUsername();
-    }
-
-    @GetMapping("/stats")
-    @PreAuthorize("hasRole('ADMIN')")
-    public Map<String, Object> stats() {
-        return inquiryService.getMonthlyStats();
-    }
-
-    @GetMapping("/stats/source")
-    @PreAuthorize("hasRole('ADMIN')")
-    public Map<String, Object> sourceStats() {
-        return inquiryService.getSourceStats();
-    }
-
-    @GetMapping("/stats/current-month")
-    @PreAuthorize("hasRole('ADMIN')")
-    public Map<String, Object> currentMonthStats(
-            @RequestParam(value = "year", required = false) Integer year,
-            @RequestParam(value = "month", required = false) Integer month) {
-        return inquiryService.getMonthlyDailyStats(year, month);
-    }
-
-    @GetMapping("/stats/years")
-    @PreAuthorize("hasRole('ADMIN')")
-    public List<Integer> availableYears() {
-        return inquiryService.getAvailableYears();
     }
 
     public record SubmitRequest(

@@ -36,7 +36,7 @@ public class CategoryParamController {
 
     /** 保存类目的参数定义 */
     @PutMapping("/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('params.manage')")
     public Category save(@PathVariable Long id, @RequestBody Category update) {
         Category cat = categoryService.getById(id);
         if (cat == null) throw new RuntimeException("类目不存在");

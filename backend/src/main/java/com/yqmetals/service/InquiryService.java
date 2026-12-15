@@ -9,11 +9,12 @@ import java.util.Map;
 public interface InquiryService extends IService<Inquiry> {
     List<Inquiry> findByAssigneeId(Long assigneeId);
     List<Inquiry> findAllActive();
-    IPage<Inquiry> queryPage(int page, int size, String keyword, String country, String status);
+    IPage<Inquiry> queryPage(int page, int size, String keyword, String country, String status,
+                             Long assigneeIdFilter);
     List<String> listCountries();
-    Map<String, Object> getSourceStats();
+    Map<String, Object> getSourceStats(Long assigneeId);
     void assign(Long inquiryId, Long assigneeId);
-    Map<String, Object> getMonthlyStats();
-    Map<String, Object> getMonthlyDailyStats(Integer year, Integer month);
-    List<Integer> getAvailableYears();
+    Map<String, Object> getMonthlyStats(Long assigneeId);
+    Map<String, Object> getMonthlyDailyStats(Integer year, Integer month, Long assigneeId);
+    List<Integer> getAvailableYears(Long assigneeId);
 }

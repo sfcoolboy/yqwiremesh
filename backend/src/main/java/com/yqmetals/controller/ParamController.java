@@ -23,7 +23,7 @@ import java.util.Set;
 
 @RestController
 @RequestMapping("/api/params")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('params.manage')")
 public class ParamController {
 
     private final ParamService paramService;

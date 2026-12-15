@@ -76,6 +76,7 @@ export const api = {
   auth: {
     login: (data: any) =>
       request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+    me: () => request('/auth/me'),
   },
   upload: {
     image: async (file: File, module?: string): Promise<any> => {
@@ -136,6 +137,7 @@ export const api = {
       return request('/inquiries?' + query.toString())
     },
     getMine: () => request('/inquiries/mine'),
+    assignableUsers: () => request('/inquiries/assignable-users'),
     countries: () => request('/inquiries/countries'),
     sourceStats: () => request('/inquiries/stats/source'),
     assign: (id: number, assigneeId: number) =>
@@ -209,6 +211,7 @@ export const api = {
   },
   users: {
     list: () => request('/admin/users'),
+    roleOptions: () => request('/admin/users/role-options'),
     create: (data: any) =>
       request('/admin/users', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: number, data: any) =>
@@ -219,6 +222,15 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ password }),
       }),
+  },
+  roles: {
+    list: () => request('/admin/roles'),
+    permissions: () => request('/admin/roles/permissions'),
+    create: (data: any) =>
+      request('/admin/roles', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: number, data: any) =>
+      request('/admin/roles/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id: number) => request('/admin/roles/' + id, { method: 'DELETE' }),
   },
   settings: {
     get: () => request('/admin/settings'),

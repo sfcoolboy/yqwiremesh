@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin/settings")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('settings.view')")
 public class SettingController {
 
     /** 管理端全量读取时脱敏，避免把 SMTP 密码暴露在接口响应里。 */
@@ -29,6 +29,7 @@ public class SettingController {
     }
 
     @PutMapping
+    @PreAuthorize("hasAuthority('settings.manage')")
     public Map<String, String> saveAll(@RequestBody Map<String, String> settings) {
         settings.forEach((key, value) -> {
             // 密码字段留空时跳过，防止页面刷新后把已存的密码冲掉。

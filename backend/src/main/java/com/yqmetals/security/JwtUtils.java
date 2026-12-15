@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.util.Base64;
 import java.util.Date;
-import java.util.Map;
 
 @Component
 public class JwtUtils {
@@ -23,10 +22,12 @@ public class JwtUtils {
         return Keys.hmacShaKeyFor(Base64.getUrlDecoder().decode(secret));
     }
 
-    public String generateToken(String username, String role) {
+    public String generateToken(String username, String role, Long userId, Integer tokenVersion) {
         return Jwts.builder()
                 .subject(username)
                 .claim("role", role)
+                .claim("uid", userId)
+                .claim("tv", tokenVersion == null ? 0 : tokenVersion)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(getSigningKey())
@@ -41,6 +42,12 @@ public class JwtUtils {
     public String getRoleFromToken(String token) {
         return Jwts.parser().verifyWith(getSigningKey()).build()
                 .parseSignedClaims(token).getPayload().get("role", String.class);
+    }
+
+    public Integer getTokenVersion(String token) {
+        Object value = Jwts.parser().verifyWith(getSigningKey()).build()
+                .parseSignedClaims(token).getPayload().get("tv");
+        return value instanceof Number ? ((Number) value).intValue() : 0;
     }
 
     public boolean validateToken(String token) {

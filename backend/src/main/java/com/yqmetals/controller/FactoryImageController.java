@@ -73,7 +73,7 @@ public class FactoryImageController {
     }
 
     @GetMapping("/api/admin/factory-images")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public List<FactoryImage> adminList() {
         return factoryImageService.findAll();
     }
@@ -102,7 +102,7 @@ public class FactoryImageController {
     }
 
     @GetMapping("/api/home-images/admin")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public List<FactoryImage> adminHomeImages() {
         return factoryImageService.findAll().stream()
                 .filter(img -> "home-img".equals(img.getType()))
@@ -110,14 +110,14 @@ public class FactoryImageController {
     }
 
     @PostMapping("/api/admin/factory-images")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public FactoryImage create(@RequestBody FactoryImage image) {
         factoryImageService.save(image);
         return image;
     }
 
     @PutMapping("/api/admin/factory-images/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public FactoryImage update(@PathVariable("id") Long id, @RequestBody FactoryImage image) {
         image.setId(id);
         factoryImageService.updateById(image);
@@ -133,13 +133,13 @@ public class FactoryImageController {
     }
 
     @DeleteMapping("/api/admin/factory-images/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public void delete(@PathVariable("id") Long id) {
         factoryImageService.removeById(id);
     }
 
     @GetMapping("/api/admin/factory-images/all")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public List<Map<String, Object>> allImages() {
         Map<String, List<Map<String, String>>> refMap = imageReferenceService.collectReferences();
         // 优先使用用户自定义的重命名，未重命名的图回退到文件名
@@ -190,7 +190,7 @@ public class FactoryImageController {
     }
 
     @PutMapping("/api/admin/uploads/name")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public ResponseEntity<?> renameImage(@RequestBody Map<String, String> body) {
         String filename = body.get("filename");
         String name = body.get("name");
@@ -209,7 +209,7 @@ public class FactoryImageController {
     }
 
     @DeleteMapping("/api/admin/uploads/unused")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('image.manage')")
     public ResponseEntity<?> deleteUnused(@RequestParam("url") String url) {
         String filename = urlToFilename(url);
         if (filename == null || filename.isBlank()

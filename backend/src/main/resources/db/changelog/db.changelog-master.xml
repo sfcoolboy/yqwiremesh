@@ -163,4 +163,166 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="011-role-permissions-schema" author="yqmetals">
+        <sql>
+            CREATE TABLE IF NOT EXISTS sys_role (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                role_code VARCHAR(50) NOT NULL,
+                role_name VARCHAR(100) NOT NULL,
+                description VARCHAR(500),
+                system_role TINYINT NOT NULL DEFAULT 0,
+                assignable TINYINT NOT NULL DEFAULT 1,
+                require_work_email TINYINT NOT NULL DEFAULT 0,
+                active TINYINT NOT NULL DEFAULT 1,
+                sort INT NOT NULL DEFAULT 0,
+                create_time DATETIME,
+                update_time DATETIME,
+                UNIQUE KEY uk_sys_role_code (role_code)
+            )
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS sys_permission (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                permission_code VARCHAR(100) NOT NULL,
+                permission_name VARCHAR(100) NOT NULL,
+                permission_type VARCHAR(20) NOT NULL,
+                parent_code VARCHAR(100),
+                route_path VARCHAR(200),
+                sort INT NOT NULL DEFAULT 0,
+                active TINYINT NOT NULL DEFAULT 1,
+                create_time DATETIME,
+                update_time DATETIME,
+                UNIQUE KEY uk_sys_permission_code (permission_code),
+                KEY idx_sys_permission_parent (parent_code)
+            )
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS sys_role_permission (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                role_id BIGINT NOT NULL,
+                permission_id BIGINT NOT NULL,
+                create_time DATETIME,
+                UNIQUE KEY uk_sys_role_permission (role_id, permission_id),
+                KEY idx_sys_role_permission_role (role_id)
+            )
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS sys_role_data_scope (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                role_id BIGINT NOT NULL,
+                module_code VARCHAR(50) NOT NULL,
+                scope_code VARCHAR(30) NOT NULL,
+                create_time DATETIME,
+                update_time DATETIME,
+                UNIQUE KEY uk_sys_role_data_scope (role_id, module_code),
+                KEY idx_sys_role_data_scope_role (role_id)
+            )
+        </sql>
+        <sql>
+            ALTER TABLE sys_user
+                ADD COLUMN role_id BIGINT NULL,
+                ADD COLUMN token_version INT NOT NULL DEFAULT 0
+        </sql>
+        <sql>
+            CREATE INDEX idx_sys_user_role_id ON sys_user (role_id)
+        </sql>
+    </changeSet>
+
+    <changeSet id="012-role-permissions-seed" author="yqmetals">
+        <sql>
+            INSERT IGNORE INTO sys_role
+                (role_code, role_name, description, system_role, assignable, require_work_email, active, sort, create_time, update_time)
+            VALUES
+                ('SUPER_ADMIN', '超级管理员', '系统保护角色，拥有角色与权限管理权限', 1, 0, 0, 1, 1, NOW(), NOW()),
+                ('ADMIN', '管理员', '业务管理角色，默认拥有除角色管理外的全部业务权限', 1, 0, 0, 1, 2, NOW(), NOW()),
+                ('SALES', '业务员', '默认仅查看分配给自己的询单，资料库只读并可上传', 1, 1, 1, 1, 3, NOW(), NOW())
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('dashboard.view', '数据看板', 'MENU', NULL, '/admin/dashboard', 10, 1, NOW(), NOW()),
+                ('inquiry.view', '询单管理', 'MENU', NULL, '/admin/inquiries', 20, 1, NOW(), NOW()),
+                ('category.view', '类目管理', 'MENU', NULL, '/admin/categories', 30, 1, NOW(), NOW()),
+                ('product.view', '产品管理', 'MENU', NULL, '/admin/products', 40, 1, NOW(), NOW()),
+                ('news.view', '新闻管理', 'MENU', NULL, '/admin/news', 50, 1, NOW(), NOW()),
+                ('image.view', '图片管理', 'MENU', NULL, '/admin/image-manager', 60, 1, NOW(), NOW()),
+                ('docs.view', '资料库', 'MENU', NULL, '/admin/docs', 70, 1, NOW(), NOW()),
+                ('user.view', '用户管理', 'MENU', NULL, '/admin/users', 80, 1, NOW(), NOW()),
+                ('role.view', '角色权限', 'MENU', NULL, '/admin/roles', 90, 1, NOW(), NOW()),
+                ('settings.view', '系统设置', 'MENU', NULL, '/admin/settings', 100, 1, NOW(), NOW()),
+                ('email.view', '邮件通知', 'MENU', NULL, '/admin/email-settings', 110, 1, NOW(), NOW()),
+                ('audit.view', '系统日志', 'MENU', NULL, '/admin/audit-logs', 120, 1, NOW(), NOW()),
+                ('inquiry.update', '更新询单', 'ACTION', 'inquiry.view', NULL, 21, 1, NOW(), NOW()),
+                ('inquiry.assign', '分配询单', 'ACTION', 'inquiry.view', NULL, 22, 1, NOW(), NOW()),
+                ('inquiry.export', '导出询单', 'ACTION', 'inquiry.view', NULL, 23, 1, NOW(), NOW()),
+                ('category.edit', '编辑类目', 'ACTION', 'category.view', NULL, 31, 1, NOW(), NOW()),
+                ('product.edit', '编辑产品', 'ACTION', 'product.view', NULL, 41, 1, NOW(), NOW()),
+                ('news.edit', '编辑新闻', 'ACTION', 'news.view', NULL, 51, 1, NOW(), NOW()),
+                ('image.manage', '管理图片', 'ACTION', 'image.view', NULL, 61, 1, NOW(), NOW()),
+                ('docs.upload', '上传资料', 'ACTION', 'docs.view', NULL, 71, 1, NOW(), NOW()),
+                ('docs.manage', '管理资料', 'ACTION', 'docs.view', NULL, 72, 1, NOW(), NOW()),
+                ('user.manage', '管理用户', 'ACTION', 'user.view', NULL, 81, 1, NOW(), NOW()),
+                ('role.manage', '管理角色权限', 'ACTION', 'role.view', NULL, 91, 1, NOW(), NOW()),
+                ('settings.manage', '管理系统设置', 'ACTION', 'settings.view', NULL, 101, 1, NOW(), NOW()),
+                ('email.manage', '管理邮件通知', 'ACTION', 'email.view', NULL, 111, 1, NOW(), NOW()),
+                ('params.manage', '管理产品参数', 'ACTION', 'category.view', NULL, 32, 1, NOW(), NOW()),
+                ('watermark.manage', '管理水印', 'ACTION', 'image.view', NULL, 62, 1, NOW(), NOW()),
+                ('pagehero.manage', '管理页面头图', 'ACTION', 'image.view', NULL, 63, 1, NOW(), NOW()),
+                ('factory.manage', '管理工厂图片', 'ACTION', 'image.view', NULL, 64, 1, NOW(), NOW()),
+                ('homeimage.manage', '管理首页配图', 'ACTION', 'image.view', NULL, 65, 1, NOW(), NOW()),
+                ('content.submit', '提交内容审批（预留）', 'APPROVAL', 'product.view', NULL, 200, 0, NOW(), NOW()),
+                ('content.approve', '审批内容（预留）', 'APPROVAL', 'product.view', NULL, 201, 0, NOW(), NOW()),
+                ('content.publish', '发布内容（预留）', 'APPROVAL', 'product.view', NULL, 202, 0, NOW(), NOW())
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code = 'SUPER_ADMIN'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code = 'ADMIN'
+              AND p.permission_code NOT IN ('role.view', 'role.manage')
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code = 'SALES'
+              AND p.permission_code IN ('dashboard.view', 'inquiry.view', 'docs.view', 'docs.upload')
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_data_scope (role_id, module_code, scope_code, create_time, update_time)
+            SELECT r.id, 'inquiry', 'ALL', NOW(), NOW()
+            FROM sys_role r WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN')
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_data_scope (role_id, module_code, scope_code, create_time, update_time)
+            SELECT r.id, 'inquiry', 'ASSIGNED', NOW(), NOW()
+            FROM sys_role r WHERE r.role_code = 'SALES'
+        </sql>
+        <sql>
+            UPDATE sys_user u
+            JOIN sys_role r ON r.role_code = u.role
+            SET u.role_id = r.id
+            WHERE u.role_id IS NULL
+        </sql>
+    </changeSet>
+
+
+    <changeSet id="013-role-permissions-role-column" author="yqmetals">
+        <sql>
+            ALTER TABLE sys_user MODIFY COLUMN role VARCHAR(50) NOT NULL DEFAULT 'SALES'
+        </sql>
+        <sql>
+            UPDATE sys_user u
+            JOIN sys_role r ON r.role_code = 'SUPER_ADMIN'
+            SET u.role_id = r.id, u.role = 'SUPER_ADMIN'
+            WHERE u.username = 'admin' AND u.deleted = 0
+        </sql>
+    </changeSet>
 </databaseChangeLog>

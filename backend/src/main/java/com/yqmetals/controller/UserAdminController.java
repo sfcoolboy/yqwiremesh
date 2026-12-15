@@ -1,6 +1,9 @@
 package com.yqmetals.controller;
 
+import com.yqmetals.entity.Role;
 import com.yqmetals.entity.User;
+import com.yqmetals.security.JwtAuthenticationFilter;
+import com.yqmetals.service.RoleService;
 import com.yqmetals.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -8,51 +11,87 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api/admin/users")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('user.view')")
 public class UserAdminController {
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    private static final String SUPER_ADMIN = "SUPER_ADMIN";
 
     private final UserService userService;
+    private final RoleService roleService;
 
-    public UserAdminController(UserService userService) {
+    public UserAdminController(UserService userService, RoleService roleService) {
         this.userService = userService;
+        this.roleService = roleService;
     }
 
     @GetMapping
     public List<User> list() {
-        return userService.findAllActive();
+        List<User> users = userService.findAllActive();
+        List<User> result = new ArrayList<>();
+        for (User user : users) {
+            result.add(enrich(user));
+        }
+        return result;
+    }
+
+    @GetMapping("/role-options")
+    public List<Role> roleOptions() {
+        return roleService.findAllActive();
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('user.manage')")
     public ResponseEntity<?> create(@Valid @RequestBody CreateUserReq req) {
-        String role = req.role().trim().toUpperCase();
+        Role role = resolveRole(req.roleId(), req.role());
+        if (role == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "用户角色无效"));
+        }
         String workEmail = normalize(req.workEmail());
-        String validationError = validateSalesEmail(role, workEmail);
+        String validationError = validateWorkEmail(role, workEmail);
         if (validationError != null) {
             return ResponseEntity.badRequest().body(Map.of("error", validationError));
         }
         User user = userService.register(req.username(), req.password(), req.displayName(),
-                normalize(req.employeeNumber()), workEmail, role, req.active());
+                normalize(req.employeeNumber()), workEmail, role.getRoleCode(), role.getId(), req.active());
         return ResponseEntity.ok(Map.of("id", user.getId(), "username", user.getUsername()));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('user.manage')")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody User u) {
         User existing = userService.getById(id);
         if (existing == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "用户不存在"));
         }
 
-        String effectiveRole = u.getRole() != null ? u.getRole().name() : existing.getRole().name();
+        Role existingRole = roleService.getEffectiveRole(existing.getRoleId(), existing.getRole());
+        Role targetRole = existingRole;
+        if (u.getRoleId() != null || (u.getRole() != null && !u.getRole().isBlank())) {
+            targetRole = resolveRole(u.getRoleId(), u.getRole());
+            if (targetRole == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "用户角色无效"));
+            }
+        }
+
+        boolean roleChanged = existingRole == null
+                || !existingRole.getId().equals(targetRole.getId());
+        if (roleChanged && existingRole != null && SUPER_ADMIN.equals(existingRole.getRoleCode())
+                && !SUPER_ADMIN.equals(targetRole.getRoleCode())
+                && roleService.countUsersByCode(SUPER_ADMIN) <= 1) {
+            return ResponseEntity.badRequest().body(Map.of("error", "必须保留至少一个超级管理员"));
+        }
+
         String effectiveWorkEmail = u.getWorkEmail() != null ? normalize(u.getWorkEmail()) : existing.getWorkEmail();
-        String validationError = validateSalesEmail(effectiveRole, effectiveWorkEmail);
+        String validationError = validateWorkEmail(targetRole, effectiveWorkEmail);
         if (validationError != null) {
             return ResponseEntity.badRequest().body(Map.of("error", validationError));
         }
@@ -61,11 +100,21 @@ public class UserAdminController {
         if (u.getWorkEmail() != null) {
             u.setWorkEmail(normalize(u.getWorkEmail()));
         }
+        if (targetRole != null) {
+            u.setRoleId(targetRole.getId());
+            u.setRole(targetRole.getRoleCode());
+        }
         userService.updateUser(u);
-        return ResponseEntity.ok(userService.getById(id));
+
+        boolean deactivated = Boolean.FALSE.equals(u.getActive()) && Boolean.TRUE.equals(existing.getActive());
+        if (roleChanged || deactivated || (u.getPassword() != null && !u.getPassword().isBlank())) {
+            userService.bumpTokenVersion(id);
+        }
+        return ResponseEntity.ok(enrich(userService.getById(id)));
     }
 
     @PutMapping("/{id}/password")
+    @PreAuthorize("hasAuthority('user.manage')")
     public ResponseEntity<?> resetPassword(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
         String password = body.get("password");
         if (password == null || password.length() < 6) {
@@ -76,16 +125,55 @@ public class UserAdminController {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
+    @PreAuthorize("hasAuthority('user.manage')")
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+        User target = userService.getById(id);
+        if (target == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "用户不存在"));
+        }
+        Role role = roleService.getEffectiveRole(target.getRoleId(), target.getRole());
+        if (role != null && SUPER_ADMIN.equals(role.getRoleCode())
+                && roleService.countUsersByCode(SUPER_ADMIN) <= 1) {
+            return ResponseEntity.badRequest().body(Map.of("error", "必须保留至少一个超级管理员"));
+        }
+        if (target.getUsername() != null && target.getUsername().equals(JwtAuthenticationFilter.currentUsername())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "不能删除当前登录账号"));
+        }
         userService.deletePhysically(id);
+        return ResponseEntity.ok(Map.of("message", "已删除"));
     }
 
-    private String validateSalesEmail(String role, String workEmail) {
-        if (!"ADMIN".equals(role) && !"SALES".equals(role)) {
-            return "用户角色无效";
+    private Role resolveRole(Long roleId, String roleCode) {
+        Role role;
+        if (roleId != null) {
+            role = roleService.getById(roleId);
+        } else if (roleCode != null && !roleCode.isBlank()) {
+            role = roleService.findByCode(roleCode).orElse(null);
+        } else {
+            return null;
         }
-        if ("SALES".equals(role) && (workEmail == null || workEmail.isBlank())) {
-            return "业务员必须填写工作邮箱";
+        if (role == null || !Boolean.TRUE.equals(role.getActive())) {
+            return null;
+        }
+        return role;
+    }
+
+    private User enrich(User user) {
+        if (user == null) return null;
+        Role role = roleService.getEffectiveRole(user.getRoleId(), user.getRole());
+        if (role != null) {
+            user.setRole(role.getRoleCode());
+            user.setRoleId(role.getId());
+            user.setRoleName(role.getRoleName());
+            user.setRoleAssignable(role.getAssignable());
+            user.setRoleRequireWorkEmail(role.getRequireWorkEmail());
+        }
+        return user;
+    }
+
+    private String validateWorkEmail(Role role, String workEmail) {
+        if (Boolean.TRUE.equals(role.getRequireWorkEmail()) && (workEmail == null || workEmail.isBlank())) {
+            return "该角色必须填写工作邮箱";
         }
         if (workEmail != null && !workEmail.isBlank() && !EMAIL_PATTERN.matcher(workEmail).matches()) {
             return "工作邮箱格式不正确";
@@ -103,7 +191,8 @@ public class UserAdminController {
             @NotBlank String displayName,
             String employeeNumber,
             String workEmail,
-            @NotBlank String role,
+            String role,
+            Long roleId,
             Boolean active
     ) {}
 }

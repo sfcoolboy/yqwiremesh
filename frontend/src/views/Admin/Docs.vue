@@ -87,6 +87,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { hasPermission } from '../../utils/auth'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
@@ -104,9 +105,7 @@ interface DocumentItem {
 }
 
 const router = useRouter()
-const isAdmin = computed(
-  () => localStorage.getItem('yqmetals_role') === 'ADMIN',
-)
+const isAdmin = computed(() => hasPermission('docs.manage'))
 
 const records = ref<DocumentItem[]>([])
 const page = ref(1)

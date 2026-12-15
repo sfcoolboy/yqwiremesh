@@ -23,7 +23,7 @@ public class WatermarkController {
     }
 
     @GetMapping("/config")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('watermark.manage')")
     public Map<String, Object> getConfig() {
         WatermarkConfig global = watermarkService.getGlobalConfig();
         List<WatermarkModule> modules = watermarkService.listModules();
@@ -43,14 +43,14 @@ public class WatermarkController {
     }
 
     @PutMapping("/config/global")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('watermark.manage')")
     public ResponseEntity<?> saveGlobal(@RequestBody WatermarkConfig config) {
         watermarkService.saveGlobalConfig(config);
         return ResponseEntity.ok(Map.of("message", "已保存全局水印设置"));
     }
 
     @PutMapping("/config/{moduleCode}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('watermark.manage')")
     public ResponseEntity<?> saveModule(@PathVariable("moduleCode") String moduleCode,
                                         @RequestBody WatermarkConfig config) {
         watermarkService.saveModuleConfig(moduleCode, config);

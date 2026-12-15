@@ -9,8 +9,10 @@ public interface UserService extends IService<User> {
     Optional<User> findByUsername(String username);
     List<User> findAllActive();
     User register(String username, String password, String displayName, String employeeNumber,
-                  String workEmail, String role, Boolean active);
+                  String workEmail, String role, Long roleId, Boolean active);
     void deletePhysically(Long id);
     void updateUser(User user);
     void resetPassword(Long id, String newPassword);
+    /** 使该用户已签发的 token 全部失效（改角色/改密码/停用时调用）。 */
+    void bumpTokenVersion(Long id);
 }

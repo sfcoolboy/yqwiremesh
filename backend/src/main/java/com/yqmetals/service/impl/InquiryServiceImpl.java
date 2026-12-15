@@ -41,9 +41,13 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
     }
 
     @Override
-    public IPage<Inquiry> queryPage(int page, int size, String keyword, String country, String status) {
+    public IPage<Inquiry> queryPage(int page, int size, String keyword, String country, String status,
+                                    Long assigneeIdFilter) {
         LambdaQueryWrapper<Inquiry> wrapper = new LambdaQueryWrapper<Inquiry>()
                 .eq(Inquiry::getDeleted, false);
+        if (assigneeIdFilter != null) {
+            wrapper.eq(Inquiry::getAssignedTo, assigneeIdFilter);
+        }
         if (keyword != null && !keyword.isBlank()) {
             String kw = keyword.trim();
             wrapper.and(w -> w.like(Inquiry::getName, kw)
@@ -75,10 +79,14 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
     }
 
     @Override
-    public Map<String, Object> getSourceStats() {
-        List<Inquiry> all = list(new LambdaQueryWrapper<Inquiry>()
+    public Map<String, Object> getSourceStats(Long assigneeId) {
+        LambdaQueryWrapper<Inquiry> wrapper = new LambdaQueryWrapper<Inquiry>()
                 .eq(Inquiry::getDeleted, false)
-                .select(Inquiry::getSource));
+                .select(Inquiry::getSource);
+        if (assigneeId != null) {
+            wrapper.eq(Inquiry::getAssignedTo, assigneeId);
+        }
+        List<Inquiry> all = list(wrapper);
         int mobile = 0;
         int desktop = 0;
         int other = 0;
@@ -110,8 +118,8 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
     }
 
     @Override
-    public Map<String, Object> getMonthlyStats() {
-        List<Inquiry> all = findAllActive();
+    public Map<String, Object> getMonthlyStats(Long assigneeId) {
+        List<Inquiry> all = assigneeId == null ? findAllActive() : findByAssigneeId(assigneeId);
         Map<String, Integer> stats = new HashMap<>();
         LocalDate now = LocalDate.now();
 
@@ -136,7 +144,7 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
     }
 
     @Override
-    public Map<String, Object> getMonthlyDailyStats(Integer year, Integer month) {
+    public Map<String, Object> getMonthlyDailyStats(Integer year, Integer month, Long assigneeId) {
         LocalDate today = LocalDate.now();
         YearMonth current = (year != null && month != null)
                 ? YearMonth.of(year, month)
@@ -148,7 +156,8 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
         int currentTotal = 0;
         int previousTotal = 0;
 
-        for (Inquiry q : findAllActive()) {
+        List<Inquiry> sourceList = assigneeId == null ? findAllActive() : findByAssigneeId(assigneeId);
+        for (Inquiry q : sourceList) {
             if (q.getCreateTime() == null) {
                 continue;
             }
@@ -189,10 +198,11 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
     }
 
     @Override
-    public List<Integer> getAvailableYears() {
+    public List<Integer> getAvailableYears(Long assigneeId) {
         Set<Integer> years = new TreeSet<>(Comparator.reverseOrder());
         years.add(LocalDate.now().getYear());
-        for (Inquiry q : findAllActive()) {
+        List<Inquiry> sourceList = assigneeId == null ? findAllActive() : findByAssigneeId(assigneeId);
+        for (Inquiry q : sourceList) {
             if (q.getCreateTime() != null) {
                 years.add(q.getCreateTime().getYear());
             }

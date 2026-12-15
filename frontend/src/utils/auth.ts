@@ -1,0 +1,79 @@
+export interface AuthUser {
+  id?: number
+  username?: string
+  displayName?: string
+  role?: string
+  roleId?: number
+  roleName?: string
+  permissions?: string[]
+  dataScopes?: Record<string, string>
+  superAdmin?: boolean
+}
+
+const userKey = 'yqmetals_user'
+const roleKey = 'yqmetals_role'
+
+export function getCurrentUser(): AuthUser {
+  if (typeof localStorage === 'undefined') return {}
+  try {
+    return JSON.parse(localStorage.getItem(userKey) || '{}') as AuthUser
+  } catch {
+    return {}
+  }
+}
+
+export function saveCurrentUser(user: AuthUser): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(userKey, JSON.stringify(user))
+  localStorage.setItem(roleKey, user.role || '')
+}
+
+export function clearCurrentUser(): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.removeItem(userKey)
+  localStorage.removeItem(roleKey)
+}
+
+export function getPermissions(): string[] {
+  return getCurrentUser().permissions || []
+}
+
+export function hasPermission(code: string): boolean {
+  const user = getCurrentUser()
+  if (user.superAdmin) return true
+  return (user.permissions || []).includes(code)
+}
+
+export function hasAnyPermission(codes: string[]): boolean {
+  const user = getCurrentUser()
+  if (user.superAdmin) return true
+  const owned = user.permissions || []
+  return codes.some((code) => owned.includes(code))
+}
+
+export function getDataScope(moduleCode: string): string {
+  const user = getCurrentUser()
+  if (user.superAdmin) return 'ALL'
+  return (user.dataScopes || {})[moduleCode] || 'NONE'
+}
+
+/** 菜单顺序即跳转优先级：无指定权限时跳到第一个可访问页面。 */
+export const ADMIN_MENUS: Array<{ path: string; label: string; permission: string }> = [
+  { path: '/admin/dashboard', label: '数据看板', permission: 'dashboard.view' },
+  { path: '/admin/inquiries', label: '询单管理', permission: 'inquiry.view' },
+  { path: '/admin/categories', label: '类目管理', permission: 'category.view' },
+  { path: '/admin/products', label: '产品管理', permission: 'product.view' },
+  { path: '/admin/news', label: '新闻管理', permission: 'news.view' },
+  { path: '/admin/image-manager', label: '图片管理', permission: 'image.view' },
+  { path: '/admin/docs', label: '资料库', permission: 'docs.view' },
+  { path: '/admin/users', label: '用户管理', permission: 'user.view' },
+  { path: '/admin/roles', label: '角色权限', permission: 'role.view' },
+  { path: '/admin/settings', label: '系统设置', permission: 'settings.view' },
+  { path: '/admin/email-settings', label: '邮件通知', permission: 'email.view' },
+  { path: '/admin/audit-logs', label: '系统日志', permission: 'audit.view' },
+]
+
+export function firstAllowedPath(): string {
+  const menu = ADMIN_MENUS.find((item) => hasPermission(item.permission))
+  return menu ? menu.path : '/admin/login'
+}

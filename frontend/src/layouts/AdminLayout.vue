@@ -3,17 +3,13 @@
     <aside class="sidebar">
       <div class="sidebar-logo">源钧泉管理后台v1.0</div>
       <nav class="sidebar-nav">
-        <RouterLink to="/admin/dashboard" class="nav-item" :class="{ active: $route.path === '/admin/dashboard' }">数据看板</RouterLink>
-        <RouterLink to="/admin/inquiries" class="nav-item" :class="{ active: $route.path.startsWith('/admin/inquiries') }">询单管理</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/categories" class="nav-item" :class="{ active: $route.path.startsWith('/admin/categories') }">类目管理</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/products" class="nav-item" :class="{ active: $route.path.startsWith('/admin/products') }">产品管理</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/news" class="nav-item" :class="{ active: $route.path.startsWith('/admin/news') }">新闻管理</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/image-manager" class="nav-item" :class="{ active: $route.path.startsWith('/admin/image-manager') }">图片管理</RouterLink>
-        <RouterLink to="/admin/docs" class="nav-item" :class="{ active: $route.path.startsWith('/admin/docs') }">资料库</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/users" class="nav-item" :class="{ active: $route.path.startsWith('/admin/users') }">用户管理</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/settings" class="nav-item" :class="{ active: $route.path.startsWith('/admin/settings') }">系统设置</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/email-settings" class="nav-item" :class="{ active: $route.path.startsWith('/admin/email-settings') }">邮件通知</RouterLink>
-        <RouterLink v-if="isAdmin" to="/admin/audit-logs" class="nav-item" :class="{ active: $route.path.startsWith('/admin/audit-logs') }">系统日志</RouterLink>
+        <RouterLink
+          v-for="item in menus"
+          :key="item.path"
+          :to="item.path"
+          class="nav-item"
+          :class="{ active: isActive(item.path) }"
+        >{{ item.label }}</RouterLink>
       </nav>
       <div class="sidebar-footer">
         <span>{{ user?.displayName }} ({{ roleLabel }})</span>
@@ -27,22 +23,45 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { getToken, clearToken } from '../api'
+import { api, clearToken } from '../api'
+import {
+  ADMIN_MENUS,
+  clearCurrentUser,
+  getCurrentUser,
+  hasPermission,
+  saveCurrentUser,
+  type AuthUser,
+} from '../utils/auth'
 
 const router = useRouter()
-const token = getToken()
-const isAdmin = computed(() => !token || localStorage.getItem('yqmetals_role') === 'ADMIN')
-const user = computed(() => JSON.parse(localStorage.getItem('yqmetals_user') || 'null'))
-const roleLabel = computed(() => (user.value?.role === 'ADMIN' ? '管理员' : user.value?.role === 'SALES' ? '业务员' : ''))
+const user = computed(() => getCurrentUser())
+const roleLabel = computed(() => user.value.roleName || user.value.role || '')
+const menus = computed(() => ADMIN_MENUS.filter((item) => hasPermission(item.permission)))
+
+function isActive(path: string): boolean {
+  return router.currentRoute.value.path === path || router.currentRoute.value.path.startsWith(path + '/')
+}
 
 function logout() {
   clearToken()
-  localStorage.removeItem('yqmetals_user')
-  localStorage.removeItem('yqmetals_role')
+  clearCurrentUser()
   router.push('/admin/login')
 }
+
+onMounted(async () => {
+  // 升级兼容：旧登录态没有 permissions 字段时，用 /auth/me 刷新一次。
+  const current = getCurrentUser()
+  if (!current.permissions || !current.permissions.length) {
+    try {
+      const fresh = (await api.auth.me()) as AuthUser
+      saveCurrentUser(fresh)
+    } catch {
+      // 401 时 request 层会跳转登录页。
+    }
+  }
+})
 </script>
 
 <style scoped>

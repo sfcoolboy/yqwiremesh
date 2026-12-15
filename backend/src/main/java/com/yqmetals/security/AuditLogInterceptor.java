@@ -94,6 +94,7 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             case "settings" -> "系统设置";
             case "inquiries" -> "询单";
             case "watermark" -> "水印设置";
+            case "roles" -> "角色";
             default -> resource;
         };
         return switch (method) {

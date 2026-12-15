@@ -27,6 +27,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, setToken } from '../../api'
+import { saveCurrentUser, firstAllowedPath, type AuthUser } from '../../utils/auth'
 
 const router = useRouter()
 const route = useRoute()
@@ -41,9 +42,8 @@ async function login() {
   try {
     const res = await api.auth.login({ username: username.value, password: password.value })
     setToken(res.token)
-    localStorage.setItem('yqmetals_user', JSON.stringify(res.user))
-    localStorage.setItem('yqmetals_role', res.user.role)
-    router.push('/admin/dashboard')
+    saveCurrentUser(res.user as AuthUser)
+    router.push(firstAllowedPath())
   } catch (e: any) {
     error.value = e.message === 'HTTP 401' ? '用户名或密码错误' : '登录失败，请重试'
   } finally {

@@ -1,6 +1,26 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { hasPermission, firstAllowedPath } from "../utils/auth";
 import type { RouteRecordRaw, RouterHistory } from "vue-router";
 
+const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
+  { prefix: "/admin/dashboard", permission: "dashboard.view" },
+  { prefix: "/admin/inquiries", permission: "inquiry.view" },
+  { prefix: "/admin/categories", permission: "category.view" },
+  { prefix: "/admin/products", permission: "product.view" },
+  { prefix: "/admin/news", permission: "news.view" },
+  { prefix: "/admin/image-manager", permission: "image.view" },
+  { prefix: "/admin/docs", permission: "docs.view" },
+  { prefix: "/admin/users", permission: "user.view" },
+  { prefix: "/admin/roles", permission: "role.view" },
+  { prefix: "/admin/settings", permission: "settings.view" },
+  { prefix: "/admin/email-settings", permission: "email.view" },
+  { prefix: "/admin/audit-logs", permission: "audit.view" },
+];
+
+function routePermission(path: string): string | null {
+  const matched = ROUTE_PERMISSIONS.find((item) => path === item.prefix || path.startsWith(item.prefix + "/"));
+  return matched ? matched.permission : null;
+}
 export const routes: RouteRecordRaw[] = [
   { path: "/", name: "Home", component: () => import("../views/Public/Home.vue") },
   { path: "/products", name: "Products", component: () => import("../views/Public/Products.vue") },
@@ -26,6 +46,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "docs", name: "AdminDocs", component: () => import("../views/Admin/Docs.vue") },
       { path: "docs/:id", name: "AdminDocReader", component: () => import("../views/Admin/DocReader.vue") },
       { path: "users", name: "Users", component: () => import("../views/Admin/Users.vue") },
+      { path: "roles", name: "AdminRoles", component: () => import("../views/Admin/Roles.vue") },
       { path: "settings", name: "AdminSettings", component: () => import("../views/Admin/Settings.vue") },
       { path: "email-settings", name: "AdminEmailSettings", component: () => import("../views/Admin/EmailSettings.vue") },
       { path: "audit-logs", name: "AdminAuditLogs", component: () => import("../views/Admin/AuditLogs.vue") },
@@ -50,7 +71,15 @@ export function createAppRouter(history?: RouterHistory) {
       return { name: "AdminLogin", query: { expired: "1" } };
     }
     if (to.name === "AdminLogin" && token) {
-      return { name: "Dashboard" };
+      return { path: firstAllowedPath() };
+    }
+    const required = routePermission(to.path);
+    if (required && !hasPermission(required)) {
+      const fallback = firstAllowedPath();
+      if (fallback !== to.path && fallback !== "/admin/login") {
+        return { path: fallback };
+      }
+      return { name: "AdminLogin", query: { expired: "1" } };
     }
   });
 

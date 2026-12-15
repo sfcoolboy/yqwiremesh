@@ -7,7 +7,7 @@
         <span class="source-tag desktop">PC端 {{ sourceCounts.desktop }}</span>
         <span class="source-tag other">其他 {{ sourceCounts.other }}</span>
       </div>
-      <div v-if="isAdmin" class="toolbar">
+      <div class="toolbar">
         <input v-model="keyword" class="filter-input" placeholder="搜索客户姓名 / 公司 / 询单内容" @keyup.enter="search" />
         <select v-model="country" class="filter-select">
           <option value="">全部国家/地区</option>
@@ -39,7 +39,7 @@
           <col style="width:80px">
           <col style="width:170px">
           <col style="width:96px">
-          <col v-if="isAdmin" style="width:150px">
+          <col v-if="canAssign" style="width:150px">
         </colgroup>
         <thead>
           <tr>
@@ -54,7 +54,7 @@
             <th>来源</th>
             <th>IP地址</th>
             <th>状态</th>
-            <th v-if="isAdmin">分配给</th>
+            <th v-if="canAssign">分配给</th>
           </tr>
         </thead>
         <tbody>
@@ -70,18 +70,18 @@
             <td><span class="badge source" :class="q.source || 'other'">{{ sourceLabel(q.source) }}</span></td>
             <td class="ip-cell">{{ q.ip || '—' }}</td>
             <td class="status-cell"><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
-            <td v-if="isAdmin" class="assign-cell">
+            <td v-if="canAssign" class="assign-cell">
               <span v-if="q.assignedTo" class="assignee">{{ userName(q.assignedTo) }}</span>
               <button class="btn-assign" @click="openAssign(q)">
                 {{ q.assignedTo ? '重新分配' : '分配' }}
               </button>
             </td>
           </tr>
-          <tr v-if="!inquiries.length"><td :colspan="isAdmin ? 12 : 11" class="empty">暂无询单</td></tr>
+          <tr v-if="!inquiries.length"><td :colspan="canAssign ? 12 : 11" class="empty">暂无询单</td></tr>
         </tbody>
       </table>
     </div>
-    <PaginationBar v-if="isAdmin && pages > 1" :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
+    <PaginationBar v-if="pages > 1" :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
     </div>
 
     <div v-if="detailOpen" class="modal-overlay">
@@ -100,7 +100,7 @@
           <div><label>来源</label><span>{{ sourceLabel(detailTarget?.source) }}</span></div>
           <div><label>IP地址</label><span>{{ detailTarget?.ip || '—' }}</span></div>
           <div><label>状态</label><span>{{ statusLabel(detailTarget?.status) }}</span></div>
-          <div v-if="isAdmin"><label>负责人</label><span>{{ detailTarget?.assignedTo ? userName(detailTarget.assignedTo) : '未分配' }}</span></div>
+          <div v-if="canAssign"><label>负责人</label><span>{{ detailTarget?.assignedTo ? userName(detailTarget.assignedTo) : '未分配' }}</span></div>
         </div>
         <div class="detail-message">
           <label>询单内容</label>
@@ -146,9 +146,10 @@
 import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
 import { sourceLabel } from '../../utils/device'
+import { hasPermission } from '../../utils/auth'
 import PaginationBar from '../../components/PaginationBar.vue'
 
-const isAdmin = computed(() => localStorage.getItem('yqmetals_role') === 'ADMIN')
+const canAssign = computed(() => hasPermission('inquiry.assign'))
 const inquiries = ref<any[]>([])
 const users = ref<any[]>([])
 const keyword = ref('')
@@ -168,14 +169,9 @@ const assignError = ref('')
 const detailOpen = ref(false)
 const detailTarget = ref<any>(null)
 
-const salesUsers = computed(() => users.value.filter((u: any) => u.role === 'SALES'))
+const salesUsers = computed(() => users.value)
 
 async function load() {
-  if (!isAdmin.value) {
-    inquiries.value = await api.inquiries.getMine()
-    users.value = await api.users.list()
-    return
-  }
   const [pageData, sourceData] = await Promise.all([
     api.inquiries.getAll({
       keyword: keyword.value,
@@ -194,11 +190,12 @@ async function load() {
     desktop: sourceData.desktop || 0,
     other: sourceData.other || 0,
   }
-  users.value = await api.users.list()
+  if (canAssign.value) {
+    users.value = await api.inquiries.assignableUsers()
+  }
 }
 
 async function loadCountries() {
-  if (!isAdmin.value) return
   countries.value = await api.inquiries.countries()
 }
 

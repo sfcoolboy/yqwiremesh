@@ -248,6 +248,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '../../api'
 import type { DeviceSource } from '../../utils/device'
+import { hasPermission } from '../../utils/auth'
 
 interface MonthStats {
   total: number
@@ -269,7 +270,7 @@ const emptyMonthStats = (): MonthStats => ({
   daily: [],
 })
 
-const isAdmin = computed(() => localStorage.getItem('yqmetals_role') === 'ADMIN')
+const isAdmin = computed(() => hasPermission('inquiry.view'))
 const stats = ref<any>({})
 const salesCount = ref(0)
 

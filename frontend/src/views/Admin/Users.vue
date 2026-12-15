@@ -15,7 +15,7 @@
             <a v-if="u.workEmail" :href="`mailto:${u.workEmail}`">{{ u.workEmail }}</a>
             <span v-else>—</span>
           </td>
-          <td>{{ roleLabel(u.role) }}</td>
+          <td>{{ u.roleName || roleLabel(u.role) }}</td>
           <td><span class="badge" :class="u.active ? 'active' : 'inactive'">{{ u.active ? '启用' : '禁用' }}</span></td>
           <td>
             <button @click="openModal(u)" class="btn-edit">编辑</button>
@@ -38,13 +38,12 @@
         <div class="field"><label>姓名</label><input v-model="form.displayName" /></div>
         <div class="field"><label>工号</label><input v-model="form.employeeNumber" maxlength="50" /></div>
         <div class="field">
-          <label>工作邮箱{{ form.role === 'SALES' ? ' *' : '' }}</label>
+          <label>工作邮箱{{ selectedRoleRequireEmail ? ' *' : '' }}</label>
           <input v-model="form.workEmail" type="email" maxlength="150" placeholder="name@yqwiremesh.com" />
         </div>
         <div class="field"><label>角色</label>
-          <select v-model="form.role">
-            <option value="ADMIN">管理员</option>
-            <option value="SALES">业务员</option>
+          <select v-model="form.roleId">
+            <option v-for="r in roleOptions" :key="r.id" :value="r.id">{{ r.roleName }}</option>
           </select>
         </div>
         <div class="field"><label>状态</label>
@@ -118,9 +117,24 @@ const confirmPassword = ref('')
 const pwdError = ref('')
 const pwdSuccess = ref(false)
 const resetting = ref(false)
-const form = ref({ username: '', displayName: '', employeeNumber: '', workEmail: '', role: 'SALES', password: '', active: true })
+const form = ref({ username: '', displayName: '', employeeNumber: '', workEmail: '', role: '', roleId: 0, password: '', active: true })
+const roleOptions = ref<any[]>([])
+const selectedRoleRequireEmail = computed(() => !!roleOptions.value.find((r: any) => r.id === form.value.roleId)?.requireWorkEmail)
 
-async function load() { users.value = await api.users.list(); resetPage() }
+async function load() {
+  users.value = await api.users.list()
+  roleOptions.value = await api.users.roleOptions()
+  resetPage()
+}
+
+function defaultRoleId(): number {
+  const assignable = roleOptions.value.find((r: any) => r.roleCode === 'SALES')
+  return assignable?.id || roleOptions.value[0]?.id || 0
+}
+
+function selectedRole() {
+  return roleOptions.value.find((r: any) => r.id === form.value.roleId)
+}
 
 function openModal(u?: any) {
   editing.value = u
@@ -131,10 +145,11 @@ function openModal(u?: any) {
         employeeNumber: u.employeeNumber ?? '',
         workEmail: u.workEmail ?? '',
         role: u.role,
+        roleId: u.roleId || roleOptions.value.find((r: any) => r.roleCode === u.role)?.id || 0,
         password: '',
         active: u.active ?? true,
       }
-    : { username: '', displayName: '', employeeNumber: '', workEmail: '', role: 'SALES', password: '', active: true }
+    : { username: '', displayName: '', employeeNumber: '', workEmail: '', role: '', roleId: defaultRoleId(), password: '', active: true }
   saveError.value = ''
   modalOpen.value = true
 }
@@ -144,8 +159,8 @@ async function save() {
   saveError.value = ''
   try {
     const workEmail = form.value.workEmail.trim()
-    if (form.value.role === 'SALES' && !workEmail) {
-      saveError.value = '业务员必须填写工作邮箱'
+    if (selectedRole()?.requireWorkEmail && !workEmail) {
+      saveError.value = '该角色必须填写工作邮箱'
       return
     }
     if (workEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(workEmail)) {
@@ -157,7 +172,8 @@ async function save() {
       displayName: form.value.displayName.trim(),
       employeeNumber: form.value.employeeNumber.trim(),
       workEmail,
-      role: form.value.role,
+      role: selectedRole()?.roleCode || '',
+      roleId: form.value.roleId,
       active: form.value.active,
     }
     if (editing.value?.id) {
@@ -232,7 +248,7 @@ async function doDelete() {
 }
 
 function roleLabel(r: string) {
-  const map: Record<string, string> = { ADMIN: '管理员', SALES: '业务员' }
+  const map: Record<string, string> = { ADMIN: '管理员', SALES: '业务员', SUPER_ADMIN: '超级管理员' }
   return map[r] || r
 }
 
