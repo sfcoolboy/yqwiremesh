@@ -35,7 +35,7 @@
           class="book-card"
           @click="openDoc(doc)"
         >
-          <span class="doc-no">No.{{ padNo(doc.id) }}</span>
+          <span class="doc-no">No.{{ padNo(doc.seqNo) }}</span>
           <div class="book-cover">
             <span class="book-spine"></span>
             <span class="book-title">{{ doc.fileName }}</span>
@@ -76,7 +76,7 @@
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除资料"
-      :message="`确定要删除资料「${deleteTarget?.fileName || ''}」吗？该资料及其图片将一并删除，且不可恢复。`"
+      :message="`确定要删除资料「No.${deleteTarget ? padNo(deleteTarget.seqNo) : '---'} · ${deleteTarget?.fileName || ''}」吗？删除后编号不回收，图片仍保留在图片库中、仅不再被该资料引用。`"
       :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="doDelete"
@@ -102,6 +102,7 @@ interface DocumentItem {
   storedPath: string
   fileSize: number
   createTime: string
+  seqNo?: number
 }
 
 const router = useRouter()
@@ -123,8 +124,8 @@ const folderInput = ref<HTMLInputElement | null>(null)
 const deleteTarget = ref<DocumentItem | null>(null)
 const deleting = ref(false)
 
-function padNo(id: number): string {
-  return String(id).padStart(3, '0')
+function padNo(seqNo?: number): string {
+  return seqNo ? String(seqNo).padStart(3, '0') : '---'
 }
 
 function formatSize(bytes: number): string {
@@ -276,9 +277,10 @@ async function doDelete() {
   deleting.value = true
   errorMsg.value = ''
   try {
-    await api.docs.delete(deleteTarget.value.id)
+    const deleted = deleteTarget.value
+    await api.docs.delete(deleted.id)
     deleteTarget.value = null
-    successMsg.value = '资料已删除'
+    successMsg.value = `资料 No.${padNo(deleted.seqNo)} 已删除`
     await load()
   } catch (e: any) {
     errorMsg.value = '删除失败：' + e.message

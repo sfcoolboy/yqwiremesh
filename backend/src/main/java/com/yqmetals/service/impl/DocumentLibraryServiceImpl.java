@@ -11,9 +11,8 @@ import com.yqmetals.entity.DocumentImage;
 import com.yqmetals.entity.DocumentLibrary;
 import com.yqmetals.mapper.DocumentImageMapper;
 import com.yqmetals.mapper.DocumentLibraryMapper;
+import com.yqmetals.mapper.DocumentSequenceMapper;
 import com.yqmetals.service.DocumentLibraryService;
-import com.yqmetals.service.ImageReferenceService;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,16 +41,13 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
-    @Value("${app.upload.original-dir:./uploads-original}")
-    private String originalDir;
-
     private final DocumentImageMapper documentImageMapper;
-    private final ImageReferenceService imageReferenceService;
+    private final DocumentSequenceMapper documentSequenceMapper;
 
     public DocumentLibraryServiceImpl(DocumentImageMapper documentImageMapper,
-                                      @Lazy ImageReferenceService imageReferenceService) {
+                                      DocumentSequenceMapper documentSequenceMapper) {
         this.documentImageMapper = documentImageMapper;
-        this.imageReferenceService = imageReferenceService;
+        this.documentSequenceMapper = documentSequenceMapper;
     }
 
     @Override
@@ -120,6 +116,7 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
             document.setFileName(fileName);
             document.setStoredPath("docs/" + uuid + "/source.md");
             document.setFileSize((long) bytes.length);
+            document.setSeqNo(nextSequenceNo());
             save(document);
 
             for (DocumentImage image : images) {
@@ -159,19 +156,9 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
         if (document == null) {
             throw new IllegalArgumentException("资料不存在");
         }
-        List<DocumentImage> images = documentImageMapper.selectList(
-                new LambdaQueryWrapper<DocumentImage>().eq(DocumentImage::getDocId, id));
+        // 需求20：只删资料本身与图片引用登记；图片文件保留在图片库，仅变为未使用。
         documentImageMapper.delete(new LambdaQueryWrapper<DocumentImage>().eq(DocumentImage::getDocId, id));
         removeById(id);
-
-        for (DocumentImage image : images) {
-            // 与图片管理对齐：仅当图片在全站（产品/新闻/类目/工厂图/资料库等）无任何引用时才物理删除，被引用则保留
-            if (imageReferenceService.isReferenced(image.getFilename())) {
-                continue;
-            }
-            deleteFileIfExists(uploadsBase().resolve(image.getFilename()).normalize());
-            deleteFileIfExists(originalsBase().resolve(image.getFilename()).normalize());
-        }
 
         Path base = uploadsBase();
         Path docDir = base.resolve(document.getStoredPath()).normalize().getParent();
@@ -238,15 +225,16 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
         return Paths.get(uploadDir).toAbsolutePath().normalize();
     }
 
-    private Path originalsBase() {
-        return Paths.get(originalDir).toAbsolutePath().normalize();
-    }
-
-    private void deleteFileIfExists(Path target) throws IOException {
-        if (target == null) return;
-        if (Files.isRegularFile(target)) {
-            Files.delete(target);
+    /** 取号必须在 createDocument 的事务内调用：计数表行锁串行化并发上传。 */
+    private int nextSequenceNo() {
+        if (documentSequenceMapper.increment() != 1) {
+            throw new IllegalStateException("资料序号计数器未初始化");
         }
+        Integer current = documentSequenceMapper.current();
+        if (current == null) {
+            throw new IllegalStateException("资料序号计数器未初始化");
+        }
+        return current;
     }
 
     private void deleteRecursively(Path dir) throws IOException {

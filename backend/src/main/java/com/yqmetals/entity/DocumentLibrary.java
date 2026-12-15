@@ -24,4 +24,6 @@ public class DocumentLibrary {
     private LocalDateTime createTime;
     @TableField(fill = FieldFill.UPDATE)
     private LocalDateTime updateTime;
+    /** 永久序号：上传时分配，删除不回收、不重排，展示为 No.001。 */
+    private Integer seqNo;
 }

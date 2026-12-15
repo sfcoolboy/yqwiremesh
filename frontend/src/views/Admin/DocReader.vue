@@ -6,7 +6,7 @@
         <div class="title-block">
           <h1>{{ doc?.fileName || '资料阅读' }}</h1>
           <span v-if="doc" class="meta">
-            No.{{ padNo(doc.id) }} · {{ formatSize(doc.fileSize) }} · {{ formatDateTime(doc.createTime) }}
+            No.{{ padNo(doc.seqNo) }} · {{ formatSize(doc.fileSize) }} · {{ formatDateTime(doc.createTime) }}
           </span>
         </div>
       </div>
@@ -60,6 +60,7 @@ interface DocumentItem {
   storedPath: string
   fileSize: number
   createTime: string
+  seqNo?: number
 }
 
 interface HeadingItem {
@@ -81,8 +82,8 @@ const previewImg = ref<string | null>(null)
 const articleWrap = ref<HTMLElement | null>(null)
 const articleEl = ref<HTMLElement | null>(null)
 
-function padNo(id: number): string {
-  return String(id).padStart(3, '0')
+function padNo(seqNo?: number): string {
+  return seqNo ? String(seqNo).padStart(3, '0') : '---'
 }
 
 function formatSize(bytes: number): string {

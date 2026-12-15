@@ -101,7 +101,10 @@ async function main() {
   const detailAfter = await request(`/admin/docs/${docId}`, {}, token)
   check('删除后详情 404', detailAfter.status === 404)
   const allAfter = await request('/admin/factory-images/all', {}, token)
-  check('删除后图片移除', !(allAfter.data || []).some((img) => img.url === imageUrl))
+  const keptImage = (allAfter.data || []).find((img) => img.url === imageUrl)
+  // 需求20 起：删除资料只删资料本身，图片保留在图片库并变为未使用
+  check('删除资料后图片仍保留', !!keptImage)
+  check('删除资料后图片变为未使用', keptImage?.used === false)
 
   const auditUpload = await request('/admin/audit-logs?page=1&size=20&action=上传资料', {}, token)
   check('审计日志记录上传资料', (auditUpload.data?.records || []).some((r) => r.action === '上传资料'))

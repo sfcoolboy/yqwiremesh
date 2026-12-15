@@ -395,4 +395,41 @@
         </sql>
     </changeSet>
 
+    <!-- 需求20：资料库永久序号。历史资料按上传时间去重编号，seq_no 持久化且删除不回收；独立计数表保证删掉最大号后也不复用。 -->
+    <changeSet id="016-document-library-seq-no" author="yqmetals">
+        <sql>
+            ALTER TABLE document_library ADD COLUMN seq_no INT NULL
+        </sql>
+        <sql>
+            UPDATE document_library d
+            JOIN (
+                SELECT id, ROW_NUMBER() OVER (ORDER BY create_time ASC, id ASC) AS rn
+                FROM document_library
+            ) t ON d.id = t.id
+            SET d.seq_no = t.rn
+            WHERE d.seq_no IS NULL
+        </sql>
+        <sql>
+            ALTER TABLE document_library ADD UNIQUE KEY uk_document_library_seq_no (seq_no)
+        </sql>
+        <sql>
+            ALTER TABLE document_library MODIFY COLUMN seq_no INT NOT NULL
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS document_sequence (
+                id TINYINT NOT NULL PRIMARY KEY,
+                current_no INT NOT NULL,
+                create_time DATETIME,
+                update_time DATETIME
+            )
+        </sql>
+        <sql>
+            INSERT INTO document_sequence (id, current_no, create_time, update_time)
+            SELECT 1, COALESCE(MAX(seq_no), 0), NOW(), NOW() FROM document_library
+            ON DUPLICATE KEY UPDATE
+                current_no = GREATEST(current_no, VALUES(current_no)),
+                update_time = NOW()
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

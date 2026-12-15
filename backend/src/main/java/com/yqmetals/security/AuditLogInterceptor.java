@@ -41,6 +41,10 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             // Parameter operations are recorded explicitly in ParamController.
             return;
         }
+        if (uri.startsWith("/api/admin/docs/") && "DELETE".equals(method)) {
+            // 资料删除需携带永久编号，由 DocumentLibraryController 显式记录，避免重复。
+            return;
+        }
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String username = (auth != null && auth.isAuthenticated()
