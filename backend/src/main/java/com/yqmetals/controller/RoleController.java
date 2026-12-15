@@ -2,6 +2,7 @@ package com.yqmetals.controller;
 
 import com.yqmetals.dto.RoleDetail;
 import com.yqmetals.dto.RoleRequest;
+import com.yqmetals.entity.DataModule;
 import com.yqmetals.entity.Permission;
 import com.yqmetals.entity.Role;
 import com.yqmetals.security.AuditLogInterceptor;
@@ -38,6 +39,12 @@ public class RoleController {
     @GetMapping("/permissions")
     public List<Permission> permissions() {
         return roleService.listActivePermissions();
+    }
+
+    /** 已注册的数据模块（角色页矩阵数据源）。 */
+    @GetMapping("/modules")
+    public List<DataModule> modules() {
+        return roleService.listDataModules();
     }
 
     @GetMapping("/{id}")

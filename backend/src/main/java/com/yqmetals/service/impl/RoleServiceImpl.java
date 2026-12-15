@@ -2,16 +2,21 @@ package com.yqmetals.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.yqmetals.dto.ModuleCapability;
 import com.yqmetals.dto.RoleDetail;
 import com.yqmetals.dto.RoleRequest;
+import com.yqmetals.entity.DataModule;
 import com.yqmetals.entity.Permission;
 import com.yqmetals.entity.Role;
 import com.yqmetals.entity.RoleDataScope;
+import com.yqmetals.entity.RoleModuleCapability;
 import com.yqmetals.entity.RolePermission;
 import com.yqmetals.entity.User;
+import com.yqmetals.mapper.DataModuleMapper;
 import com.yqmetals.mapper.PermissionMapper;
 import com.yqmetals.mapper.RoleDataScopeMapper;
 import com.yqmetals.mapper.RoleMapper;
+import com.yqmetals.mapper.RoleModuleCapabilityMapper;
 import com.yqmetals.mapper.RolePermissionMapper;
 import com.yqmetals.mapper.UserMapper;
 import com.yqmetals.service.RoleService;
@@ -31,24 +36,28 @@ import java.util.regex.Pattern;
 public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements RoleService {
 
     private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Z][A-Z0-9_]{1,49}$");
-    private static final Set<String> SCOPE_CODES =
-            Set.of("ALL", "ASSIGNED", "OWN", "OWN_OR_ASSIGNED", "NONE");
-    private static final Set<String> SCOPE_MODULES = Set.of("inquiry");
+    private static final String MODULE_INQUIRY = "inquiry";
     private static final List<String> PROTECTED_PERMISSIONS = List.of("role.view", "role.manage");
 
     private final RoleDataScopeMapper roleDataScopeMapper;
     private final RolePermissionMapper rolePermissionMapper;
     private final PermissionMapper permissionMapper;
     private final UserMapper userMapper;
+    private final DataModuleMapper dataModuleMapper;
+    private final RoleModuleCapabilityMapper roleModuleCapabilityMapper;
 
     public RoleServiceImpl(RoleDataScopeMapper roleDataScopeMapper,
                            RolePermissionMapper rolePermissionMapper,
                            PermissionMapper permissionMapper,
-                           UserMapper userMapper) {
+                           UserMapper userMapper,
+                           DataModuleMapper dataModuleMapper,
+                           RoleModuleCapabilityMapper roleModuleCapabilityMapper) {
         this.roleDataScopeMapper = roleDataScopeMapper;
         this.rolePermissionMapper = rolePermissionMapper;
         this.permissionMapper = permissionMapper;
         this.userMapper = userMapper;
+        this.dataModuleMapper = dataModuleMapper;
+        this.roleModuleCapabilityMapper = roleModuleCapabilityMapper;
     }
 
     @Override
@@ -75,12 +84,70 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     }
 
     @Override
-    public List<Role> findAssignableRoles() {
+    public List<DataModule> listDataModules() {
+        return dataModuleMapper.selectList(new LambdaQueryWrapper<DataModule>()
+                .eq(DataModule::getActive, true)
+                .orderByAsc(DataModule::getSort)
+                .orderByAsc(DataModule::getId));
+    }
+
+    @Override
+    public List<Role> findAssignableRoles(String moduleCode) {
+        if (moduleCode == null || moduleCode.isBlank()) return List.of();
+        List<RoleModuleCapability> rows = roleModuleCapabilityMapper.selectList(
+                new LambdaQueryWrapper<RoleModuleCapability>()
+                        .eq(RoleModuleCapability::getModuleCode, moduleCode)
+                        .eq(RoleModuleCapability::getAssignable, true));
+        if (rows.isEmpty()) return List.of();
+        Set<Long> roleIds = new LinkedHashSet<>();
+        for (RoleModuleCapability row : rows) {
+            roleIds.add(row.getRoleId());
+        }
         return list(new LambdaQueryWrapper<Role>()
                 .eq(Role::getActive, true)
-                .eq(Role::getAssignable, true)
+                .in(Role::getId, roleIds)
                 .orderByAsc(Role::getSort)
                 .orderByAsc(Role::getId));
+    }
+
+    @Override
+    public ModuleCapability findModuleCapability(Long roleId, String moduleCode) {
+        ModuleCapability capability = new ModuleCapability();
+        capability.setModuleCode(moduleCode);
+        capability.setAssignable(false);
+        capability.setRequireWorkEmail(false);
+        if (roleId == null || moduleCode == null) return capability;
+        RoleModuleCapability row = roleModuleCapabilityMapper.selectOne(
+                new LambdaQueryWrapper<RoleModuleCapability>()
+                        .eq(RoleModuleCapability::getRoleId, roleId)
+                        .eq(RoleModuleCapability::getModuleCode, moduleCode));
+        if (row == null) return capability;
+        capability.setAssignable(Boolean.TRUE.equals(row.getAssignable()));
+        capability.setRequireWorkEmail(Boolean.TRUE.equals(row.getRequireWorkEmail()));
+        return capability;
+    }
+
+    @Override
+    public List<ModuleCapability> findModuleCapabilities(Long roleId) {
+        List<ModuleCapability> result = new ArrayList<>();
+        if (roleId == null) return result;
+        List<RoleModuleCapability> rows = roleModuleCapabilityMapper.selectList(
+                new LambdaQueryWrapper<RoleModuleCapability>()
+                        .eq(RoleModuleCapability::getRoleId, roleId)
+                        .orderByAsc(RoleModuleCapability::getModuleCode));
+        for (RoleModuleCapability row : rows) {
+            ModuleCapability capability = new ModuleCapability();
+            capability.setModuleCode(row.getModuleCode());
+            capability.setAssignable(Boolean.TRUE.equals(row.getAssignable()));
+            capability.setRequireWorkEmail(Boolean.TRUE.equals(row.getRequireWorkEmail()));
+            result.add(capability);
+        }
+        return result;
+    }
+
+    @Override
+    public boolean isWorkEmailRequired(Long roleId) {
+        return Boolean.TRUE.equals(findModuleCapability(roleId, MODULE_INQUIRY).getRequireWorkEmail());
     }
 
     @Override
@@ -136,12 +203,14 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         detail.setRoleName(role.getRoleName());
         detail.setDescription(role.getDescription());
         detail.setSystemRole(role.getSystemRole());
-        detail.setAssignable(role.getAssignable());
-        detail.setRequireWorkEmail(role.getRequireWorkEmail());
+        ModuleCapability inquiryCapability = findModuleCapability(role.getId(), MODULE_INQUIRY);
+        detail.setAssignable(inquiryCapability.getAssignable());
+        detail.setRequireWorkEmail(inquiryCapability.getRequireWorkEmail());
         detail.setActive(role.getActive());
         detail.setSort(role.getSort());
         detail.setPermissions(new ArrayList<>(findPermissionCodes(role.getId())));
         detail.setDataScopes(findDataScopes(role.getId()));
+        detail.setModuleCapabilities(findModuleCapabilities(role.getId()));
         detail.setUserCount(countUsers(role.getId()));
         return detail;
     }
@@ -172,13 +241,16 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             throw new IllegalArgumentException("角色编码已存在");
         }
 
+        List<ModuleCapability> capabilities = resolveCapabilities(request, source);
+
         Role role = new Role();
         role.setRoleCode(code);
         role.setRoleName(name);
         role.setDescription(trim(request.getDescription()));
         role.setSystemRole(false);
-        role.setAssignable(Boolean.TRUE.equals(request.getAssignable()));
-        role.setRequireWorkEmail(Boolean.TRUE.equals(request.getRequireWorkEmail()));
+        ModuleCapability inquiryCapability = pickCapability(capabilities, MODULE_INQUIRY);
+        role.setAssignable(inquiryCapability != null && Boolean.TRUE.equals(inquiryCapability.getAssignable()));
+        role.setRequireWorkEmail(inquiryCapability != null && Boolean.TRUE.equals(inquiryCapability.getRequireWorkEmail()));
         role.setActive(request.getActive() == null || request.getActive());
         role.setSort(request.getSort() != null ? request.getSort() : nextSort());
         save(role);
@@ -198,7 +270,39 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             scopes.putAll(findDataScopes(source.getId()));
         }
         saveDataScopes(role.getId(), scopes);
+        if (capabilities != null) {
+            saveModuleCapabilities(role.getId(), capabilities);
+        }
         return role;
+    }
+
+    private List<ModuleCapability> resolveCapabilities(RoleRequest request, Role source) {
+        if (request.getModuleCapabilities() != null) {
+            return request.getModuleCapabilities();
+        }
+        if (request.getAssignable() != null || request.getRequireWorkEmail() != null) {
+            ModuleCapability legacy = new ModuleCapability();
+            legacy.setModuleCode(MODULE_INQUIRY);
+            legacy.setAssignable(Boolean.TRUE.equals(request.getAssignable()));
+            legacy.setRequireWorkEmail(Boolean.TRUE.equals(request.getRequireWorkEmail()));
+            List<ModuleCapability> single = new ArrayList<>();
+            single.add(legacy);
+            return single;
+        }
+        if (source != null) {
+            return findModuleCapabilities(source.getId());
+        }
+        return null;
+    }
+
+    private ModuleCapability pickCapability(List<ModuleCapability> capabilities, String moduleCode) {
+        if (capabilities == null) return null;
+        for (ModuleCapability capability : capabilities) {
+            if (capability != null && moduleCode.equals(capability.getModuleCode())) {
+                return capability;
+            }
+        }
+        return null;
     }
 
     private String nextCloneCode(String sourceCode) {
@@ -255,13 +359,27 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             }
         }
 
+        List<ModuleCapability> capabilities = null;
+        if (request.getModuleCapabilities() != null) {
+            capabilities = request.getModuleCapabilities();
+        } else if (request.getAssignable() != null || request.getRequireWorkEmail() != null) {
+            ModuleCapability current = findModuleCapability(roleId, MODULE_INQUIRY);
+            ModuleCapability legacy = new ModuleCapability();
+            legacy.setModuleCode(MODULE_INQUIRY);
+            legacy.setAssignable(request.getAssignable() != null
+                    ? request.getAssignable() : current.getAssignable());
+            legacy.setRequireWorkEmail(request.getRequireWorkEmail() != null
+                    ? request.getRequireWorkEmail() : current.getRequireWorkEmail());
+            capabilities = new ArrayList<>();
+            capabilities.add(legacy);
+        }
+
         role.setRoleName(name);
         role.setDescription(trim(request.getDescription()));
-        if (request.getAssignable() != null) {
-            role.setAssignable(request.getAssignable());
-        }
-        if (request.getRequireWorkEmail() != null) {
-            role.setRequireWorkEmail(request.getRequireWorkEmail());
+        if (capabilities != null) {
+            ModuleCapability inquiryCapability = pickCapability(capabilities, MODULE_INQUIRY);
+            role.setAssignable(inquiryCapability != null && Boolean.TRUE.equals(inquiryCapability.getAssignable()));
+            role.setRequireWorkEmail(inquiryCapability != null && Boolean.TRUE.equals(inquiryCapability.getRequireWorkEmail()));
         }
         if (request.getActive() != null) {
             role.setActive(request.getActive());
@@ -279,6 +397,9 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         }
         if (request.getDataScopes() != null) {
             saveDataScopes(roleId, request.getDataScopes());
+        }
+        if (capabilities != null) {
+            saveModuleCapabilities(roleId, capabilities);
         }
         return role;
     }
@@ -300,6 +421,8 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
                 .eq(RolePermission::getRoleId, roleId));
         roleDataScopeMapper.delete(new LambdaQueryWrapper<RoleDataScope>()
                 .eq(RoleDataScope::getRoleId, roleId));
+        roleModuleCapabilityMapper.delete(new LambdaQueryWrapper<RoleModuleCapability>()
+                .eq(RoleModuleCapability::getRoleId, roleId));
         removeById(roleId);
     }
 
@@ -339,13 +462,17 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         roleDataScopeMapper.delete(new LambdaQueryWrapper<RoleDataScope>()
                 .eq(RoleDataScope::getRoleId, roleId));
         if (scopes == null) return;
+        Map<String, DataModule> modules = activeModuleMap();
         for (Map.Entry<String, String> entry : scopes.entrySet()) {
             String module = entry.getKey();
             String scope = entry.getValue();
             if (module == null || scope == null || scope.isBlank()) continue;
-            if (!SCOPE_MODULES.contains(module)) continue;
+            DataModule registered = modules.get(module);
+            if (registered == null) {
+                throw new IllegalArgumentException("数据模块不存在或已停用：" + module);
+            }
             String code = scope.trim().toUpperCase();
-            if (!SCOPE_CODES.contains(code)) {
+            if (!moduleScopeOptions(registered).contains(code)) {
                 throw new IllegalArgumentException("数据范围不合法：" + scope);
             }
             RoleDataScope row = new RoleDataScope();
@@ -354,6 +481,58 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             row.setScopeCode(code);
             roleDataScopeMapper.insert(row);
         }
+    }
+
+    private void saveModuleCapabilities(Long roleId, List<ModuleCapability> capabilities) {
+        roleModuleCapabilityMapper.delete(new LambdaQueryWrapper<RoleModuleCapability>()
+                .eq(RoleModuleCapability::getRoleId, roleId));
+        if (capabilities == null) return;
+        Map<String, DataModule> modules = activeModuleMap();
+        Map<String, ModuleCapability> deduped = new LinkedHashMap<>();
+        for (ModuleCapability capability : capabilities) {
+            if (capability == null || capability.getModuleCode() == null
+                    || capability.getModuleCode().isBlank()) {
+                continue;
+            }
+            deduped.put(capability.getModuleCode(), capability);
+        }
+        for (ModuleCapability capability : deduped.values()) {
+            String moduleCode = capability.getModuleCode();
+            DataModule registered = modules.get(moduleCode);
+            if (registered == null) {
+                throw new IllegalArgumentException("数据模块不存在或已停用：" + moduleCode);
+            }
+            if (!Boolean.TRUE.equals(registered.getSupportAssignee())) {
+                continue;
+            }
+            boolean assignable = Boolean.TRUE.equals(capability.getAssignable());
+            boolean requireWorkEmail = assignable && Boolean.TRUE.equals(capability.getRequireWorkEmail());
+            RoleModuleCapability row = new RoleModuleCapability();
+            row.setRoleId(roleId);
+            row.setModuleCode(moduleCode);
+            row.setAssignable(assignable);
+            row.setRequireWorkEmail(requireWorkEmail);
+            roleModuleCapabilityMapper.insert(row);
+        }
+    }
+
+    private Map<String, DataModule> activeModuleMap() {
+        Map<String, DataModule> modules = new LinkedHashMap<>();
+        for (DataModule module : listDataModules()) {
+            modules.put(module.getModuleCode(), module);
+        }
+        return modules;
+    }
+
+    private Set<String> moduleScopeOptions(DataModule module) {
+        Set<String> options = new LinkedHashSet<>();
+        String raw = module.getScopeOptions();
+        if (raw == null) return options;
+        for (String part : raw.split(",")) {
+            String code = part.trim().toUpperCase();
+            if (!code.isEmpty()) options.add(code);
+        }
+        return options;
     }
 
     @Override

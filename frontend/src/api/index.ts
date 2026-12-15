@@ -226,6 +226,7 @@ export const api = {
   roles: {
     list: () => request('/admin/roles'),
     permissions: () => request('/admin/roles/permissions'),
+    modules: () => request('/admin/roles/modules'),
     create: (data: any) =>
       request('/admin/roles', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: number, data: any) =>

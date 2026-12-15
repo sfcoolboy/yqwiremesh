@@ -20,4 +20,6 @@ public class RoleRequest {
     private Long cloneFromRoleId;
     private List<String> permissions = new ArrayList<>();
     private Map<String, String> dataScopes = new LinkedHashMap<>();
+    /** 按模块的负责人能力；null 表示更新时不改动。 */
+    private List<ModuleCapability> moduleCapabilities;
 }

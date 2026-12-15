@@ -107,7 +107,9 @@ public class InquiryController {
         for (User user : userService.findAllActive()) {
             if (!Boolean.TRUE.equals(user.getActive())) continue;
             Role role = roleService.getEffectiveRole(user.getRoleId(), user.getRole());
-            if (role == null || !Boolean.TRUE.equals(role.getAssignable())) continue;
+            if (role == null) continue;
+            if (!Boolean.TRUE.equals(
+                    roleService.findModuleCapability(role.getId(), MODULE_INQUIRY).getAssignable())) continue;
             if (user.getWorkEmail() == null || user.getWorkEmail().isBlank()) continue;
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", user.getId());
@@ -138,7 +140,8 @@ public class InquiryController {
                 : roleService.getEffectiveRole(assignee.getRoleId(), assignee.getRole());
         if (assignee == null || assigneeRole == null
                 || !Boolean.TRUE.equals(assignee.getActive())
-                || !Boolean.TRUE.equals(assigneeRole.getAssignable())) {
+                || !Boolean.TRUE.equals(
+                        roleService.findModuleCapability(assigneeRole.getId(), MODULE_INQUIRY).getAssignable())) {
             return ResponseEntity.badRequest().body(Map.of("error", "所选业务员不存在或已停用"));
         }
         String workEmail = assignee.getWorkEmail() == null ? "" : assignee.getWorkEmail().trim();

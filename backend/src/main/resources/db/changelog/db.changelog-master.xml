@@ -348,5 +348,51 @@
         <sql>
             UPDATE sys_permission SET permission_name = '管理新闻（新增/编辑/删除）' WHERE permission_code = 'news.edit'
         </sql>
+    </changeSet>    <!-- 需求19：数据权限模型泛化。新增模块注册表与“角色×模块负责人能力”表；询单作为第一个模块接入，旧字段回填后保留一版用于回滚。 -->
+    <changeSet id="015-data-permission-generalize" author="yqmetals">
+        <sql>
+            CREATE TABLE IF NOT EXISTS sys_data_module (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                module_code VARCHAR(50) NOT NULL,
+                module_name VARCHAR(100) NOT NULL,
+                scope_options VARCHAR(200) NOT NULL,
+                support_assignee TINYINT NOT NULL DEFAULT 0,
+                sort INT NOT NULL DEFAULT 0,
+                active TINYINT NOT NULL DEFAULT 1,
+                create_time DATETIME,
+                update_time DATETIME,
+                UNIQUE KEY uk_sys_data_module_code (module_code)
+            )
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS sys_role_module_capability (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                role_id BIGINT NOT NULL,
+                module_code VARCHAR(50) NOT NULL,
+                assignable TINYINT NOT NULL DEFAULT 0,
+                require_work_email TINYINT NOT NULL DEFAULT 0,
+                create_time DATETIME,
+                update_time DATETIME,
+                UNIQUE KEY uk_sys_role_module_capability (role_id, module_code),
+                KEY idx_sys_role_module_capability_module (module_code)
+            )
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_data_module
+                (module_code, module_name, scope_options, support_assignee, sort, active, create_time, update_time)
+            VALUES
+                ('inquiry', '询单', 'ALL,ASSIGNED,NONE', 1, 10, 1, NOW(), NOW())
+        </sql>
+        <sql>
+            INSERT INTO sys_role_module_capability
+                (role_id, module_code, assignable, require_work_email, create_time, update_time)
+            SELECT r.id, 'inquiry', r.assignable, r.require_work_email, NOW(), NOW()
+            FROM sys_role r
+            ON DUPLICATE KEY UPDATE
+                assignable = VALUES(assignable),
+                require_work_email = VALUES(require_work_email),
+                update_time = NOW()
+        </sql>
     </changeSet>
+
 </databaseChangeLog>

@@ -1,5 +1,6 @@
 package com.yqmetals.controller;
 
+import com.yqmetals.dto.RoleOption;
 import com.yqmetals.entity.Role;
 import com.yqmetals.entity.User;
 import com.yqmetals.security.JwtAuthenticationFilter;
@@ -44,8 +45,18 @@ public class UserAdminController {
     }
 
     @GetMapping("/role-options")
-    public List<Role> roleOptions() {
-        return roleService.findAllActive();
+    public List<RoleOption> roleOptions() {
+        List<RoleOption> options = new ArrayList<>();
+        for (Role role : roleService.findAllActive()) {
+            RoleOption option = new RoleOption();
+            option.setId(role.getId());
+            option.setRoleCode(role.getRoleCode());
+            option.setRoleName(role.getRoleName());
+            option.setRequireWorkEmail(
+                    roleService.findModuleCapability(role.getId(), "inquiry").getRequireWorkEmail());
+            options.add(option);
+        }
+        return options;
     }
 
     @PostMapping
@@ -165,14 +176,16 @@ public class UserAdminController {
             user.setRole(role.getRoleCode());
             user.setRoleId(role.getId());
             user.setRoleName(role.getRoleName());
-            user.setRoleAssignable(role.getAssignable());
-            user.setRoleRequireWorkEmail(role.getRequireWorkEmail());
+            user.setRoleAssignable(
+                    roleService.findModuleCapability(role.getId(), "inquiry").getAssignable());
+            user.setRoleRequireWorkEmail(
+                    roleService.findModuleCapability(role.getId(), "inquiry").getRequireWorkEmail());
         }
         return user;
     }
 
     private String validateWorkEmail(Role role, String workEmail) {
-        if (Boolean.TRUE.equals(role.getRequireWorkEmail()) && (workEmail == null || workEmail.isBlank())) {
+        if (roleService.isWorkEmailRequired(role.getId()) && (workEmail == null || workEmail.isBlank())) {
             return "该角色必须填写工作邮箱";
         }
         if (workEmail != null && !workEmail.isBlank() && !EMAIL_PATTERN.matcher(workEmail).matches()) {
