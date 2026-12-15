@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <div class="header"><h1>产品管理</h1><button @click="openModal()" class="btn-add">+ 添加产品</button></div>
+      <div class="header"><h1>产品管理</h1><button v-if="canEdit" @click="openModal()" class="btn-add">+ 添加产品</button></div>
     </div>
     <div class="page-body">
     <table class="data-table">
@@ -13,8 +13,8 @@
           <td>{{ p.sort }}</td>
           <td><img v-if="p.imageUrl" :src="p.imageUrl" class="thumb" /></td>
           <td>
-            <button @click="openModal(p)" class="btn-edit">编辑</button>
-            <button @click="requestDelete(p)" class="btn-del">删除</button>
+            <button v-if="canEdit" @click="openModal(p)" class="btn-edit">编辑</button>
+            <button v-if="canEdit" @click="requestDelete(p)" class="btn-del">删除</button>
           </td>
         </tr>
         <tr v-if="!products.length"><td colspan="5" class="empty">暂无产品</td></tr>
@@ -92,14 +92,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
+import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
+
+const canEdit = computed(() => hasPermission('product.edit'))
 
 const products = ref<any[]>([])
 const { page, pages, paged: pagedProducts, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(products, 20)

@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <div class="header"><h1>用户管理</h1><button @click="openModal()" class="btn-add">+ 添加用户</button></div>
+      <div class="header"><h1>用户管理</h1><button v-if="canManage" @click="openModal()" class="btn-add">+ 添加用户</button></div>
     </div>
     <div class="page-body">
     <table class="data-table">
@@ -18,9 +18,9 @@
           <td>{{ u.roleName || roleLabel(u.role) }}</td>
           <td><span class="badge" :class="u.active ? 'active' : 'inactive'">{{ u.active ? '启用' : '禁用' }}</span></td>
           <td>
-            <button @click="openModal(u)" class="btn-edit">编辑</button>
-            <button v-if="u.id !== currentUserId" @click="openPwdModal(u)" class="btn-pwd">重置密码</button>
-            <button v-if="u.id !== currentUserId" @click="requestDelete(u)" class="btn-del">删除</button>
+            <button v-if="canManage" @click="openModal(u)" class="btn-edit">编辑</button>
+            <button v-if="canManage && u.id !== currentUserId" @click="openPwdModal(u)" class="btn-pwd">重置密码</button>
+            <button v-if="canManage && u.id !== currentUserId" @click="requestDelete(u)" class="btn-del">删除</button>
           </td>
         </tr>
         <tr v-if="!users.length"><td colspan="7" class="empty">暂无用户</td></tr>
@@ -100,7 +100,9 @@ import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
+import { hasPermission } from '../../utils/auth'
 
+const canManage = computed(() => hasPermission('user.manage'))
 const currentUserId = computed(() => JSON.parse(localStorage.getItem('yqmetals_user') || '{}').id)
 const users = ref<any[]>([])
 const { page, pages, paged: pagedUsers, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(users, 20)

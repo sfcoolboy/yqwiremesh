@@ -325,4 +325,28 @@
             WHERE u.username = 'admin' AND u.deleted = 0
         </sql>
     </changeSet>
+
+    <!-- 需求17补丁：订正权限目录。删除未接入任何接口的“幽灵权限”（先删授权行再删权限行），并把粗粒度的“编辑X”重命名为“管理X（新增/编辑/删除）”。 -->
+    <changeSet id="014-permission-catalog-fix" author="yqmetals">
+        <sql>
+            DELETE rp FROM sys_role_permission rp
+            JOIN sys_permission p ON rp.permission_id = p.id
+            WHERE p.permission_code IN
+                ('inquiry.update', 'inquiry.export', 'pagehero.manage', 'factory.manage', 'homeimage.manage', 'email.manage')
+        </sql>
+        <sql>
+            DELETE FROM sys_permission
+            WHERE permission_code IN
+                ('inquiry.update', 'inquiry.export', 'pagehero.manage', 'factory.manage', 'homeimage.manage', 'email.manage')
+        </sql>
+        <sql>
+            UPDATE sys_permission SET permission_name = '管理类目（新增/编辑/删除）' WHERE permission_code = 'category.edit'
+        </sql>
+        <sql>
+            UPDATE sys_permission SET permission_name = '管理产品（新增/编辑/删除）' WHERE permission_code = 'product.edit'
+        </sql>
+        <sql>
+            UPDATE sys_permission SET permission_name = '管理新闻（新增/编辑/删除）' WHERE permission_code = 'news.edit'
+        </sql>
+    </changeSet>
 </databaseChangeLog>

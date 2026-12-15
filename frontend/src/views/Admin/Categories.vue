@@ -3,8 +3,8 @@
     <div class="page-header">
       <div class="header">
         <h1>类目管理</h1>
-        <button @click="openParamManager" class="btn-param">产品参数设置</button>
-        <button @click="openTypeSelect" class="btn-add">+ 添加类目</button>
+        <button v-if="canParams" @click="openParamManager" class="btn-param">产品参数设置</button>
+        <button v-if="canEditCategory" @click="openTypeSelect" class="btn-add">+ 添加类目</button>
       </div>
 
       <div class="tabs">
@@ -20,8 +20,8 @@
         <span v-else class="thumb empty" />
         <span class="name">{{ cat.nameEn }}</span>
         <span class="meta">排序: {{ cat.sort }}</span>
-        <button @click="openModal(cat)" class="btn-edit">编辑</button>
-        <button @click="requestDelete(cat)" class="btn-del">删除</button>
+        <button v-if="canEditCategory" @click="openModal(cat)" class="btn-edit">编辑</button>
+        <button v-if="canEditCategory" @click="requestDelete(cat)" class="btn-del">删除</button>
       </div>
       <div v-if="!categories.length" class="empty">暂无类目</div>
     </div>
@@ -236,6 +236,10 @@ import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
+import { hasPermission } from '../../utils/auth'
+
+const canEditCategory = computed(() => hasPermission('category.edit'))
+const canParams = computed(() => hasPermission('params.manage'))
 
 const categories = ref<any[]>([])
 const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(categories, 20)
