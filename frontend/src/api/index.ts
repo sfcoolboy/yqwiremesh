@@ -145,7 +145,7 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ assigneeId }),
       }),
-    stats: () => request('/inquiries/stats'),
+    stats: (year: number) => request('/inquiries/stats?year=' + year),
     currentMonthStats: (year: number, month: number) =>
       request('/inquiries/stats/current-month?year=' + year + '&month=' + month),
     availableYears: () => request('/inquiries/stats/years'),

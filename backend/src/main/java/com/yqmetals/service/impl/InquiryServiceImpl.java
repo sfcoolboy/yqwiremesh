@@ -118,28 +118,50 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
     }
 
     @Override
-    public Map<String, Object> getMonthlyStats(Long assigneeId) {
-        List<Inquiry> all = assigneeId == null ? findAllActive() : findByAssigneeId(assigneeId);
-        Map<String, Integer> stats = new HashMap<>();
-        LocalDate now = LocalDate.now();
+    public Map<String, Object> getYearlyStats(Integer year, Long scopedAssigneeId, Long currentUserId) {
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        List<Inquiry> scopedList = scopedAssigneeId == null
+                ? findAllActive()
+                : (scopedAssigneeId == Long.MIN_VALUE ? List.of() : findByAssigneeId(scopedAssigneeId));
 
-        for (int i = 0; i < 12; i++) {
-            YearMonth ym = YearMonth.from(now).minusMonths(i);
-            String key = ym.toString();
-            stats.put(key, 0);
+        Map<String, Integer> monthly = new LinkedHashMap<>();
+        for (int m = 1; m <= 12; m++) {
+            monthly.put(targetYear + "-" + String.format("%02d", m), 0);
         }
 
-        for (Inquiry q : all) {
-            String key = q.getCreateTime().toLocalDate().getYear() + "-" +
-                    String.format("%02d", q.getCreateTime().toLocalDate().getMonthValue());
-            stats.merge(key, 1, Integer::sum);
+        int total = 0;
+        int mine = 0;
+        for (Inquiry q : scopedList) {
+            if (q.getCreateTime() == null) {
+                continue;
+            }
+            int qy = q.getCreateTime().toLocalDate().getYear();
+            if (qy == targetYear) {
+                String key = qy + "-" + String.format("%02d", q.getCreateTime().toLocalDate().getMonthValue());
+                monthly.merge(key, 1, Integer::sum);
+                total++;
+                if (currentUserId != null && currentUserId.equals(q.getAssignedTo())) {
+                    mine++;
+                }
+            }
         }
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("monthly", stats);
-        result.put("total", all.size());
-        result.put("newThisMonth", stats.getOrDefault(now.getYear() + "-" +
-                String.format("%02d", now.getMonthValue()), 0));
+        int previousYearTotal = 0;
+        for (Inquiry q : scopedList) {
+            if (q.getCreateTime() != null && q.getCreateTime().toLocalDate().getYear() == targetYear - 1) {
+                previousYearTotal++;
+            }
+        }
+
+        double monthlyAverage = Math.round(total * 100.0 / 12) / 100.0;
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("year", targetYear);
+        result.put("monthly", monthly);
+        result.put("total", total);
+        result.put("mine", mine);
+        result.put("previousYearTotal", previousYearTotal);
+        result.put("monthlyAverage", monthlyAverage);
         return result;
     }
 

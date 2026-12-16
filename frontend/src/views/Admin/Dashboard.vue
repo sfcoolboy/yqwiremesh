@@ -1,11 +1,17 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <h1>数据概览</h1>
+      <h1>
+        数据概览
+        <select v-model.number="overviewYear" class="month-select">
+          <option v-for="y in availableYears" :key="y" :value="y">{{ y }}年</option>
+        </select>
+      </h1>
       <div class="stats-grid">
         <div class="stat-card"><strong>{{ stats.total ?? 0 }}</strong><span>询单总数</span></div>
-        <div class="stat-card"><strong>{{ stats.newThisMonth ?? 0 }}</strong><span>本月新增</span></div>
-        <div class="stat-card sales-only" v-if="isAdmin"><strong>{{ salesCount }}</strong><span>我负责的</span></div>
+        <div class="stat-card sales-only" v-if="isAdmin"><strong>{{ stats.mine ?? 0 }}</strong><span>我负责的</span></div>
+        <div class="stat-card"><strong>{{ overviewUv }}</strong><span>UV总数</span></div>
+        <div class="stat-card"><strong>{{ overviewPv }}</strong><span>PV总数</span></div>
       </div>
     </div>
     <div class="page-body">
@@ -110,12 +116,15 @@
           <select v-model.number="selectedYear" class="month-select">
             <option v-for="y in availableYears" :key="y" :value="y">{{ y }}年</option>
           </select>
-          <select v-model.number="selectedMonth" class="month-select">
+          <select v-if="inquiryPeriod === 'daily'" v-model.number="selectedMonth" class="month-select">
             <option v-for="m in monthOptions" :key="m" :value="m">{{ m }}月</option>
           </select>
         </h2>
         <div class="chart-head-right">
-          <span class="chart-sub">按日期统计，共 {{ currentMonth.total ?? 0 }} 条</span>
+          <div class="chart-toggle">
+            <button :class="{ active: inquiryPeriod === 'daily' }" @click="setInquiryPeriod('daily')">按天</button>
+            <button :class="{ active: inquiryPeriod === 'monthly' }" @click="setInquiryPeriod('monthly')">按月</button>
+          </div>
           <div class="chart-toggle">
             <button :class="{ active: chartType === 'line' }" @click="chartType = 'line'">折线</button>
             <button :class="{ active: chartType === 'bar' }" @click="chartType = 'bar'">柱状</button>
@@ -124,18 +133,18 @@
       </div>
       <div class="trend-row">
         <div class="trend-card">
-          <span class="trend-label">{{ selectedMonth }} 月询单</span>
-          <strong class="trend-value">{{ currentMonth.total ?? 0 }}</strong>
+          <span class="trend-label">{{ inquiryTrend.label1 }}</span>
+          <strong class="trend-value">{{ inquiryTrend.value1 }}</strong>
         </div>
         <div class="trend-card">
-          <span class="trend-label">环比上月</span>
-          <strong class="trend-value" :class="trendClass">{{ trendText }}</strong>
-          <small class="trend-hint">上月 {{ currentMonth.previousTotal ?? 0 }} 条</small>
+          <span class="trend-label">{{ inquiryTrend.label2 }}</span>
+          <strong class="trend-value" :class="inquiryTrend.class2">{{ inquiryTrend.text2 }}</strong>
+          <small class="trend-hint">{{ inquiryTrend.hint2 }}</small>
         </div>
         <div class="trend-card">
-          <span class="trend-label">日均询单</span>
-          <strong class="trend-value">{{ currentMonth.dailyAverage ?? 0 }}</strong>
-          <small class="trend-hint">已过 {{ currentMonth.elapsedDays ?? 0 }} 天</small>
+          <span class="trend-label">{{ inquiryTrend.label3 }}</span>
+          <strong class="trend-value">{{ inquiryTrend.value3 }}</strong>
+          <small class="trend-hint">{{ inquiryTrend.hint3 }}</small>
         </div>
       </div>
       <div v-if="chartType === 'line'" class="line-chart">
@@ -161,7 +170,7 @@
             :key="i"
             class="line-point"
             :style="{ left: p.leftPercent + '%', bottom: p.bottomPercent + '%' }"
-            :title="`${i + 1}日：${daily[i] ?? 0} 条`"
+            :title="inquiryPointTitle(i, inquiryCounts[i] ?? 0)"
           />
         </div>
         <div class="line-labels">
@@ -170,19 +179,19 @@
             :key="i"
             class="line-label"
             :style="{ left: item.leftPercent + '%' }"
-          >{{ showDayLabel(i) ? i + 1 : '' }}</span>
+          >{{ showInquiryLabel(i) ? i + 1 : '' }}</span>
         </div>
       </div>
       <div v-else class="daily-chart" :style="{ height: dailyChartHeight + 'px' }">
-        <div v-for="(count, i) in daily" :key="i" class="day-bar-wrap">
+        <div v-for="(count, i) in inquiryCounts" :key="i" class="day-bar-wrap">
           <span class="day-bar-value">{{ count > 0 ? count : '' }}</span>
           <div
             class="day-bar"
             :class="{ empty: count === 0 }"
             :style="{ height: barHeight(count) + 'px' }"
-            :title="`${i + 1}日：${count} 条`"
+            :title="inquiryPointTitle(i, count)"
           />
-          <span class="day-label">{{ showDayLabel(i) ? i + 1 : '' }}</span>
+          <span class="day-label">{{ showInquiryLabel(i) ? i + 1 : '' }}</span>
         </div>
       </div>
     </div>
@@ -272,10 +281,15 @@ const emptyMonthStats = (): MonthStats => ({
 
 const isAdmin = computed(() => hasPermission('inquiry.view'))
 const stats = ref<any>({})
-const salesCount = ref(0)
+
+const overviewYear = ref(new Date().getFullYear())
+const overviewVisit = ref<any>({})
+const overviewUv = computed(() => overviewVisit.value.totalUv ?? 0)
+const overviewPv = computed(() => overviewVisit.value.totalPv ?? 0)
 
 const currentMonth = ref<MonthStats>(emptyMonthStats())
 const chartType = ref<'line' | 'bar'>('line')
+const inquiryPeriod = ref<'daily' | 'monthly'>('daily')
 
 const now = new Date()
 const selectedYear = ref(now.getFullYear())
@@ -291,8 +305,25 @@ const LINE_TOP = 92
 
 const daily = computed(() => currentMonth.value.daily || [])
 
+// 询单统计按月所需的年度数据（按 selectedYear 加载）
+const inquiryYearly = ref<any>({})
+
+// 按月：取所选年份 1-12 月计数
+const monthlyCounts = computed<number[]>(() => {
+  const m = (inquiryYearly.value && inquiryYearly.value.monthly) || {}
+  return Array.from({ length: 12 }, (_, i) => {
+    const key = (selectedYear.value || 0) + '-' + String(i + 1).padStart(2, '0')
+    return m[key] ?? 0
+  })
+})
+
+// 按天/按月切换后的计数序列，供折线/柱状共用
+const inquiryCounts = computed<number[]>(() =>
+  inquiryPeriod.value === 'daily' ? daily.value : monthlyCounts.value
+)
+
 const points = computed(() => {
-  const data = daily.value
+  const data = inquiryCounts.value
   if (!data.length) return []
   const max = Math.max(...data, 1)
   return data.map((count: number, i: number) => ({
@@ -320,7 +351,7 @@ const areaPath = computed(() => {
 const barHeight = (count: number) => (count > 0 ? Math.min(count * DAY_BAR_UNIT, MAX_DAY_BAR) : 2)
 
 const dailyChartHeight = computed(() => {
-  const max = Math.max(...daily.value, 1)
+  const max = Math.max(...inquiryCounts.value, 1)
   return Math.min(max * DAY_BAR_UNIT, MAX_DAY_BAR) + DAY_LABEL_SPACE
 })
 
@@ -342,11 +373,59 @@ const trendClass = computed(() => {
   return p > 0 ? 'up' : p < 0 ? 'down' : 'flat'
 })
 
-const showDayLabel = (i: number) => {
+const showInquiryLabel = (i: number) => {
+  if (inquiryPeriod.value === 'monthly') {
+    return i % 2 === 0 || i === 11
+  }
   const day = i + 1
   const total = currentMonth.value.daysInMonth || 31
   return day === 1 || day % 5 === 0 || day === total
 }
+
+const inquiryPointTitle = (i: number, count: number) =>
+  inquiryPeriod.value === 'daily' ? `${i + 1}日：${count} 条` : `${i + 1}月：${count} 条`
+
+// 询单统计趋势卡：按天/按月两种口径
+const inquiryTrend = computed(() => {
+  if (inquiryPeriod.value === 'daily') {
+    const cm = currentMonth.value
+    return {
+      label1: `${selectedMonth.value} 月询单`,
+      value1: cm.total ?? 0,
+      label2: '环比上月',
+      text2: trendText.value,
+      class2: trendClass.value,
+      hint2: `上月 ${cm.previousTotal ?? 0} 条`,
+      label3: '日均询单',
+      value3: cm.dailyAverage ?? 0,
+      hint3: `已过 ${cm.elapsedDays ?? 0} 天`,
+    }
+  }
+  const total = inquiryYearly.value.total ?? 0
+  const prev = inquiryYearly.value.previousYearTotal ?? 0
+  let text2: string
+  let class2: string
+  if (prev > 0) {
+    const p = Math.round((total - prev) * 1000.0 / prev) / 10.0
+    if (p > 0) { text2 = `↑ ${p}%`; class2 = 'up' }
+    else if (p < 0) { text2 = `↓ ${Math.abs(p)}%`; class2 = 'down' }
+    else { text2 = '— 持平'; class2 = 'flat' }
+  } else {
+    text2 = total > 0 ? '今年新增' : '—'
+    class2 = total > 0 ? 'up' : 'flat'
+  }
+  return {
+    label1: `${selectedYear.value} 年询单`,
+    value1: total,
+    label2: '环比去年',
+    text2,
+    class2,
+    hint2: `去年 ${prev} 条`,
+    label3: '月均询单',
+    value3: inquiryYearly.value.monthlyAverage ?? 0,
+    hint3: '全年 12 个月',
+  }
+})
 
 // ===== 流量统计（需求2） =====
 const visitStats = ref<any>({})
@@ -506,8 +585,42 @@ async function loadMonthStats() {
   }
 }
 
+async function loadInquiryYearly() {
+  try {
+    inquiryYearly.value = await api.inquiries.stats(selectedYear.value)
+  } catch {
+    inquiryYearly.value = {}
+  }
+}
+
+async function loadOverviewStats() {
+  try {
+    stats.value = await api.inquiries.stats(overviewYear.value)
+  } catch {
+    stats.value = {}
+  }
+  try {
+    overviewVisit.value = await api.stats.visits({ period: 'monthly', year: overviewYear.value })
+  } catch {
+    overviewVisit.value = {}
+  }
+}
+
+function setInquiryPeriod(p: 'daily' | 'monthly') {
+  inquiryPeriod.value = p
+  if (p === 'monthly') loadInquiryYearly()
+  else loadMonthStats()
+}
+
 watch([selectedYear, selectedMonth], () => {
-  if (isAdmin.value) loadMonthStats()
+  if (isAdmin.value) {
+    if (inquiryPeriod.value === 'monthly') loadInquiryYearly()
+    else loadMonthStats()
+  }
+})
+
+watch(overviewYear, () => {
+  if (isAdmin.value) loadOverviewStats()
 })
 
 watch([visitYear, visitMonth], () => {
@@ -516,17 +629,15 @@ watch([visitYear, visitMonth], () => {
 
 async function load() {
   if (isAdmin.value) {
-    stats.value = await api.inquiries.stats()
     try {
       availableYears.value = await api.inquiries.availableYears()
     } catch {
       availableYears.value = [now.getFullYear()]
     }
+    await loadOverviewStats()
     await loadMonthStats()
+    await loadInquiryYearly()
     await Promise.all([loadVisitStats(), loadSeoQueries(), loadAiReferrers()])
-  } else {
-    const mine = await api.inquiries.getMine()
-    salesCount.value = mine.length
   }
 }
 
@@ -541,7 +652,7 @@ onMounted(load)
 .page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
 h1 { font-size: 22px; margin-bottom: 20px; }
 h2 { font-size: 16px; margin-bottom: 20px; color: var(--yq-gray-800); }
-.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
 .stat-card { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 20px; text-align: center; }
 .stat-card.sales-only { border-left: 3px solid var(--yq-red); }
 .stat-card strong { display: block; font-size: 32px; color: var(--yq-red); }

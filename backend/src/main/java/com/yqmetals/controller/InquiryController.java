@@ -186,8 +186,10 @@ public class InquiryController {
 
     @GetMapping("/stats")
     @PreAuthorize("hasAuthority('inquiry.view')")
-    public Map<String, Object> stats(Authentication auth) {
-        return inquiryService.getMonthlyStats(scopedAssignee(auth));
+    public Map<String, Object> stats(
+            @RequestParam(value = "year", required = false) Integer year,
+            Authentication auth) {
+        return inquiryService.getYearlyStats(year, scopedAssignee(auth), currentUserId(auth));
     }
 
     @GetMapping("/stats/source")

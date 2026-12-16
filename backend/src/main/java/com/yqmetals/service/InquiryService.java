@@ -14,7 +14,7 @@ public interface InquiryService extends IService<Inquiry> {
     List<String> listCountries();
     Map<String, Object> getSourceStats(Long assigneeId);
     void assign(Long inquiryId, Long assigneeId);
-    Map<String, Object> getMonthlyStats(Long assigneeId);
+    Map<String, Object> getYearlyStats(Integer year, Long scopedAssigneeId, Long currentUserId);
     Map<String, Object> getMonthlyDailyStats(Integer year, Integer month, Long assigneeId);
     List<Integer> getAvailableYears(Long assigneeId);
 }
