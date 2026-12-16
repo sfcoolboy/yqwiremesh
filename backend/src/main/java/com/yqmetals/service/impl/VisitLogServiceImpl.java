@@ -132,14 +132,14 @@ public class VisitLogServiceImpl extends ServiceImpl<VisitLogMapper, VisitLog> i
             start = ym.atDay(1).atStartOfDay();
             end = ym.plusMonths(1).atDay(1).atStartOfDay();
             for (int d = 1; d <= ym.lengthOfMonth(); d++) {
-                labels.add(String.format("%02d-%02d", m, d));
+                labels.add(String.format("%04d-%02d-%02d", y, m, d));
             }
         } else {
             int y = year != null ? year : today.getYear();
             start = LocalDate.of(y, 1, 1).atStartOfDay();
             end = LocalDate.of(y + 1, 1, 1).atStartOfDay();
             for (int m = 1; m <= 12; m++) {
-                labels.add(m + "月");
+                labels.add(String.format("%04d-%02d", y, m));
             }
         }
 

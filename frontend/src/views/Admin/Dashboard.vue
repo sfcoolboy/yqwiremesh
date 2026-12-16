@@ -47,7 +47,7 @@
         </div>
         <div class="trend-card">
           <span class="trend-label">页面浏览（PV）</span>
-          <strong class="trend-value">{{ visitStats.totalPv ?? 0 }}</strong>
+          <strong class="trend-value">{{ visitPvTotal }}</strong>
         </div>
         <div class="trend-card">
           <span class="trend-label">今日独立访客</span>
@@ -369,6 +369,13 @@ const deviceDevices = computed(() => {
   ]
 })
 
+// PV 总数随页签联动："全部"取全局合计，其余取该终端的 PV
+const visitPvTotal = computed<number>(() => {
+  if (visitDevice.value === 'all') return visitStats.value.totalPv ?? 0
+  const bd = visitStats.value.byDevice || {}
+  return bd[visitDevice.value]?.pv ?? 0
+})
+
 // 按所选终端过滤后的 UV 序列，"全部"取合计 UV
 const visitSeries = computed<any[]>(() => {
   const series = (visitStats.value.series as any[]) || []
@@ -427,7 +434,7 @@ const showVisitLabel = (i: number) => {
 const todayUv = computed(() => {
   if (visitPeriod.value !== 'daily') return 0
   const now = new Date()
-  const label = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const label = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const item = (visitStats.value.series || []).find((i: any) => i.label === label)
   return item ? item.uv ?? 0 : 0
 })
