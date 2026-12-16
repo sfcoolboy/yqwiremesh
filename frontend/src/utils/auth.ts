@@ -58,19 +58,19 @@ export function getDataScope(moduleCode: string): string {
 }
 
 /** 菜单顺序即跳转优先级：无指定权限时跳到第一个可访问页面。 */
-export const ADMIN_MENUS: Array<{ path: string; label: string; permission: string }> = [
-  { path: '/admin/dashboard', label: '数据看板', permission: 'dashboard.view' },
-  { path: '/admin/inquiries', label: '询单管理', permission: 'inquiry.view' },
-  { path: '/admin/categories', label: '类目管理', permission: 'category.view' },
-  { path: '/admin/products', label: '产品管理', permission: 'product.view' },
-  { path: '/admin/news', label: '新闻管理', permission: 'news.view' },
-  { path: '/admin/image-manager', label: '图片管理', permission: 'image.view' },
-  { path: '/admin/docs', label: '资料库', permission: 'docs.view' },
-  { path: '/admin/users', label: '用户管理', permission: 'user.view' },
-  { path: '/admin/roles', label: '角色权限', permission: 'role.view' },
-  { path: '/admin/settings', label: '系统设置', permission: 'settings.view' },
-  { path: '/admin/email-settings', label: '邮件通知', permission: 'email.view' },
-  { path: '/admin/audit-logs', label: '系统日志', permission: 'audit.view' },
+export const ADMIN_MENUS: Array<{ path: string; label: string; permission: string; icon: string }> = [
+  { path: '/admin/dashboard', label: '数据看板', permission: 'dashboard.view', icon: '/icons/01_dashboard.svg' },
+  { path: '/admin/inquiries', label: '询单管理', permission: 'inquiry.view', icon: '/icons/02_inquiry.svg' },
+  { path: '/admin/categories', label: '类目管理', permission: 'category.view', icon: '/icons/03_category.svg' },
+  { path: '/admin/products', label: '产品管理', permission: 'product.view', icon: '/icons/04_product.svg' },
+  { path: '/admin/news', label: '新闻管理', permission: 'news.view', icon: '/icons/05_news.svg' },
+  { path: '/admin/image-manager', label: '图片管理', permission: 'image.view', icon: '/icons/06_image.svg' },
+  { path: '/admin/docs', label: '资料库', permission: 'docs.view', icon: '/icons/07_documents.svg' },
+  { path: '/admin/users', label: '用户管理', permission: 'user.view', icon: '/icons/08_users.svg' },
+  { path: '/admin/roles', label: '角色权限', permission: 'role.view', icon: '/icons/09_authority.svg' },
+  { path: '/admin/settings', label: '系统设置', permission: 'settings.view', icon: '/icons/10_settings.svg' },
+  { path: '/admin/email-settings', label: '邮件通知', permission: 'email.view', icon: '/icons/11_email.svg' },
+  { path: '/admin/audit-logs', label: '系统日志', permission: 'audit.view', icon: '/icons/12_logs.svg' },
 ]
 
 export function firstAllowedPath(): string {

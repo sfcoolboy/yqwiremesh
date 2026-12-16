@@ -9,7 +9,10 @@
           :to="item.path"
           class="nav-item"
           :class="{ active: isActive(item.path) }"
-        >{{ item.label }}</RouterLink>
+        >
+          <img v-if="item.icon" :src="item.icon" :alt="item.label" class="nav-icon" />
+          <span class="nav-label">{{ item.label }}</span>
+        </RouterLink>
       </nav>
       <div class="sidebar-footer">
         <span>{{ user?.displayName }} ({{ roleLabel }})</span>
@@ -69,9 +72,14 @@ onMounted(async () => {
 .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 220px; background: var(--yq-red); color: #fff; padding: 20px 0; display: flex; flex-direction: column; }
 .sidebar-logo { font-size: 18px; font-weight: 700; color: #fff; padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.25); }
 .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
-.nav-item { display: block; padding: 10px 20px; color: rgba(255,255,255,0.85); text-decoration: none; font-size: 14px; transition: all 0.15s; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: rgba(255,255,255,0.85); text-decoration: none; font-size: 14px; transition: all 0.15s; }
 .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; }
-.nav-item.active { border-left: 3px solid #fff; }
+.nav-item { position: relative; }
+/* 激活态左侧指示条用伪元素绘制，不占布局，保证所有菜单文字左对齐一致 */
+.nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #fff; }
+/* 图标列固定宽度，保证所有菜单文字起始位置左对齐一致，尺寸不随压缩变化 */
+.nav-icon { flex: 0 0 18px; width: 18px; height: 18px; display: block; }
+.nav-label { flex: 1; }
 .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.25); font-size: 12px; color: rgba(255,255,255,0.9); }
 .sidebar-footer span { display: block; margin-bottom: 8px; }
 .logout-btn { background: transparent; border: 1px solid rgba(255,255,255,0.5); color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; }
