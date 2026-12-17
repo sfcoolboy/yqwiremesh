@@ -546,8 +546,8 @@ h1 { font-size: 22px; }
 .btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
 .perm-view { margin-top: 14px; border-top: 1px solid #eef3ee; padding-top: 12px; }
 .perm-view-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #2b3440; }
-.perm-view-group { margin-bottom: 10px; }
-.perm-view-module { font-size: 13px; font-weight: 600; color: #3d4a5a; margin-bottom: 4px; }
-.perm-view-child { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5b6b7c; line-height: 1.8; padding-left: 12px; }
+.perm-view-group { margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.perm-view-module { flex-basis: 100%; font-size: 13px; font-weight: 600; color: #3d4a5a; margin-bottom: 2px; }
+.perm-view-child { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #5b6b7c; line-height: 1.8; }
 .perm-view-child input { margin: 0; }
 </style>
