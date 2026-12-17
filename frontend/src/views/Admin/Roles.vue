@@ -2,8 +2,8 @@
   <div class="page">
     <div class="page-header">
       <div class="header">
-        <h1>角色权限</h1>
-        <button v-if="canManage" @click="openCreate()" class="btn-add">+ 新建角色</button>
+        <h1>角色权限设置</h1>
+        <button v-if="canCreate" @click="openCreate()" class="btn-add">+ 新建角色</button>
       </div>
     </div>
     <div class="page-body">
@@ -32,9 +32,9 @@
             <td>{{ dataScopeText(r) }}</td>
             <td>{{ assignableText(r) }}</td>
             <td>
-              <button v-if="canManage" @click="openEdit(r)" class="btn-edit">编辑</button>
-              <button v-if="canManage" @click="openClone(r)" class="btn-edit">克隆</button>
-              <button v-if="canManage && !r.systemRole" @click="deleteTarget = r" class="btn-del">删除</button>
+              <button v-if="canEdit" @click="openEdit(r)" class="btn-edit">编辑</button>
+              <button v-if="canCreate" @click="openClone(r)" class="btn-edit">克隆</button>
+              <button v-if="canDelete && !r.systemRole" @click="deleteTarget = r" class="btn-del">删除</button>
             </td>
           </tr>
           <tr v-if="!roles.length"><td colspan="8" class="empty">暂无角色</td></tr>
@@ -103,12 +103,21 @@
               <label class="perm-menu">
                 <input
                   type="checkbox"
-                  :checked="isChecked(group.menu.permissionCode)"
-                  @change="togglePermission(group.menu.permissionCode, ($event.target as HTMLInputElement).checked)"
+                  :checked="isGroupAllChecked(group)"
+                  :indeterminate="isGroupIndeterminate(group)"
+                  @change="toggleGroup(group, ($event.target as HTMLInputElement).checked)"
                 />
                 <strong>{{ group.menu.permissionName }}</strong>
               </label>
               <div class="perm-actions">
+                <label class="perm-action">
+                  <input
+                    type="checkbox"
+                    :checked="isChecked(group.menu.permissionCode)"
+                    @change="togglePermission(group.menu.permissionCode, ($event.target as HTMLInputElement).checked)"
+                  />
+                  查询
+                </label>
                 <label v-for="action in group.actions" :key="action.permissionCode" class="perm-action">
                   <input
                     type="checkbox"
@@ -184,7 +193,9 @@ interface PermissionItem {
   parentCode?: string
 }
 
-const canManage = computed(() => hasPermission('role.manage'))
+const canCreate = computed(() => hasPermission('role.create'))
+const canEdit = computed(() => hasPermission('role.edit'))
+const canDelete = computed(() => hasPermission('role.delete'))
 const roles = ref<RoleDetail[]>([])
 const permissions = ref<PermissionItem[]>([])
 const modules = ref<DataModuleItem[]>([])
@@ -197,10 +208,12 @@ const deleting = ref(false)
 
 const SCOPE_LABELS: Record<string, string> = {
   ALL: '全部',
+  SELF: '仅本人创建/操作',
   ASSIGNED: '仅分配给本人',
+  SELF_ASSIGNED: '本人创建或分配给本人',
   OWN: '仅本人创建',
   OWN_OR_ASSIGNED: '本人创建或分配',
-  NONE: '不可见',
+  NONE: '无数据',
 }
 
 const hasAssigneeModule = computed(() => modules.value.some((m) => !!m.supportAssignee))
@@ -216,7 +229,8 @@ function emptyCapabilities(): Record<string, { assignable: boolean; requireWorkE
 function emptyScopes(): Record<string, string> {
   const result: Record<string, string> = {}
   for (const m of modules.value) {
-    result[m.moduleCode] = 'NONE'
+    const options = moduleScopeOptions(m)
+    result[m.moduleCode] = options.includes('NONE') ? 'NONE' : (options[0] || 'NONE')
   }
   return result
 }
@@ -298,10 +312,32 @@ function isChecked(code: string): boolean {
   return form.value.permissions.includes(code)
 }
 
+function groupCodes(group: { menu: PermissionItem; actions: PermissionItem[] }): string[] {
+  return [group.menu.permissionCode, ...group.actions.map((a) => a.permissionCode)]
+}
+
+function isGroupAllChecked(group: { menu: PermissionItem; actions: PermissionItem[] }): boolean {
+  return groupCodes(group).every(isChecked)
+}
+
+function isGroupIndeterminate(group: { menu: PermissionItem; actions: PermissionItem[] }): boolean {
+  const checked = groupCodes(group).filter(isChecked).length
+  return checked > 0 && checked < groupCodes(group).length
+}
+
 function togglePermission(code: string, checked: boolean) {
   const set = new Set(form.value.permissions)
   if (checked) set.add(code)
   else set.delete(code)
+  form.value.permissions = Array.from(set)
+}
+
+function toggleGroup(group: { menu: PermissionItem; actions: PermissionItem[] }, checked: boolean) {
+  const set = new Set(form.value.permissions)
+  for (const code of groupCodes(group)) {
+    if (checked) set.add(code)
+    else set.delete(code)
+  }
   form.value.permissions = Array.from(set)
 }
 

@@ -50,7 +50,7 @@ public class CategoryController {
     }
 
     @PostMapping
-    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('category.edit')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('category.create')")
     public Category create(@RequestBody Category c) {
         categoryService.save(c);
         return c;
@@ -65,8 +65,9 @@ public class CategoryController {
     }
 
     @DeleteMapping("/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('category.edit')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('category.delete')")
     public void delete(@PathVariable Long id) {
         categoryService.removeById(id);
     }
 }
+

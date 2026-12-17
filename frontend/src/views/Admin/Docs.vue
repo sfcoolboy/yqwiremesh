@@ -6,7 +6,7 @@
           <h1>资料库</h1>
           <span class="subtitle">上传 Markdown 文件，图片自动归入「所有图片 → 资料库」</span>
         </div>
-        <button class="btn-add" :disabled="uploading" @click="pickFolder">
+        <button v-if="canCreate" class="btn-add" :disabled="uploading" @click="pickFolder">
           {{ uploading ? `上传中 ${uploadDone}/${uploadTotal}` : '+ 上传文件夹' }}
         </button>
       </div>
@@ -45,7 +45,7 @@
             <span class="book-time">{{ formatDateTime(doc.createTime) }}</span>
           </div>
           <button
-            v-if="isAdmin"
+            v-if="canDelete"
             class="btn-del"
             @click.stop="requestDelete(doc)"
           >
@@ -106,7 +106,8 @@ interface DocumentItem {
 }
 
 const router = useRouter()
-const isAdmin = computed(() => hasPermission('docs.manage'))
+const canCreate = computed(() => hasPermission('docs.create'))
+const canDelete = computed(() => hasPermission('docs.delete'))
 
 const records = ref<DocumentItem[]>([])
 const page = ref(1)

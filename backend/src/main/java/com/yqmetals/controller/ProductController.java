@@ -32,7 +32,7 @@ public class ProductController {
     }
 
     @PostMapping
-    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.edit')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.create')")
     public Product create(@RequestBody Product p) {
         productService.save(p);
         return p;
@@ -47,8 +47,9 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.edit')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.delete')")
     public void delete(@PathVariable Long id) {
         productService.removeById(id);
     }
 }
+

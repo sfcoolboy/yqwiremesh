@@ -95,7 +95,8 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             case "categories" -> "类目";
             case "news" -> "新闻";
             case "factory-images" -> "工厂图片";
-            case "settings" -> "系统设置";
+            case "settings" -> "前台内容管理";
+            case "email-settings" -> "邮件通知";
             case "inquiries" -> "询单";
             case "watermark" -> "水印设置";
             case "roles" -> "角色";

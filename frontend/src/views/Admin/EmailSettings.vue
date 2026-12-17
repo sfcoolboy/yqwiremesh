@@ -23,14 +23,15 @@
     <div v-if="saveError" class="save-error">{{ saveError }}</div>
     <div v-if="saved" class="save-success">已保存</div>
     <div class="actions">
-      <button @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
+      <button v-if="canEdit" @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { api } from '../../api'
+import { hasPermission } from '../../utils/auth'
 
 const form = ref<Record<string, any>>({
   'mail.smtp.host': '',
@@ -42,6 +43,7 @@ const form = ref<Record<string, any>>({
   'mail.smtp.starttls': true,
   'mail.recipient': '',
 })
+const canEdit = computed(() => hasPermission('email.edit'))
 const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
@@ -56,7 +58,7 @@ function normalizeBooleans() {
 
 async function load() {
   try {
-    const settings = await api.settings.get()
+    const settings = await api.emailSettings.get()
     form.value = { ...form.value, ...settings }
     normalizeBooleans()
     loaded.value = true
@@ -75,7 +77,7 @@ async function save() {
   saved.value = false
   saveError.value = ''
   try {
-    await api.settings.save(form.value)
+    await api.emailSettings.save(form.value)
     saved.value = true
   } catch (e: any) {
     saveError.value = '保存失败: ' + e.message

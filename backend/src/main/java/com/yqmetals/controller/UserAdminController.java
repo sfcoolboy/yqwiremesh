@@ -60,7 +60,7 @@ public class UserAdminController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('user.manage')")
+    @PreAuthorize("hasAuthority('user.create')")
     public ResponseEntity<?> create(@Valid @RequestBody CreateUserReq req) {
         Role role = resolveRole(req.roleId(), req.role());
         if (role == null) {
@@ -77,7 +77,7 @@ public class UserAdminController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('user.manage')")
+    @PreAuthorize("hasAuthority('user.edit')")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody User u) {
         User existing = userService.getById(id);
         if (existing == null) {
@@ -125,7 +125,7 @@ public class UserAdminController {
     }
 
     @PutMapping("/{id}/password")
-    @PreAuthorize("hasAuthority('user.manage')")
+    @PreAuthorize("hasAuthority('user.edit')")
     public ResponseEntity<?> resetPassword(@PathVariable("id") Long id, @RequestBody Map<String, String> body) {
         String password = body.get("password");
         if (password == null || password.length() < 6) {
@@ -136,7 +136,7 @@ public class UserAdminController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('user.manage')")
+    @PreAuthorize("hasAuthority('user.delete')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         User target = userService.getById(id);
         if (target == null) {
@@ -209,3 +209,4 @@ public class UserAdminController {
             Boolean active
     ) {}
 }
+

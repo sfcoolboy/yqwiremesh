@@ -37,7 +37,8 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
 
     private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Z][A-Z0-9_]{1,49}$");
     private static final String MODULE_INQUIRY = "inquiry";
-    private static final List<String> PROTECTED_PERMISSIONS = List.of("role.view", "role.manage");
+    private static final List<String> PROTECTED_PERMISSIONS =
+            List.of("role.view", "role.create", "role.edit", "role.delete");
 
     private final RoleDataScopeMapper roleDataScopeMapper;
     private final RolePermissionMapper rolePermissionMapper;
@@ -355,7 +356,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
                 throw new IllegalArgumentException("超级管理员角色不允许停用");
             }
             if (!permissions.containsAll(PROTECTED_PERMISSIONS)) {
-                throw new IllegalArgumentException("超级管理员必须保留角色权限管理权限");
+                throw new IllegalArgumentException("超级管理员必须保留角色权限设置的全部操作权限");
             }
         }
 

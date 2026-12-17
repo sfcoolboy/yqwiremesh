@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="page-header">
-      <div class="header"><h1>新闻动态</h1><button v-if="canEdit" @click="openModal()" class="btn-add">+ 添加新闻</button></div>
+      <div class="header"><h1>新闻动态</h1><button v-if="canCreate" @click="openModal()" class="btn-add">+ 添加新闻</button></div>
     </div>
     <div class="page-body">
     <div class="list">
@@ -15,7 +15,7 @@
         </div>
         <div class="actions">
           <button v-if="canEdit" @click="openModal(n)" class="btn-edit">编辑</button>
-          <button v-if="canEdit" @click="requestDelete(n)" class="btn-del">删除</button>
+          <button v-if="canDelete" @click="requestDelete(n)" class="btn-del">删除</button>
         </div>
       </div>
       <div v-if="!news.length" class="empty">暂无新闻</div>
@@ -101,7 +101,9 @@ import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
+const canCreate = computed(() => hasPermission('news.create'))
 const canEdit = computed(() => hasPermission('news.edit'))
+const canDelete = computed(() => hasPermission('news.delete'))
 
 const news = ref<any[]>([])
 const { page, pages, paged: pagedNews, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(news, 20)

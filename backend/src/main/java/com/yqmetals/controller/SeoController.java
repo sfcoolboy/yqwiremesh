@@ -19,9 +19,10 @@ public class SeoController {
 
     /** 管理端 SEO 关键词：来源为 Google Search Console，凭证缺失时优雅降级。 */
     @GetMapping("/api/stats/seo-queries")
-    @PreAuthorize("hasAuthority('dashboard.view')")
+    @PreAuthorize("hasAuthority('dashboard.seo')")
     public Map<String, Object> queries(@RequestParam(defaultValue = "20") int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 100));
         return gscService.getQueries(safeLimit);
     }
 }
+

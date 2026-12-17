@@ -35,7 +35,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin/uploads")
-@PreAuthorize("hasAnyAuthority('image.manage','docs.upload')")
+@PreAuthorize("hasAnyAuthority('image.create','docs.create')")
 public class FileUploadController {
 
     @Value("${app.upload.dir:L:/????/AI??/international trade website/uploads/}")
@@ -69,7 +69,7 @@ public class FileUploadController {
     @PostMapping("/image")
     public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file,
                                     @RequestParam(value = "module", required = false) String module) {
-        if (!"docs".equals(module) && !hasAuthority("image.manage")) {
+        if (!"docs".equals(module) && !hasAuthority("image.create")) {
             return ResponseEntity.status(403).body(Map.of("error", "没有权限执行此操作"));
         }
         if (file.isEmpty()) {
@@ -154,7 +154,7 @@ public class FileUploadController {
     }
 
     @PostMapping("/image-by-url")
-    @PreAuthorize("hasAuthority('image.manage')")
+    @PreAuthorize("hasAuthority('image.create')")
     public ResponseEntity<?> uploadByUrl(@RequestBody Map<String, String> body) {
         String url = body == null ? null : body.get("url");
         String module = body == null ? null : body.get("module");
@@ -398,3 +398,4 @@ public class FileUploadController {
         return String.format("%.2f MB", bytes / (1024.0 * 1024.0));
     }
 }
+

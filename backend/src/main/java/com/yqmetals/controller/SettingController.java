@@ -29,9 +29,13 @@ public class SettingController {
     }
 
     @PutMapping
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAuthority('settings.edit')")
     public Map<String, String> saveAll(@RequestBody Map<String, String> settings) {
         settings.forEach((key, value) -> {
+            // 邮件配置由 EmailSettingController 单独管理，避免与前台内容权限混用。
+            if (key.startsWith("mail.")) {
+                return;
+            }
             // 密码字段留空时跳过，防止页面刷新后把已存的密码冲掉。
             if (SENSITIVE_KEYS.contains(key) && (value == null || value.isBlank())) {
                 return;
@@ -43,7 +47,7 @@ public class SettingController {
 
     private Map<String, String> filterSensitive(Map<String, String> settings) {
         return settings.entrySet().stream()
-                .filter(e -> !SENSITIVE_KEYS.contains(e.getKey()))
+                .filter(e -> !SENSITIVE_KEYS.contains(e.getKey()) && !e.getKey().startsWith("mail."))
                 .collect(LinkedHashMap::new,
                         (map, e) -> map.put(e.getKey(), e.getValue()),
                         Map::putAll);

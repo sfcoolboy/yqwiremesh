@@ -1,6 +1,6 @@
-<template>
+﻿<template>
   <div style="flex:1;min-height:0;overflow-y:auto;padding:16px 24px 24px;">
-    <div class="header"><h1>系统设置</h1></div>
+    <div class="header"><h1>前台内容管理</h1></div>
 
     <div class="panel">
       <h2>首页与公司信息</h2>
@@ -55,14 +55,15 @@
     <div v-if="saveError" class="save-error">{{ saveError }}</div>
     <div v-if="saved" class="save-success">已保存</div>
     <div class="actions">
-      <button @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
+      <button v-if="canEdit" @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { api } from '../../api'
+import { hasPermission } from '../../utils/auth'
 
 const form = ref<Record<string, string>>({
   'hero.title': 'Professional Metal Grating & Wire Mesh Solutions',
@@ -88,6 +89,7 @@ const form = ref<Record<string, string>>({
   'home.faq.3.q': '', 'home.faq.3.a': '',
   'home.faq.4.q': '', 'home.faq.4.a': '',
 })
+const canEdit = computed(() => hasPermission('settings.edit'))
 const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
@@ -162,3 +164,4 @@ h1 { font-size: 22px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 9px 24px; border-radius: 4px; font-size: 13px; cursor: pointer; }
 .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>
+

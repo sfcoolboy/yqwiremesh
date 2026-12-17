@@ -432,4 +432,210 @@
         </sql>
     </changeSet>
 
+    <!-- 需求21：角色权限细粒度改造。权限目录拆成“模块父级 + 动作子级”，旧粗粒度权限回填后停用；系统日志新增 SELF/ALL 数据范围。 -->
+    <changeSet id="017-permission-fine-grained" author="yqmetals">
+        <sql>
+            UPDATE sys_permission SET permission_name = '角色权限设置' WHERE permission_code = 'role.view'
+        </sql>
+        <sql>
+            UPDATE sys_permission SET permission_name = '前台内容管理' WHERE permission_code = 'settings.view'
+        </sql>
+
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            SELECT * FROM (
+                SELECT 'dashboard.overview' AS permission_code, '数据概览' AS permission_name, 'ACTION' AS permission_type, 'dashboard.view' AS parent_code, NULL AS route_path, 11 AS sort, 1 AS active, NOW() AS create_time, NOW() AS update_time
+                UNION ALL SELECT 'dashboard.traffic', '流量统计', 'ACTION', 'dashboard.view', NULL, 12, 1, NOW(), NOW()
+                UNION ALL SELECT 'dashboard.inquiry', '询单统计', 'ACTION', 'dashboard.view', NULL, 13, 1, NOW(), NOW()
+                UNION ALL SELECT 'dashboard.seo', 'SEO关键词', 'ACTION', 'dashboard.view', NULL, 14, 1, NOW(), NOW()
+                UNION ALL SELECT 'dashboard.ai', 'AI来源', 'ACTION', 'dashboard.view', NULL, 15, 1, NOW(), NOW()
+                UNION ALL SELECT 'category.create', '新增类目', 'ACTION', 'category.view', NULL, 33, 1, NOW(), NOW()
+                UNION ALL SELECT 'category.delete', '删除类目', 'ACTION', 'category.view', NULL, 34, 1, NOW(), NOW()
+                UNION ALL SELECT 'product.create', '新增产品', 'ACTION', 'product.view', NULL, 42, 1, NOW(), NOW()
+                UNION ALL SELECT 'product.delete', '删除产品', 'ACTION', 'product.view', NULL, 43, 1, NOW(), NOW()
+                UNION ALL SELECT 'news.create', '新增新闻', 'ACTION', 'news.view', NULL, 52, 1, NOW(), NOW()
+                UNION ALL SELECT 'news.delete', '删除新闻', 'ACTION', 'news.view', NULL, 53, 1, NOW(), NOW()
+                UNION ALL SELECT 'image.create', '新增（上传）图片', 'ACTION', 'image.view', NULL, 66, 1, NOW(), NOW()
+                UNION ALL SELECT 'image.edit', '编辑图片信息', 'ACTION', 'image.view', NULL, 67, 1, NOW(), NOW()
+                UNION ALL SELECT 'image.delete', '删除图片引用', 'ACTION', 'image.view', NULL, 68, 1, NOW(), NOW()
+                UNION ALL SELECT 'image.deleteFile', '删除图片文件', 'ACTION', 'image.view', NULL, 69, 1, NOW(), NOW()
+                UNION ALL SELECT 'image.rename', '重命名图片', 'ACTION', 'image.view', NULL, 70, 1, NOW(), NOW()
+                UNION ALL SELECT 'image.copyLink', '复制图片链接', 'ACTION', 'image.view', NULL, 71, 1, NOW(), NOW()
+                UNION ALL SELECT 'docs.create', '新增资料', 'ACTION', 'docs.view', NULL, 73, 1, NOW(), NOW()
+                UNION ALL SELECT 'docs.delete', '删除资料', 'ACTION', 'docs.view', NULL, 74, 1, NOW(), NOW()
+                UNION ALL SELECT 'user.create', '新增用户', 'ACTION', 'user.view', NULL, 82, 1, NOW(), NOW()
+                UNION ALL SELECT 'user.delete', '删除用户', 'ACTION', 'user.view', NULL, 83, 1, NOW(), NOW()
+                UNION ALL SELECT 'user.edit', '编辑用户', 'ACTION', 'user.view', NULL, 84, 1, NOW(), NOW()
+                UNION ALL SELECT 'role.create', '新增角色', 'ACTION', 'role.view', NULL, 92, 1, NOW(), NOW()
+                UNION ALL SELECT 'role.delete', '删除角色', 'ACTION', 'role.view', NULL, 93, 1, NOW(), NOW()
+                UNION ALL SELECT 'role.edit', '编辑角色', 'ACTION', 'role.view', NULL, 94, 1, NOW(), NOW()
+                UNION ALL SELECT 'settings.edit', '编辑前台内容', 'ACTION', 'settings.view', NULL, 102, 1, NOW(), NOW()
+                UNION ALL SELECT 'email.edit', '编辑邮件通知', 'ACTION', 'email.view', NULL, 112, 1, NOW(), NOW()
+                UNION ALL SELECT 'inquiry.update', '更新询单（预留）', 'ACTION', 'inquiry.view', NULL, 24, 0, NOW(), NOW()
+                UNION ALL SELECT 'inquiry.export', '导出询单（预留）', 'ACTION', 'inquiry.view', NULL, 25, 0, NOW(), NOW()
+            ) t
+            WHERE NOT EXISTS (
+                SELECT 1 FROM sys_permission p WHERE p.permission_code = t.permission_code
+            )
+        </sql>
+
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN ('category.create', 'category.delete', 'category.edit')
+            WHERE op.permission_code = 'category.edit'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN ('product.create', 'product.delete', 'product.edit')
+            WHERE op.permission_code = 'product.edit'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN ('news.create', 'news.delete', 'news.edit')
+            WHERE op.permission_code = 'news.edit'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN
+                ('image.create', 'image.edit', 'image.delete', 'image.deleteFile', 'image.rename', 'image.copyLink')
+            WHERE op.permission_code = 'image.manage'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN ('image.create', 'image.edit', 'image.delete')
+            WHERE op.permission_code IN ('factory.manage', 'homeimage.manage', 'pagehero.manage')
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN ('docs.create', 'docs.delete')
+            WHERE op.permission_code = 'docs.manage'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code = 'docs.create'
+            WHERE op.permission_code = 'docs.upload'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN ('user.create', 'user.delete', 'user.edit')
+            WHERE op.permission_code = 'user.manage'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code IN ('role.create', 'role.delete', 'role.edit')
+            WHERE op.permission_code = 'role.manage'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code = 'settings.edit'
+            WHERE op.permission_code = 'settings.manage'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id
+            JOIN sys_permission np ON np.permission_code = 'email.edit'
+            WHERE op.permission_code = 'email.manage'
+        </sql>
+
+        <sql>
+            UPDATE sys_permission SET active = 0
+            WHERE permission_code IN
+                ('image.manage', 'factory.manage', 'homeimage.manage', 'pagehero.manage',
+                 'docs.upload', 'docs.manage', 'user.manage', 'role.manage',
+                 'settings.manage', 'email.manage')
+        </sql>
+
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code = 'SUPER_ADMIN' AND p.active = 1
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code = 'ADMIN' AND p.active = 1
+              AND p.permission_code NOT LIKE 'role.%'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code = 'SALES'
+              AND p.permission_code IN
+                  ('dashboard.view', 'dashboard.overview', 'inquiry.view', 'docs.view', 'docs.create')
+        </sql>
+
+        <sql>
+            INSERT INTO sys_data_module
+                (module_code, module_name, scope_options, support_assignee, sort, active, create_time, update_time)
+            VALUES ('audit', '系统日志', 'SELF,ALL', 0, 200, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE
+                module_name = VALUES(module_name),
+                scope_options = VALUES(scope_options),
+                support_assignee = 0,
+                active = 1,
+                update_time = NOW()
+        </sql>
+        <sql>
+            INSERT INTO sys_role_data_scope (role_id, module_code, scope_code, create_time, update_time)
+            SELECT r.id, 'audit', 'ALL', NOW(), NOW()
+            FROM sys_role r WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN')
+            ON DUPLICATE KEY UPDATE scope_code = VALUES(scope_code), update_time = NOW()
+        </sql>
+        <sql>
+            INSERT INTO sys_role_data_scope (role_id, module_code, scope_code, create_time, update_time)
+            SELECT r.id, 'audit', 'SELF', NOW(), NOW()
+            FROM sys_role r WHERE r.role_code = 'SALES'
+            ON DUPLICATE KEY UPDATE scope_code = VALUES(scope_code), update_time = NOW()
+        </sql>
+    </changeSet>
+
+    <!-- 需求21补丁：编辑类目/产品/新闻的旧名称仍带“新增/删除”，与拆分后的权限语义不符，订正为纯编辑。 -->
+    <changeSet id="018-permission-name-fix" author="yqmetals">
+        <sql>
+            UPDATE sys_permission SET permission_name = '编辑类目' WHERE permission_code = 'category.edit'
+        </sql>
+        <sql>
+            UPDATE sys_permission SET permission_name = '编辑产品' WHERE permission_code = 'product.edit'
+        </sql>
+        <sql>
+            UPDATE sys_permission SET permission_name = '编辑新闻' WHERE permission_code = 'news.edit'
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

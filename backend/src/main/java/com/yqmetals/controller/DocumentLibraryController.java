@@ -44,6 +44,7 @@ public class DocumentLibraryController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('docs.create')")
     public ResponseEntity<?> create(@RequestBody DocumentCreateRequest request) {
         try {
             DocumentLibrary document = documentLibraryService.createDocument(request);
@@ -68,7 +69,7 @@ public class DocumentLibraryController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('docs.manage')")
+    @PreAuthorize("hasAuthority('docs.delete')")
     public ResponseEntity<?> delete(@PathVariable("id") Long id, HttpServletRequest request) {
         DocumentLibrary document = documentLibraryService.getById(id);
         String label = "删除资料 No." + formatSeqNo(document == null ? null : document.getSeqNo())

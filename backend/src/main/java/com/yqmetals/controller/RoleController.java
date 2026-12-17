@@ -57,7 +57,7 @@ public class RoleController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('role.manage')")
+    @PreAuthorize("hasAuthority('role.create')")
     public ResponseEntity<?> create(@RequestBody RoleRequest request, HttpServletRequest httpRequest) {
         try {
             Role role = roleService.createRole(request);
@@ -74,7 +74,7 @@ public class RoleController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('role.manage')")
+    @PreAuthorize("hasAuthority('role.edit')")
     public ResponseEntity<?> update(@PathVariable("id") Long id, @RequestBody RoleRequest request,
                                     HttpServletRequest httpRequest) {
         try {
@@ -88,7 +88,7 @@ public class RoleController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('role.manage')")
+    @PreAuthorize("hasAuthority('role.delete')")
     public ResponseEntity<?> delete(@PathVariable("id") Long id, HttpServletRequest httpRequest) {
         try {
             Role role = roleService.getById(id);
@@ -111,3 +111,4 @@ public class RoleController {
         }
     }
 }
+

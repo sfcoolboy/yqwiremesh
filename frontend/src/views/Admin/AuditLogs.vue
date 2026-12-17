@@ -3,10 +3,10 @@
     <div class="page-header">
       <div class="header">
         <h1>系统日志</h1>
-        <span class="hint">记录登录与后台操作，仅管理员可见</span>
+        <span class="hint">{{ isSelfOnly ? '当前数据范围：仅本人操作' : '记录登录与后台操作' }}</span>
       </div>
       <div class="toolbar">
-        <input v-model="filterUsername" class="filter-input" placeholder="按用户名筛选" @keyup.enter="search" />
+        <input v-if="!isSelfOnly" v-model="filterUsername" class="filter-input" placeholder="按用户名筛选" @keyup.enter="search" />
         <select v-model="filterAction" class="filter-select">
           <option value="">全部操作</option>
           <option v-for="a in actionOptions" :key="a" :value="a">{{ a }}</option>
@@ -40,8 +40,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { api } from '../../api'
+import { getDataScope } from '../../utils/auth'
 import PaginationBar from '../../components/PaginationBar.vue'
 
 const logs = ref<any[]>([])
@@ -49,6 +50,7 @@ const page = ref(1)
 const size = 20
 const total = ref(0)
 const pages = ref(1)
+const isSelfOnly = computed(() => getDataScope('audit') !== 'ALL')
 const filterUsername = ref('')
 const filterAction = ref('')
 

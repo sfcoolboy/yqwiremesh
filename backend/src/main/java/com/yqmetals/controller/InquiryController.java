@@ -185,7 +185,7 @@ public class InquiryController {
     }
 
     @GetMapping("/stats")
-    @PreAuthorize("hasAuthority('inquiry.view')")
+    @PreAuthorize("hasAnyAuthority('inquiry.view','dashboard.inquiry','dashboard.overview')")
     public Map<String, Object> stats(
             @RequestParam(value = "year", required = false) Integer year,
             Authentication auth) {
@@ -199,7 +199,7 @@ public class InquiryController {
     }
 
     @GetMapping("/stats/current-month")
-    @PreAuthorize("hasAuthority('inquiry.view')")
+    @PreAuthorize("hasAnyAuthority('inquiry.view','dashboard.inquiry')")
     public Map<String, Object> currentMonthStats(
             @RequestParam(value = "year", required = false) Integer year,
             @RequestParam(value = "month", required = false) Integer month,
@@ -208,7 +208,7 @@ public class InquiryController {
     }
 
     @GetMapping("/stats/years")
-    @PreAuthorize("hasAuthority('inquiry.view')")
+    @PreAuthorize("hasAnyAuthority('inquiry.view','dashboard.inquiry','dashboard.overview')")
     public List<Integer> availableYears(Authentication auth) {
         return inquiryService.getAvailableYears(scopedAssignee(auth));
     }
@@ -283,3 +283,5 @@ public class InquiryController {
             String source
     ) {}
 }
+
+

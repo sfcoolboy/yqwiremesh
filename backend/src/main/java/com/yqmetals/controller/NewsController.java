@@ -32,7 +32,7 @@ public class NewsController {
     }
 
     @PostMapping
-    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('news.edit')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('news.create')")
     public News create(@RequestBody News n) {
         newsService.save(n);
         return n;
@@ -47,8 +47,9 @@ public class NewsController {
     }
 
     @DeleteMapping("/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('news.edit')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('news.delete')")
     public void delete(@PathVariable Long id) {
         newsService.removeById(id);
     }
 }
+

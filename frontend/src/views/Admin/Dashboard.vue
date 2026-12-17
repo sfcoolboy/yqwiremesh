@@ -7,16 +7,16 @@
           <option v-for="y in availableYears" :key="y" :value="y">{{ y }}年</option>
         </select>
       </h1>
-      <div class="stats-grid">
+      <div class="stats-grid" v-if="canOverview">
         <div class="stat-card"><strong>{{ stats.total ?? 0 }}</strong><span>询单总数</span></div>
-        <div class="stat-card sales-only" v-if="isAdmin"><strong>{{ stats.mine ?? 0 }}</strong><span>我负责的</span></div>
+        <div class="stat-card sales-only" v-if="canOverview"><strong>{{ stats.mine ?? 0 }}</strong><span>我负责的</span></div>
         <div class="stat-card"><strong>{{ overviewUv }}</strong><span>UV总数</span></div>
         <div class="stat-card"><strong>{{ overviewPv }}</strong><span>PV总数</span></div>
       </div>
     </div>
     <div class="page-body">
 
-    <div class="chart-section" v-if="isAdmin">
+    <div class="chart-section" v-if="canTraffic">
       <div class="chart-head">
         <h2 class="chart-title">
           流量统计
@@ -109,7 +109,7 @@
       </div>
     </div>
 
-    <div class="chart-section" v-if="isAdmin">
+    <div class="chart-section" v-if="canInquiryStats">
       <div class="chart-head">
         <h2 class="chart-title">
           询单统计
@@ -196,7 +196,7 @@
       </div>
     </div>
 
-    <div class="chart-section" v-if="isAdmin">
+    <div class="chart-section" v-if="canSeo">
       <div class="chart-head">
         <h2 class="chart-title">SEO 关键词</h2>
         <span class="chart-sub">来源：Google Search Console（近 28 天）</span>
@@ -222,7 +222,7 @@
       </div>
     </div>
 
-    <div class="chart-section" v-if="isAdmin">
+    <div class="chart-section" v-if="canAi">
       <div class="chart-head">
         <h2 class="chart-title">AI 来源</h2>
         <span class="chart-sub">近 30 天 · referrer 归因</span>
@@ -279,7 +279,11 @@ const emptyMonthStats = (): MonthStats => ({
   daily: [],
 })
 
-const isAdmin = computed(() => hasPermission('inquiry.view'))
+const canOverview = computed(() => hasPermission('dashboard.overview'))
+const canTraffic = computed(() => hasPermission('dashboard.traffic'))
+const canInquiryStats = computed(() => hasPermission('dashboard.inquiry'))
+const canSeo = computed(() => hasPermission('dashboard.seo'))
+const canAi = computed(() => hasPermission('dashboard.ai'))
 const stats = ref<any>({})
 
 const overviewYear = ref(new Date().getFullYear())
@@ -599,10 +603,12 @@ async function loadOverviewStats() {
   } catch {
     stats.value = {}
   }
-  try {
-    overviewVisit.value = await api.stats.visits({ period: 'monthly', year: overviewYear.value })
-  } catch {
-    overviewVisit.value = {}
+  if (canTraffic.value) {
+    try {
+      overviewVisit.value = await api.stats.visits({ period: 'monthly', year: overviewYear.value })
+    } catch {
+      overviewVisit.value = {}
+    }
   }
 }
 
@@ -613,32 +619,38 @@ function setInquiryPeriod(p: 'daily' | 'monthly') {
 }
 
 watch([selectedYear, selectedMonth], () => {
-  if (isAdmin.value) {
+  if (canInquiryStats.value) {
     if (inquiryPeriod.value === 'monthly') loadInquiryYearly()
     else loadMonthStats()
   }
 })
 
 watch(overviewYear, () => {
-  if (isAdmin.value) loadOverviewStats()
+  if (canOverview.value) loadOverviewStats()
 })
 
 watch([visitYear, visitMonth], () => {
-  if (isAdmin.value) loadVisitStats()
+  if (canTraffic.value) loadVisitStats()
 })
 
 async function load() {
-  if (isAdmin.value) {
+  if (canOverview.value || canInquiryStats.value) {
     try {
       availableYears.value = await api.inquiries.availableYears()
     } catch {
       availableYears.value = [now.getFullYear()]
     }
-    await loadOverviewStats()
+  }
+  if (canOverview.value) await loadOverviewStats()
+  if (canInquiryStats.value) {
     await loadMonthStats()
     await loadInquiryYearly()
-    await Promise.all([loadVisitStats(), loadSeoQueries(), loadAiReferrers()])
   }
+  const tasks = []
+  if (canTraffic.value) tasks.push(loadVisitStats())
+  if (canSeo.value) tasks.push(loadSeoQueries())
+  if (canAi.value) tasks.push(loadAiReferrers())
+  await Promise.all(tasks)
 }
 
 onMounted(load)

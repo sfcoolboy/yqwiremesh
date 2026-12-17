@@ -33,7 +33,7 @@ public class VisitController {
 
     /** 管理端流量统计：按天/月，支持年/月筛选，分终端。 */
     @GetMapping("/api/stats/visits")
-    @PreAuthorize("hasAuthority('dashboard.view')")
+    @PreAuthorize("hasAuthority('dashboard.traffic')")
     public Map<String, Object> stats(
             @RequestParam(defaultValue = "daily") String period,
             @RequestParam(required = false) Integer year,
@@ -43,7 +43,7 @@ public class VisitController {
 
     /** 按 referrer 聚合来源，用于识别 ChatGPT / Perplexity 等 AI 入口。 */
     @GetMapping("/api/stats/referrers")
-    @PreAuthorize("hasAuthority('dashboard.view')")
+    @PreAuthorize("hasAuthority('dashboard.ai')")
     public Map<String, Object> referrers(@RequestParam(defaultValue = "30") int days) {
         return visitLogService.getReferrerStats(days);
     }
@@ -61,3 +61,4 @@ public class VisitController {
             String referrer
     ) {}
 }
+

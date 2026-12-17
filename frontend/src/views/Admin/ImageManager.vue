@@ -21,7 +21,7 @@
     <div v-if="tab === 'factory'" class="section">
       <div class="section-header">
         <h2>工厂图片</h2>
-        <button v-if="canImageManage" @click="openModal('factory')" class="btn-add">+ 添加图片</button>
+        <button v-if="canCreate" @click="openModal('factory')" class="btn-add">+ 添加图片</button>
       </div>
       <p class="hint">比例建议 4:3（560×420），点击可放大查看原图。</p>
       <div class="list">
@@ -30,8 +30,8 @@
           <span v-else class="thumb empty">未上传</span>
           <span class="caption">{{ img.caption || '（无说明）' }}</span>
           <span class="meta">排序: {{ img.sort }}</span>
-          <button v-if="canImageManage" @click="openModal('factory', img)" class="btn-edit">编辑</button>
-          <button v-if="canImageManage" @click="requestDelete(img)" class="btn-del">删除</button>
+          <button v-if="canEdit" @click="openModal('factory', img)" class="btn-edit">编辑</button>
+          <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
         </div>
         <div v-if="!factoryImages.length" class="empty-row">暂无图片</div>
       </div>
@@ -42,7 +42,7 @@
     <div v-if="tab === 'logo'" class="section">
       <div class="section-header">
         <h2>导航 Logo</h2>
-        <button v-if="canImageManage" @click="openModal('logo')" class="btn-add">+ 上传 Logo</button>
+        <button v-if="canCreate" @click="openModal('logo')" class="btn-add">+ 上传 Logo</button>
       </div>
       <p class="hint">比例 1:1，推荐尺寸 480×480，前台显示 48×48。</p>
       <div class="list">
@@ -50,8 +50,8 @@
           <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" style="border-radius: 50%;" @click="preview(img.imageUrl)" />
           <span v-else class="thumb empty">未上传</span>
           <span class="meta">排序: {{ img.sort }}</span>
-          <button v-if="canImageManage" @click="openModal('logo', img)" class="btn-edit">编辑</button>
-          <button v-if="canImageManage" @click="requestDelete(img)" class="btn-del">删除</button>
+          <button v-if="canEdit" @click="openModal('logo', img)" class="btn-edit">编辑</button>
+          <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
         </div>
         <div v-if="!logoImages.length" class="empty-row">暂无 Logo</div>
       </div>
@@ -62,7 +62,7 @@
     <div v-if="tab === 'home-img'" class="section">
       <div class="section-header">
         <h2>首页配图</h2>
-        <button v-if="canImageManage" @click="openModal('home-img')" class="btn-add">+ 添加配图</button>
+        <button v-if="canCreate" @click="openModal('home-img')" class="btn-add">+ 添加配图</button>
       </div>
       <p class="hint">用于首页 About、FAQ 和 Quality Control 区域配图。</p>
       
@@ -75,8 +75,8 @@
             <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
             <span v-else class="thumb empty">未上传</span>
             <span class="caption">{{ img.caption }}</span>
-            <button v-if="canImageManage" @click="openModal('home-img', img)" class="btn-edit">编辑</button>
-            <button v-if="canImageManage" @click="requestDelete(img)" class="btn-del">删除</button>
+            <button v-if="canEdit" @click="openModal('home-img', img)" class="btn-edit">编辑</button>
+            <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
           </div>
           <div v-if="!homeAboutImages.length" class="empty-row">暂无配图</div>
         </div>
@@ -92,8 +92,8 @@
             <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
             <span v-else class="thumb empty">未上传</span>
             <span class="caption">{{ img.caption }}</span>
-            <button v-if="canImageManage" @click="openModal('home-img', img)" class="btn-edit">编辑</button>
-            <button v-if="canImageManage" @click="requestDelete(img)" class="btn-del">删除</button>
+            <button v-if="canEdit" @click="openModal('home-img', img)" class="btn-edit">编辑</button>
+            <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
           </div>
           <div v-if="!homeFaqImages.length" class="empty-row">暂无配图</div>
         </div>
@@ -109,8 +109,8 @@
             <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb quality-thumb" @click="preview(img.imageUrl)" />
             <span v-else class="thumb empty">未上传</span>
             <span class="caption">{{ img.caption }}</span>
-            <button v-if="canImageManage" @click="openModal('home-img', img)" class="btn-edit">编辑</button>
-            <button v-if="canImageManage" @click="requestDelete(img)" class="btn-del">删除</button>
+            <button v-if="canEdit" @click="openModal('home-img', img)" class="btn-edit">编辑</button>
+            <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
           </div>
           <div v-if="!homeQualityImages.length" class="empty-row">暂无配图</div>
         </div>
@@ -122,7 +122,7 @@
     <div v-if="tab === 'page-hero'" class="section">
       <div class="section-header">
         <h2>页面背景图</h2>
-        <button v-if="canImageManage" @click="openModal('page-hero')" class="btn-add">+ 添加背景图</button>
+        <button v-if="canCreate" @click="openModal('page-hero')" class="btn-add">+ 添加背景图</button>
       </div>
       <p class="hint">比例 2:1（1920×960），用于各一级页面 Hero 区域背景。</p>
       <div class="list">
@@ -131,8 +131,8 @@
           <span v-else class="thumb empty">未上传</span>
           <span class="caption">{{ getPageLabel(img.page) }}</span>
           <span class="meta">排序: {{ img.sort }}</span>
-          <button v-if="canImageManage" @click="openModal('page-hero', img)" class="btn-edit">编辑</button>
-          <button v-if="canImageManage" @click="requestDelete(img)" class="btn-del">删除</button>
+          <button v-if="canEdit" @click="openModal('page-hero', img)" class="btn-edit">编辑</button>
+          <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
         </div>
         <div v-if="!pageHeroImages.length" class="empty-row">暂无背景图</div>
       </div>
@@ -143,7 +143,7 @@
     <div v-if="tab === 'all'" class="section">
       <div class="section-header">
         <h2>所有图片</h2>
-        <button v-if="canImageManage" @click="allFileInput?.click()" class="btn-add">+ 上传图片</button>
+        <button v-if="canCreate" @click="allFileInput?.click()" class="btn-add">+ 上传图片</button>
       </div>
       <p class="hint">统一图片库，标注每张图被站内哪些位置引用；未被引用的可删除。</p>
       <div class="filter-bar">
@@ -157,11 +157,11 @@
           <div class="card-body">
             <div class="card-caption">
               <span class="caption-text">{{ img.name }}</span>
-              <button v-if="canImageManage" class="btn-rename" @click="openRename(img)">重命名</button>
+              <button v-if="canRename" class="btn-rename" @click="openRename(img)">重命名</button>
             </div>
             <div class="card-foot">
-              <button class="btn-edit" @click="copyImageLink(img.url)">{{ copiedUrl === img.url ? '已复制' : '复制链接' }}</button>
-              <button v-if="canImageManage && !img.used" class="btn-del" @click="requestDeleteUnused(img)">删除</button>
+              <button v-if="canCopyLink" class="btn-edit" @click="copyImageLink(img.url)">{{ copiedUrl === img.url ? '已复制' : '复制链接' }}</button>
+              <button v-if="canDeleteFile && !img.used" class="btn-del" @click="requestDeleteUnused(img)">删除文件</button>
               <div v-else class="card-refs">
                 <span v-for="r in img.references" :key="r.label" class="ref-tag">{{ r.label }}</span>
               </div>
@@ -286,8 +286,8 @@
     <!-- 删除确认 -->
     <ConfirmDialog
       :visible="!!deleteTarget"
-      title="删除图片"
-      :message="`确定要删除图片「${deleteTarget?.caption || deleteTarget?.page || '未命名'}」吗？删除后不可恢复。`"
+      title="删除图片引用"
+      :message="`确定要删除该图片在当前页签的引用吗？图片文件仍保留在「所有图片」中，可在那里删除文件。`"
       :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="doDelete"
@@ -295,8 +295,8 @@
 
     <ConfirmDialog
       :visible="!!unusedDeleteTarget"
-      title="删除未使用图片"
-      :message="`确定要删除图片「${unusedDeleteTarget?.name || '未命名'}」吗？该图片未被站内任何位置引用，删除后不可恢复。`"
+      title="删除图片文件"
+      :message="`确定要删除图片「${unusedDeleteTarget?.name || '未命名'}」吗？该图片未被站内任何位置引用，将物理删除文件且不可恢复。`"
       :loading="unusedDeleting"
       @cancel="unusedDeleteTarget = null"
       @confirm="doDeleteUnused"
@@ -478,7 +478,12 @@ import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
-const canImageManage = computed(() => hasPermission('image.manage'))
+const canCreate = computed(() => hasPermission('image.create'))
+const canEdit = computed(() => hasPermission('image.edit'))
+const canDelete = computed(() => hasPermission('image.delete'))
+const canDeleteFile = computed(() => hasPermission('image.deleteFile'))
+const canRename = computed(() => hasPermission('image.rename'))
+const canCopyLink = computed(() => hasPermission('image.copyLink'))
 const canWatermark = computed(() => hasPermission('watermark.manage'))
 
 const tab = ref('factory')

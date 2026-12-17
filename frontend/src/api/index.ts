@@ -239,6 +239,11 @@ export const api = {
       request('/admin/settings', { method: 'PUT', body: JSON.stringify(data) }),
     publicGet: () => request('/settings/public'),
   },
+  emailSettings: {
+    get: () => request('/admin/email-settings'),
+    save: (data: any) =>
+      request('/admin/email-settings', { method: 'PUT', body: JSON.stringify(data) }),
+  },
   auditLogs: {
     list: (params: {
       page?: number

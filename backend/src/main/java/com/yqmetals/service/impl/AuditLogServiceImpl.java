@@ -30,7 +30,7 @@ public class AuditLogServiceImpl extends ServiceImpl<AuditLogMapper, AuditLog> i
     public IPage<AuditLog> queryPage(int page, int size, String username, String action) {
         LambdaQueryWrapper<AuditLog> qw = new LambdaQueryWrapper<>();
         if (username != null && !username.isBlank()) {
-            qw.like(AuditLog::getUsername, username.trim());
+            qw.eq(AuditLog::getUsername, username.trim());
         }
         if (action != null && !action.isBlank()) {
             qw.eq(AuditLog::getAction, action.trim());

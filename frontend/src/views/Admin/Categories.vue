@@ -4,7 +4,7 @@
       <div class="header">
         <h1>类目管理</h1>
         <button v-if="canParams" @click="openParamManager" class="btn-param">产品参数设置</button>
-        <button v-if="canEditCategory" @click="openTypeSelect" class="btn-add">+ 添加类目</button>
+        <button v-if="canCreateCategory" @click="openTypeSelect" class="btn-add">+ 添加类目</button>
       </div>
 
       <div class="tabs">
@@ -21,7 +21,7 @@
         <span class="name">{{ cat.nameEn }}</span>
         <span class="meta">排序: {{ cat.sort }}</span>
         <button v-if="canEditCategory" @click="openModal(cat)" class="btn-edit">编辑</button>
-        <button v-if="canEditCategory" @click="requestDelete(cat)" class="btn-del">删除</button>
+        <button v-if="canDeleteCategory" @click="requestDelete(cat)" class="btn-del">删除</button>
       </div>
       <div v-if="!categories.length" class="empty">暂无类目</div>
     </div>
@@ -238,7 +238,9 @@ import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
+const canCreateCategory = computed(() => hasPermission('category.create'))
 const canEditCategory = computed(() => hasPermission('category.edit'))
+const canDeleteCategory = computed(() => hasPermission('category.delete'))
 const canParams = computed(() => hasPermission('params.manage'))
 
 const categories = ref<any[]>([])
