@@ -13,6 +13,7 @@
           <td>{{ p.sort }}</td>
           <td><img v-if="p.imageUrl" :src="p.imageUrl" class="thumb" /></td>
           <td>
+            <button v-if="canView" @click="openView(p)" class="btn-edit">查看</button>
             <button v-if="canEdit" @click="openModal(p)" class="btn-edit">编辑</button>
             <button v-if="canDelete" @click="requestDelete(p)" class="btn-del">删除</button>
           </td>
@@ -80,6 +81,12 @@
       @select="onPickImage"
       @cancel="pickerVisible = false"
     />
+    <DetailDialog
+      :visible="!!viewTarget"
+      title="产品详情"
+      :fields="viewFields"
+      @close="viewTarget = null"
+    />
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除产品"
@@ -96,12 +103,14 @@ import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import DetailDialog from '../../components/DetailDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 
+const canView = computed(() => hasPermission('product.view'))
 const canCreate = computed(() => hasPermission('product.create'))
 const canEdit = computed(() => hasPermission('product.edit'))
 const canDelete = computed(() => hasPermission('product.delete'))
@@ -109,6 +118,23 @@ const canDelete = computed(() => hasPermission('product.delete'))
 const products = ref<any[]>([])
 const { page, pages, paged: pagedProducts, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(products, 20)
 const categories = ref<any[]>([])
+const viewTarget = ref<any>(null)
+const viewFields = computed(() => {
+  const p = viewTarget.value
+  if (!p) return []
+  return [
+    { label: '产品名称', value: p.name },
+    { label: 'Slug', value: p.slug || '' },
+    { label: '分类', value: categoryName(p.categoryId) },
+    { label: '排序', value: String(p.sort ?? '') },
+    { label: '图片', value: p.imageUrl || '' },
+    { label: '描述', value: p.description || '' },
+    { label: '规格', value: p.specs || '' },
+  ]
+})
+function openView(p: any) {
+  viewTarget.value = p
+}
 const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)

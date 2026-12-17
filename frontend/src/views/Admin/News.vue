@@ -14,6 +14,7 @@
           <span class="date">{{ formatDate(n.publishDate) }}</span>
         </div>
         <div class="actions">
+          <button v-if="canView" @click="openView(n)" class="btn-edit">查看</button>
           <button v-if="canEdit" @click="openModal(n)" class="btn-edit">编辑</button>
           <button v-if="canDelete" @click="requestDelete(n)" class="btn-del">删除</button>
         </div>
@@ -78,6 +79,12 @@
       @select="onPickImage"
       @cancel="pickerVisible = false"
     />
+    <DetailDialog
+      :visible="!!viewTarget"
+      title="新闻详情"
+      :fields="viewFields"
+      @close="viewTarget = null"
+    />
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除新闻"
@@ -95,18 +102,37 @@ import '@wangeditor/editor/dist/css/style.css'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import DetailDialog from '../../components/DetailDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
+const canView = computed(() => hasPermission('news.view'))
 const canCreate = computed(() => hasPermission('news.create'))
 const canEdit = computed(() => hasPermission('news.edit'))
 const canDelete = computed(() => hasPermission('news.delete'))
 
 const news = ref<any[]>([])
 const { page, pages, paged: pagedNews, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(news, 20)
+const viewTarget = ref<any>(null)
+const viewFields = computed(() => {
+  const n = viewTarget.value
+  if (!n) return []
+  return [
+    { label: '标题', value: n.title },
+    { label: 'Slug', value: n.slug || '' },
+    { label: '分类', value: categoryLabel(n.category) },
+    { label: '发布日期', value: formatDate(n.publishDate) },
+    { label: '封面图', value: n.coverImageUrl || '' },
+    { label: '摘要', value: n.summary || '' },
+    { label: '正文', value: (n.content || '').slice(0, 1200) },
+  ]
+})
+function openView(n: any) {
+  viewTarget.value = n
+}
 const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)

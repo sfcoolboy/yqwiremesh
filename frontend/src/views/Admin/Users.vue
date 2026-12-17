@@ -18,6 +18,7 @@
           <td>{{ u.roleName || roleLabel(u.role) }}</td>
           <td><span class="badge" :class="u.active ? 'active' : 'inactive'">{{ u.active ? '启用' : '禁用' }}</span></td>
           <td>
+            <button v-if="canView" @click="openView(u)" class="btn-edit">查看</button>
             <button v-if="canEdit" @click="openModal(u)" class="btn-edit">编辑</button>
             <button v-if="canEdit && u.id !== currentUserId" @click="openPwdModal(u)" class="btn-pwd">重置密码</button>
             <button v-if="canDelete && u.id !== currentUserId" @click="requestDelete(u)" class="btn-del">删除</button>
@@ -83,6 +84,12 @@
         </div>
       </div>
     </div>
+    <DetailDialog
+      :visible="!!viewTarget"
+      title="用户详情"
+      :fields="viewFields"
+      @close="viewTarget = null"
+    />
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除用户"
@@ -98,11 +105,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import DetailDialog from '../../components/DetailDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
 const canCreate = computed(() => hasPermission('user.create'))
+const canView = computed(() => hasPermission('user.view'))
 const canEdit = computed(() => hasPermission('user.edit'))
 const canDelete = computed(() => hasPermission('user.delete'))
 const currentUserId = computed(() => JSON.parse(localStorage.getItem('yqmetals_user') || '{}').id)
@@ -114,6 +123,23 @@ const saving = ref(false)
 const saveError = ref('')
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
+const viewTarget = ref<any>(null)
+const viewFields = computed(() => {
+  const u = viewTarget.value
+  if (!u) return []
+  return [
+    { label: '用户名', value: u.username || '' },
+    { label: '姓名', value: u.displayName || '' },
+    { label: '工号', value: u.employeeNumber || '' },
+    { label: '工作邮箱', value: u.workEmail || '' },
+    { label: '角色', value: u.roleName || roleLabel(u.role) || '' },
+    { label: '状态', value: u.active ? '启用' : '禁用' },
+    { label: '创建时间', value: u.createTime || '' },
+  ]
+})
+function openView(u: any) {
+  viewTarget.value = u
+}
 const pwdModalOpen = ref(false)
 const pwdTarget = ref<any>(null)
 const newPassword = ref('')

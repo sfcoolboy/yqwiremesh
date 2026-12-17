@@ -32,6 +32,7 @@
             <td>{{ dataScopeText(r) }}</td>
             <td>{{ assignableText(r) }}</td>
             <td>
+              <button v-if="canView" @click="openView(r)" class="btn-edit">查看</button>
               <button v-if="canEdit" @click="openEdit(r)" class="btn-edit">编辑</button>
               <button v-if="canCreate" @click="openClone(r)" class="btn-edit">克隆</button>
               <button v-if="canDelete && !r.systemRole" @click="deleteTarget = r" class="btn-del">删除</button>
@@ -140,6 +141,12 @@
       </div>
     </div>
 
+    <DetailDialog
+      :visible="!!viewTarget"
+      title="角色详情"
+      :fields="viewFields"
+      @close="viewTarget = null"
+    />
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除角色"
@@ -156,6 +163,7 @@ import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import DetailDialog from '../../components/DetailDialog.vue'
 
 interface RoleDetail {
   id: number
@@ -193,6 +201,7 @@ interface PermissionItem {
   parentCode?: string
 }
 
+const canView = computed(() => hasPermission('role.view'))
 const canCreate = computed(() => hasPermission('role.create'))
 const canEdit = computed(() => hasPermission('role.edit'))
 const canDelete = computed(() => hasPermission('role.delete'))
@@ -203,6 +212,24 @@ const modalOpen = ref(false)
 const editingId = ref<number | null>(null)
 const saving = ref(false)
 const saveError = ref('')
+const viewTarget = ref<RoleDetail | null>(null)
+const viewFields = computed(() => {
+  const r = viewTarget.value
+  if (!r) return []
+  return [
+    { label: '角色名称', value: r.roleName },
+    { label: '角色编码', value: r.roleCode },
+    { label: '描述', value: r.description || '' },
+    { label: '类型', value: r.systemRole ? '系统角色' : '自定义角色' },
+    { label: '用户数', value: String(r.userCount ?? 0) },
+    { label: '功能权限', value: (r.permissions || []).join(', ') },
+    { label: '数据范围', value: dataScopeText(r) },
+    { label: '负责人能力', value: assignableText(r) },
+  ]
+})
+function openView(r: RoleDetail) {
+  viewTarget.value = r
+}
 const deleteTarget = ref<RoleDetail | null>(null)
 const deleting = ref(false)
 

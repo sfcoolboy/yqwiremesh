@@ -20,6 +20,7 @@
         <span v-else class="thumb empty" />
         <span class="name">{{ cat.nameEn }}</span>
         <span class="meta">排序: {{ cat.sort }}</span>
+        <button v-if="canViewCategory" @click="openView(cat)" class="btn-edit">查看</button>
         <button v-if="canEditCategory" @click="openModal(cat)" class="btn-edit">编辑</button>
         <button v-if="canDeleteCategory" @click="requestDelete(cat)" class="btn-del">删除</button>
       </div>
@@ -210,6 +211,12 @@
         </div>
       </div>
     </div>
+    <DetailDialog
+      :visible="!!viewTarget"
+      title="类目详情"
+      :fields="viewFields"
+      @close="viewTarget = null"
+    />
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除类目"
@@ -234,10 +241,12 @@ import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import DetailDialog from '../../components/DetailDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
+const canViewCategory = computed(() => hasPermission('category.view'))
 const canCreateCategory = computed(() => hasPermission('category.create'))
 const canEditCategory = computed(() => hasPermission('category.edit'))
 const canDeleteCategory = computed(() => hasPermission('category.delete'))
@@ -246,6 +255,23 @@ const canParams = computed(() => hasPermission('params.manage'))
 const categories = ref<any[]>([])
 const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(categories, 20)
 const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
+const viewTarget = ref<any>(null)
+const viewFields = computed(() => {
+  const c = viewTarget.value
+  if (!c) return []
+  return [
+    { label: '名称', value: c.nameEn },
+    { label: '类型', value: c.type === 'NEWS' ? '新闻类目' : '产品类目' },
+    { label: 'Slug', value: c.slug || '' },
+    { label: '上级 ID', value: c.parentId ? String(c.parentId) : '' },
+    { label: '排序', value: String(c.sort ?? '') },
+    { label: '描述', value: c.description || '' },
+    { label: '参数定义', value: c.specs || '' },
+  ]
+})
+function openView(c: any) {
+  viewTarget.value = c
+}
 const modalOpen = ref(false)
 const typeSelectOpen = ref(false)
 const editing = ref<any>(null)
