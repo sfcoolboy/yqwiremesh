@@ -9,6 +9,7 @@
           <span class="detail-label">{{ field.label }}</span>
           <span class="detail-value">{{ field.value || '—' }}</span>
         </div>
+        <slot />
       </div>
       <div class="detail-footer">
         <button class="btn-close" @click="$emit('close')">关闭</button>

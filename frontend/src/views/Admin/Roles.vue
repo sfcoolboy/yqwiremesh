@@ -146,7 +146,22 @@
       title="角色详情"
       :fields="viewFields"
       @close="viewTarget = null"
-    />
+    >
+      <div class="perm-view">
+        <div class="perm-view-title">功能权限</div>
+        <div v-for="group in permissionGroups" :key="group.menu.permissionCode" class="perm-view-group">
+          <div class="perm-view-module">{{ group.menu.permissionName }}</div>
+          <label class="perm-view-child">
+            <input type="checkbox" disabled :checked="roleChecked(group.menu.permissionCode)" />
+            查询
+          </label>
+          <label v-for="action in group.actions" :key="action.permissionCode" class="perm-view-child">
+            <input type="checkbox" disabled :checked="roleChecked(action.permissionCode)" />
+            {{ action.permissionName }}
+          </label>
+        </div>
+      </div>
+    </DetailDialog>
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除角色"
@@ -222,13 +237,12 @@ const viewFields = computed(() => {
     { label: '描述', value: r.description || '' },
     { label: '类型', value: r.systemRole ? '系统角色' : '自定义角色' },
     { label: '用户数', value: String(r.userCount ?? 0) },
-    { label: '功能权限', value: formatPermissionNames(r.permissions || []) },
     { label: '数据范围', value: dataScopeText(r) },
     { label: '负责人能力', value: assignableText(r) },
   ]
 })
-function formatPermissionNames(codes: string[]): string {
-  return codes.map((code) => permissions.value.find((p) => p.permissionCode === code)?.permissionName || code).join('、')
+function roleChecked(code: string): boolean {
+  return !!viewTarget.value?.permissions?.includes(code)
 }
 function openView(r: RoleDetail) {
   viewTarget.value = r
@@ -530,4 +544,10 @@ h1 { font-size: 22px; }
 .save-error { color: red; font-size: 13px; margin-top: 12px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
 .btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
+.perm-view { margin-top: 14px; border-top: 1px solid #eef3ee; padding-top: 12px; }
+.perm-view-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #2b3440; }
+.perm-view-group { margin-bottom: 10px; }
+.perm-view-module { font-size: 13px; font-weight: 600; color: #3d4a5a; margin-bottom: 4px; }
+.perm-view-child { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5b6b7c; line-height: 1.8; padding-left: 12px; }
+.perm-view-child input { margin: 0; }
 </style>

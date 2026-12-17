@@ -272,7 +272,7 @@ function formatCategorySpecs(specs: any): string {
   let defs: any[]
   try { defs = typeof specs === 'string' ? JSON.parse(specs) : specs } catch { return '' }
   if (!Array.isArray(defs) || defs.length === 0) return ''
-  return defs.map((d: any) => d.name + (d.unit ? `（${d.unit}）` : '')).join('、')
+  return defs.map((d: any) => d.name + (d.unit ? `（${d.unit}）` : '')).join('\n')
 }
 function openView(c: any) {
   viewTarget.value = c

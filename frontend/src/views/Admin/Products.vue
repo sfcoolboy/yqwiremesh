@@ -152,7 +152,7 @@ function formatSpecs(p: any): string {
   return Object.entries(obj)
     .filter(([, v]) => v !== '' && v !== null && v !== undefined)
     .map(([k, v]) => `${labels.get(k) || '参数'}：${v}`)
-    .join('；')
+    .join('\n')
 }
 function openView(p: any) {
   viewTarget.value = p

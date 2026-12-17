@@ -40,6 +40,7 @@
           <col style="width:170px">
           <col style="width:96px">
           <col v-if="canAssign" style="width:150px">
+          <col style="width:96px">
         </colgroup>
         <thead>
           <tr>
@@ -53,8 +54,9 @@
             <th>询单内容</th>
             <th>来源</th>
             <th>IP地址</th>
-            <th>状态</th>
-            <th v-if="canAssign">分配给</th>
+            <th class="status-cell sticky-col col-status" :style="{ right: canAssign ? '246px' : '96px' }">状态</th>
+            <th v-if="canAssign" class="assign-cell sticky-col col-assign" :style="{ right: '96px' }">分配给</th>
+            <th class="detail-cell sticky-col col-detail">详情</th>
           </tr>
         </thead>
         <tbody>
@@ -69,15 +71,16 @@
             <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
             <td><span class="badge source" :class="q.source || 'other'">{{ sourceLabel(q.source) }}</span></td>
             <td class="ip-cell">{{ q.ip || '—' }}</td>
-            <td class="status-cell"><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
-            <td v-if="canAssign" class="assign-cell">
+            <td class="status-cell sticky-col col-status" :style="{ right: canAssign ? '246px' : '96px' }"><span class="badge" :class="q.status">{{ statusLabel(q.status) }}</span></td>
+            <td v-if="canAssign" class="assign-cell sticky-col col-assign" :style="{ right: '96px' }">
               <span v-if="q.assignedTo" class="assignee">{{ userName(q.assignedTo) }}</span>
               <button class="btn-assign" @click="openAssign(q)">
                 {{ q.assignedTo ? '重新分配' : '分配' }}
               </button>
             </td>
+            <td class="detail-cell sticky-col col-detail"><button class="btn-detail" @click="openDetail(q)">查看</button></td>
           </tr>
-          <tr v-if="!inquiries.length"><td :colspan="canAssign ? 12 : 11" class="empty">暂无询单</td></tr>
+          <tr v-if="!inquiries.length"><td :colspan="canAssign ? 13 : 12" class="empty">暂无询单</td></tr>
         </tbody>
       </table>
     </div>
@@ -310,7 +313,13 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .message-cell { cursor: pointer; text-wrap: balance; }
 .message-cell:hover { color: var(--yq-red); }
 .num { text-align: center; color: #999; font-size: 12px; }
-.status-cell, .assign-cell { white-space: nowrap; text-wrap: nowrap; background: linear-gradient(180deg, #f0fbe8 0%, #e4f5d6 100%); }
+.status-cell, .assign-cell, .detail-cell { white-space: nowrap; text-wrap: nowrap; background: #fff; }
+.sticky-col { position: sticky; z-index: 2; background: #fff; }
+.data-table thead .sticky-col { z-index: 3; background: #fff; }
+.col-detail { right: 0; }
+.col-status { box-shadow: -10px 0 16px -8px rgba(0, 0, 0, 0.22); }
+.btn-detail { background: #fff; color: var(--yq-red); border: 1px solid #f0c9c4; border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+.btn-detail:hover { background: #fff2f0; }
 .badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
 .badge.NEW { background: #fef3cd; color: #856404; }
 .badge.ASSIGNED { background: #d1ecf1; color: #0c5460; }
