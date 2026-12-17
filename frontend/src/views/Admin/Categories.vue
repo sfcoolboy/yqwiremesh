@@ -262,13 +262,18 @@ const viewFields = computed(() => {
   return [
     { label: '名称', value: c.nameEn },
     { label: '类型', value: c.type === 'NEWS' ? '新闻类目' : '产品类目' },
-    { label: 'Slug', value: c.slug || '' },
-    { label: '上级 ID', value: c.parentId ? String(c.parentId) : '' },
     { label: '排序', value: String(c.sort ?? '') },
     { label: '描述', value: c.description || '' },
-    { label: '参数定义', value: c.specs || '' },
+    { label: '参数定义', value: formatCategorySpecs(c.specs) },
   ]
 })
+function formatCategorySpecs(specs: any): string {
+  if (!specs) return ''
+  let defs: any[]
+  try { defs = typeof specs === 'string' ? JSON.parse(specs) : specs } catch { return '' }
+  if (!Array.isArray(defs) || defs.length === 0) return ''
+  return defs.map((d: any) => d.name + (d.unit ? `（${d.unit}）` : '')).join('、')
+}
 function openView(c: any) {
   viewTarget.value = c
 }

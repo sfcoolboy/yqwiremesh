@@ -222,11 +222,14 @@ const viewFields = computed(() => {
     { label: '描述', value: r.description || '' },
     { label: '类型', value: r.systemRole ? '系统角色' : '自定义角色' },
     { label: '用户数', value: String(r.userCount ?? 0) },
-    { label: '功能权限', value: (r.permissions || []).join(', ') },
+    { label: '功能权限', value: formatPermissionNames(r.permissions || []) },
     { label: '数据范围', value: dataScopeText(r) },
     { label: '负责人能力', value: assignableText(r) },
   ]
 })
+function formatPermissionNames(codes: string[]): string {
+  return codes.map((code) => permissions.value.find((p) => p.permissionCode === code)?.permissionName || code).join('、')
+}
 function openView(r: RoleDetail) {
   viewTarget.value = r
 }

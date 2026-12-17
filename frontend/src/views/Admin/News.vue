@@ -122,14 +122,27 @@ const viewFields = computed(() => {
   if (!n) return []
   return [
     { label: '标题', value: n.title },
-    { label: 'Slug', value: n.slug || '' },
     { label: '分类', value: categoryLabel(n.category) },
     { label: '发布日期', value: formatDate(n.publishDate) },
-    { label: '封面图', value: n.coverImageUrl || '' },
+    { label: '封面图', value: n.coverImageUrl ? '已上传' : '未上传' },
     { label: '摘要', value: n.summary || '' },
-    { label: '正文', value: (n.content || '').slice(0, 1200) },
+    { label: '正文', value: plainText(n.content).slice(0, 1200) },
   ]
 })
+function plainText(html: any): string {
+  if (!html) return ''
+  return String(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 function openView(n: any) {
   viewTarget.value = n
 }

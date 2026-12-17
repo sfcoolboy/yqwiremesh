@@ -124,14 +124,36 @@ const viewFields = computed(() => {
   if (!p) return []
   return [
     { label: '产品名称', value: p.name },
-    { label: 'Slug', value: p.slug || '' },
     { label: '分类', value: categoryName(p.categoryId) },
     { label: '排序', value: String(p.sort ?? '') },
-    { label: '图片', value: p.imageUrl || '' },
+    { label: '图片', value: p.imageUrl ? '已上传' : '未上传' },
     { label: '描述', value: p.description || '' },
-    { label: '规格', value: p.specs || '' },
+    { label: '规格参数', value: formatSpecs(p) },
   ]
 })
+function formatSpecs(p: any): string {
+  if (!p?.specs) return ''
+  let obj: Record<string, any>
+  try {
+    obj = typeof p.specs === 'string' ? JSON.parse(p.specs) : p.specs
+  } catch {
+    return String(p.specs)
+  }
+  if (!obj || typeof obj !== 'object') return String(obj)
+  const category = categories.value.find((c: any) => c.id === p.categoryId)
+  let defs: any[] = []
+  if (category?.specs) {
+    try { defs = JSON.parse(category.specs) } catch { defs = [] }
+  }
+  const labels = new Map<string, string>()
+  for (const d of defs) {
+    if (d?.id != null) labels.set(String(d.id), d.name + (d.unit ? `（${d.unit}）` : ''))
+  }
+  return Object.entries(obj)
+    .filter(([, v]) => v !== '' && v !== null && v !== undefined)
+    .map(([k, v]) => `${labels.get(k) || '参数'}：${v}`)
+    .join('；')
+}
 function openView(p: any) {
   viewTarget.value = p
 }
