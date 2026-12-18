@@ -4,6 +4,8 @@ After=docker.service
 Requires=docker.service
 
 [Service]
+User=ubuntu
+Group=ubuntu
 Type=oneshot
 WorkingDirectory=/opt/yqmetals
 ExecStart=/opt/yqmetals/deploy/auto-deploy.sh
