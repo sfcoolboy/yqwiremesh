@@ -160,6 +160,17 @@ function formatSpecValue(value: any, unit?: string): string {
 
 // 数据驱动的结构化数据：SSR/CSR 下统一由 unhead 注入，产品数据就绪后才产出。
 useHead({
+  title: () =>
+    product.value?.name
+      ? `${product.value.name} | YQ Wire Mesh`
+      : 'Product Details | YQ Wire Mesh',
+  meta: () =>
+    product.value?.name
+      ? [
+          { property: 'og:title', content: `${product.value.name} | YQ Wire Mesh` },
+          { name: 'twitter:title', content: `${product.value.name} | YQ Wire Mesh` },
+        ]
+      : [],
   script: () =>
     product.value
       ? [
