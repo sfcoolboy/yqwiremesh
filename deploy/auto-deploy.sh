@@ -9,6 +9,7 @@ mkdir -p logs deploy-state
 LOG_FILE="$APP_DIR/logs/auto-deploy.log"
 STATE_FILE="$APP_DIR/deploy-state/last-deploy.json"
 SHA_FILE="$APP_DIR/deploy-state/deployed_sha"
+LAST_TASK_FILE="$APP_DIR/deploy-state/last-content-task"
 
 exec 9>"$APP_DIR/.content-deploy.lock"
 if ! flock -n 9; then
@@ -30,6 +31,13 @@ fi
 NEW_IMAGE_ID="$(docker image inspect -f '{{.Id}}' "${IMAGE}:content-latest")"
 TASK_ID="$(docker image inspect -f '{{index .Config.Labels "yq.rebuild.task-id"}}' "${IMAGE}:content-latest" 2>/dev/null || true)"
 NEW_SHA="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "${IMAGE}:content-latest" 2>/dev/null || true)"
+if [ -z "$TASK_ID" ] || [ "$TASK_ID" = "<no value>" ]; then
+  exit 0
+fi
+if [ -f "$LAST_TASK_FILE" ] && [ "$TASK_ID" = "$(cat "$LAST_TASK_FILE")" ]; then
+  exit 0
+fi
+
 if [ -z "$NEW_SHA" ] || [ "$NEW_SHA" = "<no value>" ]; then
   NEW_SHA="$(git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || true)"
 fi
@@ -79,6 +87,7 @@ if [ "$HEALTH_OK" != "1" ]; then
 fi
 
 printf '%s\n' "${NEW_SHA:-}" > "$SHA_FILE"
+printf '%s\n' "$TASK_ID" > "$LAST_TASK_FILE"
 printf '{"taskId":"%s","status":"SUCCESS","sha":"%s","time":"%s"}\n' \
   "${TASK_ID:-}" "${NEW_SHA:-}" "$(date -Iseconds)" > "$STATE_FILE"
 log "content deploy success: task=${TASK_ID:-none} sha=${NEW_SHA:-unknown}"
