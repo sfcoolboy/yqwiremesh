@@ -3,7 +3,7 @@
     <PublicHeader />
     <section class="page-hero">
       <div class="yq-container">
-        <span class="yq-kicker">Product Category</span>
+        <span class="yq-kicker">{{ s("productCategory.kicker", "Product Category") }}</span>
         <h1>{{ category?.nameEn || "Products" }}</h1>
         <p v-if="category?.description">{{ category.description }}</p>
       </div>
@@ -20,7 +20,7 @@
       <div class="category-grid">
         <aside class="category-side">
           <div v-if="specDefs.length" class="specs-block">
-            <h3>Specifications</h3>
+            <h3>{{ s("productCategory.specs.title", "Specifications") }}</h3>
             <div class="spec-list">
               <div v-for="s in specDefs" :key="s.id ?? s.name" class="spec-row">
                 <span class="spec-label">{{ s.name }}</span>
@@ -29,9 +29,9 @@
             </div>
           </div>
           <div class="cluster-links">
-            <h3>Explore</h3>
-            <RouterLink to="/factory" class="cluster-link">Our Factory</RouterLink>
-            <RouterLink to="/about" class="cluster-link">About YQ Wire Mesh</RouterLink>
+            <h3>{{ s("productCategory.explore.title", "Explore") }}</h3>
+            <RouterLink to="/factory" class="cluster-link">{{ s("productCategory.factory.link", "Our Factory") }}</RouterLink>
+            <RouterLink to="/about" class="cluster-link">{{ s("productCategory.about.link", "About YQ Wire Mesh") }}</RouterLink>
           </div>
         </aside>
 
@@ -57,15 +57,15 @@
             </RouterLink>
           </div>
           <div v-else class="empty-state">
-            <p>No products listed in this category yet. Contact us for available specifications and quotes.</p>
+            <p>{{ s("productCategory.empty", "No products listed in this category yet. Contact us for available specifications and quotes.") }}</p>
           </div>
         </main>
       </div>
     </div>
     <div class="yq-container page-section not-found" v-else-if="!loading">
-      <h1>Category not found</h1>
-      <p>The requested product category is not available.</p>
-      <RouterLink to="/products" class="btn-primary">Back to Products</RouterLink>
+      <h1>{{ s("productCategory.notFound.title", "Category not found") }}</h1>
+      <p>{{ s("productCategory.notFound.desc", "The requested product category is not available.") }}</p>
+      <RouterLink to="/products" class="btn-primary">{{ s("productCategory.notFound.back", "Back to Products") }}</RouterLink>
     </div>
     <PublicFooter />
   </div>
@@ -81,6 +81,9 @@ import GeoContentSections from "../../components/GeoContentSections.vue";
 import { parseContentSections } from "../../composables/contentSections";
 import { categoryPageSchema } from "../../composables/useMeta";
 import { useSsrData } from "../../composables/useSsrData";
+
+const { data: settings } = useSsrData<Record<string, string>>("productCategory.settings", async () => await api.settings.publicGet(), {})
+const s = (k: string, fallback: string) => settings.value[k] || fallback
 import { api } from "../../api";
 
 const route = useRoute();

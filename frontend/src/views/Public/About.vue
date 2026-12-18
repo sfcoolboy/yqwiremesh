@@ -4,28 +4,28 @@
     <section class="page-hero">
       <div class="hero-bg" :style="heroImage ? { backgroundImage: `url(${heroImage})` } : {}" />
       <div class="yq-container">
-        <span class="yq-kicker">Company Profile</span>
-        <h1>About YQ Wire Mesh</h1>
-        <p>Your trusted partner for steel grating and wire mesh solutions.</p>
+        <span class="yq-kicker">{{ s("about.hero.kicker", "Company Profile") }}</span>
+        <h1>{{ s("about.hero.title", "About YQ Wire Mesh") }}</h1>
+        <p>{{ s("about.hero.desc", "Your trusted partner for steel grating and wire mesh solutions.") }}</p>
       </div>
     </section>
 
     <section class="section">
       <div class="yq-container narrow">
-        <h2>Who We Are</h2>
-        <p>Anping Yuanquan Metals Int&apos;l Co., Ltd. is a professional manufacturer and exporter based in Anping County, Hebei Province — known as the &apos;Hometown of Wire Mesh&apos; in China. Since 2005, we have been producing high-quality steel grating and galvanized steel wire products for clients around the world.</p>
-        <p>Our factory covers over 20,000 square meters with modern CNC cutting machines, automated welding lines, and hot-dip galvanizing facilities. Every product undergoes strict quality inspection before shipment.</p>
+        <h2>{{ s("about.who.title", "Who We Are") }}</h2>
+        <p>{{ s("about.who.p1", "Anping Yuanquan Metals Int'l Co., Ltd. is a professional manufacturer and exporter based in Anping County, Hebei Province — known as the 'Hometown of Wire Mesh' in China. Since 2005, we have been producing high-quality steel grating and galvanized steel wire products for clients around the world.") }}</p>
+        <p>{{ s("about.who.p2", "Our factory covers over 20,000 square meters with modern CNC cutting machines, automated welding lines, and hot-dip galvanizing facilities. Every product undergoes strict quality inspection before shipment.") }}</p>
       </div>
     </section>
 
     <section class="section alt">
       <div class="yq-container narrow">
-        <h2>Why Choose Us</h2>
+        <h2>{{ s("about.why.title", "Why Choose Us") }}</h2>
         <div class="why-grid">
-          <div class="why-item"><strong>18+ Years</strong><span>of manufacturing experience</span></div>
-          <div class="why-item"><strong>ISO Certified</strong><span>Quality management system</span></div>
-          <div class="why-item"><strong>50+ Countries</strong><span>Served worldwide</span></div>
-          <div class="why-item"><strong>OEM/ODM</strong><span>Custom sizes and specs welcome</span></div>
+          <div class="why-item"><strong>{{ s("about.why.1.value", "18+ Years") }}</strong><span>{{ s("about.why.1.label", "of manufacturing experience") }}</span></div>
+          <div class="why-item"><strong>{{ s("about.why.2.value", "ISO Certified") }}</strong><span>{{ s("about.why.2.label", "Quality management system") }}</span></div>
+          <div class="why-item"><strong>{{ s("about.why.3.value", "50+ Countries") }}</strong><span>{{ s("about.why.3.label", "Served worldwide") }}</span></div>
+          <div class="why-item"><strong>{{ s("about.why.4.value", "OEM/ODM") }}</strong><span>{{ s("about.why.4.label", "Custom sizes and specs welcome") }}</span></div>
         </div>
       </div>
     </section>
@@ -33,38 +33,38 @@
 
     <section class="section capabilities-section">
       <div class="yq-container narrow">
-        <h2>Our Capabilities</h2>
-        <p class="capabilities-lead">Quantified capacity, scale, and certifications — designed for buyers who need verifiable numbers.</p>
+        <h2>{{ s("about.capabilities.title", "Our Capabilities") }}</h2>
+        <p class="capabilities-lead">{{ s("about.capabilities.lead", "Quantified capacity, scale, and certifications — designed for buyers who need verifiable numbers.") }}</p>
         <div class="capabilities-grid">
-          <div class="capability-item" v-if="capacity"><strong>{{ capacity }}</strong><span>Annual Production Capacity</span></div>
-          <div class="capability-item" v-if="factoryArea"><strong>{{ factoryArea }}</strong><span>Factory Area</span></div>
-          <div class="capability-item" v-if="certifications"><strong>{{ certifications }}</strong><span>Certifications &amp; Standards</span></div>
-          <div class="capability-item" v-if="products"><strong>{{ products }}</strong><span>Main Products</span></div>
+          <div class="capability-item" v-if="capacity"><strong>{{ capacity }}</strong><span>{{ s("about.capabilities.capacity.label", "Annual Production Capacity") }}</span></div>
+          <div class="capability-item" v-if="factoryArea"><strong>{{ factoryArea }}</strong><span>{{ s("about.capabilities.area.label", "Factory Area") }}</span></div>
+          <div class="capability-item" v-if="certifications"><strong>{{ certifications }}</strong><span>{{ s("about.capabilities.cert.label", "Certifications & Standards") }}</span></div>
+          <div class="capability-item" v-if="products"><strong>{{ products }}</strong><span>{{ s("about.capabilities.products.label", "Main Products") }}</span></div>
         </div>
       </div>
     </section>    <!-- Contact form -->
     <section id="contact" class="section contact-section">
       <div class="yq-container">
-        <h2>Contact Us</h2>
-        <p>Send us your inquiry and our team will get back to you within 24 hours.</p>
+        <h2>{{ s("about.contact.title", "Contact Us") }}</h2>
+        <p>{{ s("about.contact.desc", "Send us your inquiry and our team will get back to you within 24 hours.") }}</p>
         <div class="form-grid">
           <form class="form-right" @submit.prevent="submit">
             <div class="field">
-              <label>Full Name *</label>
-              <input v-model="form.name" type="text" required placeholder="Your name" />
+              <label>{{ s("about.form.name", "Full Name *") }}</label>
+              <input v-model="form.name" type="text" required :placeholder="s('about.form.name.placeholder', 'Your name')" />
             </div>
             <div class="field">
-              <label>Company</label>
-              <input v-model="form.company" type="text" placeholder="Company name" />
+              <label>{{ s("about.form.company", "Company") }}</label>
+              <input v-model="form.company" type="text" :placeholder="s('about.form.company.placeholder', 'Company name')" />
             </div>
             <div class="field">
-              <label>Email *</label>
-              <input v-model="form.email" type="email" required placeholder="your@email.com" />
+              <label>{{ s("about.form.email", "Email *") }}</label>
+              <input v-model="form.email" type="email" required :placeholder="s('about.form.email.placeholder', 'your@email.com')" />
             </div>
             <div class="field">
-              <label>Country / Region</label>
+              <label>{{ s("about.form.country", "Country / Region") }}</label>
               <select v-model="form.country">
-                <option value="">Select a country / region...</option>
+                <option value="">{{ s("about.form.country.placeholder", "Select a country / region...") }}</option>
                 <optgroup label="Southeast Asia">
                   <option>Vietnam</option><option>Thailand</option><option>Malaysia</option>
                   <option>Indonesia</option><option>Philippines</option><option>Singapore</option>
@@ -124,17 +124,17 @@
               </select>
             </div>
             <div class="field">
-              <label>Interested Product</label>
-              <input v-model="form.interestedProduct" type="text" placeholder="e.g. Steel Grating 25x25, Galvanized Wire" />
+              <label>{{ s("about.form.product", "Interested Product") }}</label>
+              <input v-model="form.interestedProduct" type="text" :placeholder="s('about.form.product.placeholder', 'e.g. Steel Grating 25x25, Galvanized Wire')" />
             </div>
             <div class="field">
-              <label>Inquiry Message *</label>
-              <textarea v-model="form.message" rows="5" required placeholder="Describe your requirements, specifications, quantity..."></textarea>
+              <label>{{ s("about.form.message", "Inquiry Message *") }}</label>
+              <textarea v-model="form.message" rows="5" required :placeholder="s('about.form.message.placeholder', 'Describe your requirements, specifications, quantity...')"></textarea>
             </div>
             <button type="submit" class="btn-submit" :disabled="submitting">
-              {{ submitting ? 'Sending...' : 'Submit Inquiry' }}
+              {{ submitting ? s('about.form.sending', 'Sending...') : s('about.form.submit', 'Submit Inquiry') }}
             </button>
-            <p v-if="success" class="success-msg">Thank you! We will contact you shortly.</p>
+            <p v-if="success" class="success-msg">{{ s("about.form.success", "Thank you! We will contact you shortly.") }}</p>
             <p v-if="error" class="error-msg">{{ error }}</p>
           </form>
         </div>
@@ -166,6 +166,7 @@ const { data: settings } = useSsrData<Record<string, string>>(
   },
   {}
 )
+const s = (k: string, fallback: string) => settings.value[k] || fallback
 const { data: heroData } = useSsrData<string | null>(
   "about.hero",
   async () => {
@@ -194,6 +195,8 @@ const form = ref({ name: '', company: '', email: '', country: '', interestedProd
 
 // About 页结构化数据：SSR/CSR 下统一由 unhead 注入，设置就绪后才产出（路由级 useRouteMeta 不重复注入）。
 useHead({
+  title: () => s("seo.about.title", "About Us | YQ Wire Mesh - Steel Grating Manufacturer Since 2005"),
+  meta: () => [{ name: "description", content: s("seo.about.description", "Learn about Anping Yuanquan Metals Int'l Co., Ltd. - a professional steel grating and wire mesh manufacturer and exporter based in Anping, China.") }],
   script: () => [
     {
       type: 'application/ld+json',

@@ -3,9 +3,9 @@
     <PublicHeader />
     <section class="page-hero">
       <div class="yq-container">
-        <span class="yq-kicker">Product Range</span>
-        <h1>Products</h1>
-        <p>Explore our full range of metal grating and wire mesh solutions.</p>
+        <span class="yq-kicker">{{ s("products.hero.kicker", "Product Range") }}</span>
+        <h1>{{ s("products.hero.title", "Products") }}</h1>
+        <p>{{ s("products.hero.desc", "Explore our full range of metal grating and wire mesh solutions.") }}</p>
       </div>
     </section>
     <div class="yq-container page-section">
@@ -14,7 +14,7 @@
       </div>
       <div v-else class="products-layout">
         <aside class="sidebar">
-          <h3>Categories</h3>
+          <h3>{{ s("products.categories.title", "Categories") }}</h3>
           <div class="category-list">
             <div
               v-for="cat in categories"
@@ -42,15 +42,15 @@
               <div class="p-img empty" v-else />
               <div class="p-info">
                 <h4>{{ p.name }}</h4>
-                <span class="product-link">View details →</span>
+                <span class="product-link">{{ s("products.view", "View details →") }}</span>
               </div>
             </div>
           </div>
           <div v-if="selectedCat && !products.length" class="empty-state">
-            <p>No products listed yet. Contact us for details.</p>
+            <p>{{ s("products.empty", "No products listed yet. Contact us for details.") }}</p>
           </div>
           <div v-if="selectedCat?.children?.length" class="subcats">
-            <h3>Subcategories</h3>
+            <h3>{{ s("products.subcategories.title", "Subcategories") }}</h3>
             <div class="subcat-grid">
               <div v-for="sc in selectedCat.children" :key="sc.id" class="subcat-card" @click="selectSub(sc)">
                 <div
@@ -79,6 +79,14 @@ import { useRoute, useRouter } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
 import { useSsrData } from "../../composables/useSsrData";
+import { useHead } from "@unhead/vue";
+
+const { data: settings } = useSsrData<Record<string, string>>("products.settings", async () => await api.settings.publicGet(), {})
+const s = (k: string, fallback: string) => settings.value[k] || fallback
+useHead({
+  title: () => s("seo.products.title", "Products | Steel Grating & Wire Mesh - YQ Wire Mesh"),
+  meta: () => [{ name: "description", content: s("seo.products.description", "Browse our full product range: steel grating and galvanized steel wire. Custom sizes and specifications available.") }],
+})
 import { api } from "../../api";
 
 const route = useRoute();

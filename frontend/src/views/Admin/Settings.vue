@@ -1,133 +1,401 @@
 ﻿<template>
-  <div style="flex:1;min-height:0;overflow-y:auto;padding:16px 24px 24px;">
-    <div class="header"><h1>前台内容管理</h1></div>
-
-    <div class="panel">
-      <h2>首页与公司信息</h2>
-      <p class="hint">首页背景图用于首页首屏（顶部大图）区域。上传或移除图片后会自动保存，前台刷新页面即可生效。</p>
-      <div class="field">
-        <label>首页主标题</label>
-        <input v-model="form['hero.title']" placeholder="Professional Metal Grating & Wire Mesh Solutions" />
-      </div>
-      <div class="field">
-        <label>首页副标题</label>
-        <textarea v-model="form['hero.subtitle']" rows="2" placeholder="Trusted by builders and contractors worldwide since 2005." />
-      </div>
-      <div class="field">
-        <label>首页背景图</label>
-        <input type="file" accept="image/*" @change="onHeroImage" />
-        <img v-if="form['hero.image']" :src="form['hero.image']" class="preview" />
-        <button v-if="form['hero.image']" class="btn-clear" @click="removeHeroImage">移除背景图</button>
-      </div>
-      <div class="field"><label>联系电话</label><input v-model="form['company.phone']" placeholder="+86 ..." /></div>
-      <div class="field"><label>公司地址</label><input v-model="form['company.address']" placeholder="No. 229, Chengnan Industrial Park, Anping County, Hebei, China" /></div>
-      <div class="field"><label>主要市场</label><input v-model="form['company.markets']" placeholder="" /></div>
-    </div>
-    <div class="panel">
-      <h2>公司信息（GEO）</h2>
-      <p class="hint">影响前台 schema.org 元数据和 AI 引用。可留空，前台会使用硬编码默认值。</p>
-      <div class="field"><label>公司法定名称</label><input v-model="form['company.name']" placeholder="Anping Yuanquan Metals Int'l Co., Ltd." /></div>
-      <div class="field"><label>品牌/简称</label><input v-model="form['company.trading.name']" placeholder="YQ Wire Mesh" /></div>
-      <div class="field"><label>认证（逗号分隔）</label><input v-model="form['company.certifications']" placeholder="ISO 9001:2015, ASTM A36, BS 4592" /></div>
-      <div class="field"><label>年产能</label><input v-model="form['company.annual.capacity']" placeholder="15,000 tons" /></div>
-      <div class="field"><label>工厂面积</label><input v-model="form['company.factory.area']" placeholder="20,000 m²" /></div>
-      <div class="field"><label>主营产品</label><textarea v-model="form['company.products']" rows="2" placeholder="Steel grating, galvanized steel wire, wire mesh panels"></textarea></div>
-    </div>
-
-    <div class="panel">
-      <h2>首页内容</h2>
-      <p class="hint">首页“为什么选择我们”“品质保证”“常见问题”区块的文案，留空时前台使用默认英文内容。</p>
-      <div class="field"><label>优势区块标题</label><input v-model="form['home.why.title']" placeholder="Your trusted partner for industrial metal products" /></div>
-      <div v-for="i in 4" :key="'why' + i" class="sub-group">
-        <div class="sub-title">优势 {{ i }}</div>
-        <div class="field"><label>标题</label><input v-model="form['home.why.' + i + '.title']" /></div>
-        <div class="field"><label>描述</label><textarea v-model="form['home.why.' + i + '.desc']" rows="2" /></div>
-      </div>
-      <div class="field"><label>品质保证标题</label><input v-model="form['home.quality.title']" placeholder="Quality first. Service foremost." /></div>
-      <div class="field"><label>品质保证描述</label><textarea v-model="form['home.quality.desc']" rows="3" /></div>
-      <div v-for="i in 4" :key="'faq' + i" class="sub-group">
-        <div class="sub-title">常见问题 {{ i }}</div>
-        <div class="field"><label>问题</label><input v-model="form['home.faq.' + i + '.q']" /></div>
-        <div class="field"><label>回答</label><textarea v-model="form['home.faq.' + i + '.a']" rows="2" /></div>
+  <div class="page">
+    <div class="page-header">
+      <h1>前台文案管理</h1>
+      <div class="tabs">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          :class="{ active: activeTab === tab.key }"
+          @click="activeTab = tab.key"
+        >{{ tab.label }}</button>
       </div>
     </div>
 
-    <div v-if="saveError" class="save-error">{{ saveError }}</div>
-    <div v-if="saved" class="save-success">已保存</div>
-    <div class="actions">
-      <button v-if="canEdit" @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
+    <div class="page-body">
+      <div v-if="activeTabData.seo?.length" class="copy-card seo-card">
+        <h2>SEO 标题与描述</h2>
+        <p class="hint">搜索引擎结果页显示的标题和描述，留空时使用页面默认值。</p>
+        <div class="seo-grid">
+          <div v-for="field in activeTabData.seo" :key="field.key" class="field">
+            <label>{{ field.label }}</label>
+            <textarea v-if="field.type === 'textarea'" v-model="form[field.key]" :rows="field.rows || 2" />
+            <input v-else v-model="form[field.key]" />
+            <button type="button" class="btn-reset-field" @click="resetField(field)">恢复默认</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="copy-columns">
+        <div v-for="card in activeTabData.cards" :key="card.title" class="copy-card">
+          <h2>{{ card.title }}</h2>
+          <p v-if="card.desc" class="hint">{{ card.desc }}</p>
+          <div v-for="field in card.fields" :key="field.key" class="field">
+            <label>{{ field.label }}</label>
+            <textarea
+              v-if="field.type === 'textarea'"
+              v-model="form[field.key]"
+              :rows="field.rows || 2"
+              :placeholder="field.placeholder || ''"
+            />
+            <input v-else v-model="form[field.key]" :placeholder="field.placeholder || ''" />
+            <button type="button" class="btn-reset-field" @click="resetField(field)">恢复默认</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="saveError" class="save-error">{{ saveError }}</div>
+      <div v-if="saved" class="save-success">文案已保存。预渲染站点需重新构建后前台静态 HTML 才会更新。</div>
+      <div class="actions">
+        <button v-if="canEdit" @click="save" class="btn-save" :disabled="saving">
+          {{ saving ? '保存中...' : '保存文案' }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 
-const form = ref<Record<string, string>>({
-  'hero.title': 'Professional Metal Grating & Wire Mesh Solutions',
-  'hero.subtitle': 'Trusted by builders and contractors worldwide since 2005.',
-  'hero.image': '',
-  'company.phone': '',
-  'company.address': 'No. 229, Chengnan Industrial Park, Anping County, Hebei, China',
-  'company.markets': '',
-  'company.name': '',
-  'company.trading.name': '',
-  'company.certifications': '',
-  'company.annual.capacity': '',
-  'company.factory.area': '',
-  'company.products': '',
-  'home.why.title': '',
-  'home.why.1.title': '', 'home.why.1.desc': '',
-  'home.why.2.title': '', 'home.why.2.desc': '',
-  'home.why.3.title': '', 'home.why.3.desc': '',
-  'home.why.4.title': '', 'home.why.4.desc': '',
-  'home.quality.title': '', 'home.quality.desc': '',
-  'home.faq.1.q': '', 'home.faq.1.a': '',
-  'home.faq.2.q': '', 'home.faq.2.a': '',
-  'home.faq.3.q': '', 'home.faq.3.a': '',
-  'home.faq.4.q': '', 'home.faq.4.a': '',
-})
-const canEdit = computed(() => hasPermission('settings.edit'))
+type FieldType = 'text' | 'textarea'
+interface CopyField {
+  key: string
+  label: string
+  type?: FieldType
+  default: string
+  placeholder?: string
+  rows?: number
+}
+interface CopyCard {
+  title: string
+  desc?: string
+  fields: CopyField[]
+}
+interface CopyTab {
+  key: string
+  label: string
+  seo?: CopyField[]
+  cards: CopyCard[]
+}
+
+const f = (key: string, label: string, def: string, type: FieldType = 'text', placeholder = '', rows = 2): CopyField =>
+  ({ key, label, default: def, type, placeholder, rows })
+
+const tabs: CopyTab[] = [
+  {
+    key: 'global',
+    label: '全局文案',
+    cards: [
+      {
+        title: 'Header 文案',
+        fields: [
+          f('global.header.nav.home', '导航：首页', 'Home'),
+          f('global.header.nav.products', '导航：产品', 'Products'),
+          f('global.header.nav.factory', '导航：工厂', 'Factory'),
+          f('global.header.nav.news', '导航：新闻', 'News'),
+          f('global.header.nav.about', '导航：关于', 'About'),
+          f('global.header.cta', '右上角按钮', 'Request a quote'),
+        ],
+      },
+      {
+        title: 'Footer 文案',
+        fields: [
+          f('global.footer.desc', '公司简介', 'Professional metal grating and wire mesh manufacturer since 2005.', 'textarea', '', 2),
+          f('global.footer.products.title', 'Products 栏目标题', 'Products'),
+          f('global.footer.company.title', 'Company 栏目标题', 'Company'),
+          f('global.footer.contact.title', 'Contact 栏目标题', 'Contact'),
+          f('global.footer.email', 'Email', 'sales@yqwiremesh.com'),
+          f('global.footer.copyright', '版权后缀', 'All rights reserved.'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'home',
+    label: '首页文案',
+    seo: [
+      f('seo.home.title', 'SEO 标题', "Anping Yuanquan Metals Int'l Co., Ltd. | Steel Grating & Galvanized Wire"),
+      f('seo.home.description', 'SEO 描述', 'China-based manufacturer and exporter of steel grating and galvanized steel wire. Serving customers worldwide since 2005. ISO-certified quality, OEM/ODM support.', 'textarea', '', 3),
+    ],
+    cards: [
+      {
+        title: '首页与公司信息',
+        desc: '首页首屏与公司联系信息。',
+        fields: [
+          f('home.hero.kicker', 'Hero 上方小字', 'EST. 2005 · ANPING, CHINA'),
+          f('hero.title', '首页主标题', 'Professional Metal Grating & Wire Mesh Solutions'),
+          f('hero.subtitle', '首页副标题', 'Trusted by builders and contractors worldwide since 2005.', 'textarea', '', 2),
+          f('home.hero.primaryCta', '主按钮文字', 'Explore Products'),
+          f('home.hero.secondaryCta', '次按钮文字', 'Request a Quote'),
+          f('company.phone', '联系电话', ''),
+          f('company.address', '公司地址', 'No. 229, Chengnan Industrial Park, Anping County, Hebei, China'),
+          f('company.markets', '主要市场', ''),
+        ],
+      },
+      {
+        title: '公司信息（GEO）',
+        desc: '影响结构化数据与 AI 引用。',
+        fields: [
+          f('company.name', '公司法定名称', "Anping Yuanquan Metals Int'l Co., Ltd."),
+          f('company.trading.name', '品牌/简称', 'YQ Wire Mesh'),
+          f('company.certifications', '认证（逗号分隔）', ''),
+          f('company.annual.capacity', '年产能', ''),
+          f('company.factory.area', '工厂面积', ''),
+          f('company.products', '主营产品', '', 'textarea', '', 2),
+        ],
+      },
+      {
+        title: '首页内容',
+        desc: 'Why / About / Quality / FAQ / CTA。',
+        fields: [
+          f('home.why.badge', '优势区徽章', 'Why Choose YQ Wire Mesh'),
+          f('home.why.title', '优势区标题', 'Your trusted partner for industrial metal products'),
+          f('home.why.lead', '优势区引导段', 'Steel grating and galvanized wire manufactured in Anping, China, with full traceability from raw material to shipment.', 'textarea', '', 2),
+          f('home.why.1.title', '优势 1 标题', 'Complete manufacturing capability'),
+          f('home.why.1.desc', '优势 1 描述', 'CNC cutting, automated welding and hot-dip galvanizing under one roof.', 'textarea'),
+          f('home.why.2.title', '优势 2 标题', 'Quality traceability'),
+          f('home.why.2.desc', '优势 2 描述', 'Dimensional, coating and load checks on every production batch.', 'textarea'),
+          f('home.why.3.title', '优势 3 标题', '20 years of export experience'),
+          f('home.why.3.desc', '优势 3 描述', 'Serving buyers worldwide since 2005.', 'textarea'),
+          f('home.why.4.title', '优势 4 标题', 'OEM / ODM support'),
+          f('home.why.4.desc', '优势 4 描述', 'Custom sizes, finishes and packing for your project specifications.', 'textarea'),
+          f('home.about.kicker', 'About 区徽章', 'About YQ Wire Mesh'),
+          f('home.about.title', 'About 区标题', 'Manufacturing metal solutions since 2005'),
+          f('home.about.p1', 'About 第一段', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.', 'textarea', '', 3),
+          f('home.about.p2', 'About 第二段', 'Our 20,000 m² facility combines CNC cutting, automated welding and hot-dip galvanizing with in-house quality control on every batch.', 'textarea', '', 3),
+          f('home.about.cta', 'About 区按钮', 'Learn More'),
+          f('home.quality.kicker', 'Quality 徽章', 'Quality Control'),
+          f('home.quality.title', 'Quality 标题', 'Quality first. Service foremost.'),
+          f('home.quality.desc', 'Quality 描述', 'Delivering high-quality metal products is the heart of what we do. Every batch passes dimensional, coating and load checks before shipment, backed by full traceability from raw material to delivery.', 'textarea', '', 3),
+          f('home.quality.cta', 'Quality 区按钮', 'View Our Factory'),
+          f('home.faq.kicker', 'FAQ 徽章', 'FAQ'),
+          f('home.faq.title', 'FAQ 标题', 'Frequently Asked Questions'),
+          f('home.faq.1.q', 'FAQ 1 问题', ''),
+          f('home.faq.1.a', 'FAQ 1 回答', '', 'textarea'),
+          f('home.faq.2.q', 'FAQ 2 问题', ''),
+          f('home.faq.2.a', 'FAQ 2 回答', '', 'textarea'),
+          f('home.faq.3.q', 'FAQ 3 问题', ''),
+          f('home.faq.3.a', 'FAQ 3 回答', '', 'textarea'),
+          f('home.faq.4.q', 'FAQ 4 问题', ''),
+          f('home.faq.4.a', 'FAQ 4 回答', '', 'textarea'),
+          f('home.cta.kicker', 'CTA 徽章', 'Get in touch'),
+          f('home.cta.title', 'CTA 标题', 'Ready to work with us?'),
+          f('home.cta.desc', 'CTA 描述', 'Send your specification and quantity — our team replies within 24 hours.', 'textarea'),
+          f('home.cta.button', 'CTA 按钮', 'Request a Quote'),
+        ],
+      },
+      {
+        title: '首页其他模块',
+        desc: 'Stats / Products / News。',
+        fields: [
+          f('home.stats.years', '统计：年限', '18+'),
+          f('home.stats.years_label', '统计：年限标签', 'Years of Experience'),
+          f('home.stats.area', '统计：面积', '20,000 m²'),
+          f('home.stats.area_label', '统计：面积标签', 'Factory Area'),
+          f('home.stats.countries', '统计：国家数', '50+'),
+          f('home.stats.countries_label', '统计：国家标签', 'Countries Served'),
+          f('home.stats.cert', '统计：认证', 'ISO 9001'),
+          f('home.stats.cert_label', '统计：认证标签', 'Quality Certified'),
+          f('home.products.kicker', 'Products 区徽章', 'Our Products'),
+          f('home.products.title', 'Products 区标题', 'Built for demanding industrial projects'),
+          f('home.products.cta', 'Products 区按钮', 'View All Products →'),
+          f('home.products.fallback', '产品卡片兜底描述', 'Engineered metal products for industrial and construction use.', 'textarea'),
+          f('home.products.view', '产品卡片链接文字', 'View details →'),
+          f('home.news.kicker', 'News 区徽章', 'Latest Information'),
+          f('home.news.title', 'News 区标题', 'News & Insights'),
+          f('home.news.cta', 'News 区按钮', 'View All News →'),
+          f('home.news.empty', 'News 空状态', 'News is being updated. Please check back soon.'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'products',
+    label: '产品页文案',
+    seo: [
+      f('seo.products.title', 'SEO 标题', 'Products | Steel Grating & Wire Mesh - YQ Wire Mesh'),
+      f('seo.products.description', 'SEO 描述', 'Browse our full product range: steel grating and galvanized steel wire. Custom sizes and specifications available.', 'textarea', '', 3),
+    ],
+    cards: [
+      {
+        title: '产品列表页',
+        fields: [
+          f('products.hero.kicker', '页面徽章', 'Product Range'),
+          f('products.hero.title', '页面标题', 'Products'),
+          f('products.hero.desc', '页面介绍', 'Explore our full range of metal grating and wire mesh solutions.', 'textarea'),
+          f('products.categories.title', 'Categories 标题', 'Categories'),
+          f('products.subcategories.title', 'Subcategories 标题', 'Subcategories'),
+          f('products.empty', '空状态', 'No products listed yet. Contact us for details.'),
+          f('products.view', '卡片链接文字', 'View details →'),
+        ],
+      },
+      {
+        title: '分类页与详情页',
+        fields: [
+          f('productCategory.kicker', '分类页徽章', 'Product Category'),
+          f('productCategory.specs.title', 'Specifications 标题', 'Specifications'),
+          f('productCategory.explore.title', 'Explore 标题', 'Explore'),
+          f('productCategory.factory.link', 'Factory 链接文字', 'Our Factory'),
+          f('productCategory.about.link', 'About 链接文字', 'About YQ Wire Mesh'),
+          f('productCategory.empty', '分类空状态', 'No products listed in this category yet. Contact us for available specifications and quotes.', 'textarea'),
+          f('productCategory.notFound.title', '未找到标题', 'Category not found'),
+          f('productCategory.notFound.desc', '未找到描述', 'The requested product category is not available.', 'textarea'),
+          f('productCategory.notFound.back', '未找到返回按钮', 'Back to Products'),
+          f('productDetail.back', '详情页返回文字', '← Back to Products'),
+          f('productDetail.specs.title', '详情页规格标题', 'Product Specifications'),
+          f('productDetail.quote', '详情页询价按钮', 'Request a Quote'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'news',
+    label: '新闻页文案',
+    seo: [
+      f('seo.news.title', 'SEO 标题', 'News & Insights | Industry Updates - YQ Wire Mesh'),
+      f('seo.news.description', 'SEO 描述', 'Latest company news, industry trends, and exhibition highlights from Anping Yuanquan Metals.', 'textarea', '', 3),
+    ],
+    cards: [
+      {
+        title: '新闻列表页',
+        fields: [
+          f('news.hero.kicker', '页面徽章', 'Latest Information'),
+          f('news.hero.title', '页面标题', 'News & Insights'),
+          f('news.hero.desc', '页面介绍', 'Company updates, industry trends, and exhibition highlights.', 'textarea'),
+          f('news.empty', '空状态', 'No news articles found.'),
+        ],
+      },
+      {
+        title: '新闻详情页',
+        fields: [
+          f('newsDetail.back', '返回文字', '← Back to News'),
+          f('newsDetail.sourcePrefix', '来源前缀', 'Source:'),
+          f('newsDetail.authorPrefix', '作者前缀', 'By'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'factory',
+    label: '工厂页文案',
+    seo: [
+      f('seo.factory.title', 'SEO 标题', 'Our Factory | Manufacturing Facility Tour - YQ Wire Mesh'),
+      f('seo.factory.description', 'SEO 描述', 'Tour our 20,000 m2 production facility No. 229, Chengnan Industrial Park, Anping County, Hebei. CNC cutting, automated welding, and hot-dip galvanizing capabilities.', 'textarea', '', 3),
+    ],
+    cards: [
+      {
+        title: '工厂页 Hero',
+        fields: [
+          f('factory.hero.kicker', '页面徽章', 'Inside Our Facility'),
+          f('factory.hero.title', '页面标题', 'Our Factory'),
+          f('factory.hero.desc', '页面介绍', 'See where quality metal products are made — Anping, Hebei, China.', 'textarea'),
+        ],
+      },
+      {
+        title: '图库与空状态',
+        fields: [
+          f('factory.empty', '空状态', 'Factory photos are being updated. Please check back soon.'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'about',
+    label: 'About 页文案',
+    seo: [
+      f('seo.about.title', 'SEO 标题', 'About Us | YQ Wire Mesh - Steel Grating Manufacturer Since 2005'),
+      f('seo.about.description', 'SEO 描述', "Learn about Anping Yuanquan Metals Int'l Co., Ltd. - a professional steel grating and wire mesh manufacturer and exporter based in Anping, China.", 'textarea', '', 3),
+    ],
+    cards: [
+      {
+        title: '公司介绍',
+        fields: [
+          f('about.hero.kicker', '页面徽章', 'Company Profile'),
+          f('about.hero.title', '页面标题', 'About YQ Wire Mesh'),
+          f('about.hero.desc', '页面介绍', 'Your trusted partner for steel grating and wire mesh solutions.', 'textarea'),
+          f('about.who.title', 'Who We Are 标题', 'Who We Are'),
+          f('about.who.p1', 'Who We Are 第一段', "Anping Yuanquan Metals Int'l Co., Ltd. is a professional manufacturer and exporter based in Anping County, Hebei Province — known as the 'Hometown of Wire Mesh' in China. Since 2005, we have been producing high-quality steel grating and galvanized steel wire products for clients around the world.", 'textarea', '', 4),
+          f('about.who.p2', 'Who We Are 第二段', 'Our factory covers over 20,000 square meters with modern CNC cutting machines, automated welding lines, and hot-dip galvanizing facilities. Every product undergoes strict quality inspection before shipment.', 'textarea', '', 4),
+          f('about.why.title', 'Why Choose Us 标题', 'Why Choose Us'),
+          f('about.why.1.value', '优势 1 数值', '18+ Years'),
+          f('about.why.1.label', '优势 1 说明', 'of manufacturing experience'),
+          f('about.why.2.value', '优势 2 数值', 'ISO Certified'),
+          f('about.why.2.label', '优势 2 说明', 'Quality management system'),
+          f('about.why.3.value', '优势 3 数值', '50+ Countries'),
+          f('about.why.3.label', '优势 3 说明', 'Served worldwide'),
+          f('about.why.4.value', '优势 4 数值', 'OEM/ODM'),
+          f('about.why.4.label', '优势 4 说明', 'Custom sizes and specs welcome'),
+        ],
+      },
+      {
+        title: '能力与联系',
+        fields: [
+          f('about.capabilities.title', 'Capabilities 标题', 'Our Capabilities'),
+          f('about.capabilities.lead', 'Capabilities 引导', 'Quantified capacity, scale, and certifications — designed for buyers who need verifiable numbers.', 'textarea'),
+          f('about.capabilities.capacity.label', '年产能标签', 'Annual Production Capacity'),
+          f('about.capabilities.area.label', '工厂面积标签', 'Factory Area'),
+          f('about.capabilities.cert.label', '认证标签', 'Certifications & Standards'),
+          f('about.capabilities.products.label', '主营产品标签', 'Main Products'),
+          f('about.contact.title', 'Contact 标题', 'Contact Us'),
+          f('about.contact.desc', 'Contact 引导', 'Send us your inquiry and our team will get back to you within 24 hours.', 'textarea'),
+          f('about.form.name', '表单：姓名', 'Full Name *'),
+          f('about.form.name.placeholder', '占位：姓名', 'Your name'),
+          f('about.form.company', '表单：公司', 'Company'),
+          f('about.form.company.placeholder', '占位：公司', 'Company name'),
+          f('about.form.email', '表单：邮箱', 'Email *'),
+          f('about.form.email.placeholder', '占位：邮箱', 'your@email.com'),
+          f('about.form.country', '表单：国家', 'Country / Region'),
+          f('about.form.country.placeholder', '占位：国家', 'Select a country / region...'),
+          f('about.form.product', '表单：感兴趣产品', 'Interested Product'),
+          f('about.form.product.placeholder', '占位：感兴趣产品', 'e.g. Steel Grating 25x25, Galvanized Wire'),
+          f('about.form.message', '表单：询单内容', 'Inquiry Message *'),
+          f('about.form.message.placeholder', '占位：询单内容', 'Describe your requirements, specifications, quantity...'),
+          f('about.form.submit', '提交按钮', 'Submit Inquiry'),
+          f('about.form.sending', '提交中按钮', 'Sending...'),
+          f('about.form.success', '提交成功提示', 'Thank you! We will contact you shortly.'),
+        ],
+      },
+    ],
+  },
+]
+
+const activeTab = ref('global')
+const form = ref<Record<string, string>>({})
 const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
-const loaded = ref(false)
+const canEdit = computed(() => hasPermission('settings.edit'))
+const activeTabData = computed(() => tabs.find((tab) => tab.key === activeTab.value) || tabs[0])
+
+function allFields(): CopyField[] {
+  const result: CopyField[] = []
+  for (const tab of tabs) {
+    if (tab.seo) result.push(...tab.seo)
+    for (const card of tab.cards) result.push(...card.fields)
+  }
+  return result
+}
+
+function resetField(field: CopyField) {
+  form.value[field.key] = field.default
+}
 
 async function load() {
+  const defaults: Record<string, string> = {}
+  for (const field of allFields()) defaults[field.key] = field.default
   try {
-    const settings = await api.settings.get()
-    form.value = { ...form.value, ...settings }
-    loaded.value = true
+    const data = await api.settings.get()
+    form.value = { ...defaults, ...data }
   } catch (e: any) {
-    saveError.value = '加载失败，请刷新页面后重试: ' + e.message
-    loaded.value = false
+    form.value = defaults
+    saveError.value = '加载失败，请刷新页面后重试：' + e.message
   }
-}
-
-async function onHeroImage(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  try {
-    const res = await api.upload.image(file, 'home')
-    form.value['hero.image'] = res.url
-    await save()
-  } catch (err: any) {
-    alert('上传失败: ' + err.message)
-  }
-}
-
-async function removeHeroImage() {
-  form.value['hero.image'] = ''
-  await save()
 }
 
 async function save() {
-  if (!loaded.value) {
-    saveError.value = '设置尚未加载成功，为避免覆盖已有配置，请刷新页面后重试'
-    return
-  }
   saving.value = true
   saved.value = false
   saveError.value = ''
@@ -135,7 +403,7 @@ async function save() {
     await api.settings.save(form.value)
     saved.value = true
   } catch (e: any) {
-    saveError.value = '保存失败: ' + e.message
+    saveError.value = '保存失败：' + e.message
   } finally {
     saving.value = false
   }
@@ -145,23 +413,30 @@ onMounted(load)
 </script>
 
 <style scoped>
-.header { margin-bottom: 20px; }
-h1 { font-size: 22px; }
-.panel { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 24px; max-width: 680px; margin-bottom: 20px; }
-.panel h2 { font-size: 17px; margin-bottom: 6px; }
-.hint { font-size: 13px; color: #888; margin-bottom: 20px; }
-.field { margin-bottom: 14px; }
-.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.field input, .field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; font-family: inherit; }
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
+h1 { font-size: 22px; margin: 0; }
+.tabs { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.tabs button { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 4px; padding: 7px 16px; font-size: 13px; cursor: pointer; color: #555; }
+.tabs button.active { background: var(--yq-red); border-color: var(--yq-red); color: #fff; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
+.copy-columns { column-count: 2; column-gap: 24px; }
+.copy-card { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 18px 20px; margin-bottom: 20px; break-inside: avoid; }
+.copy-card h2 { font-size: 16px; margin: 0 0 6px; color: #2b3440; }
+.hint { font-size: 12px; color: #888; margin: 0 0 14px; line-height: 1.6; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 4px; }
+.field input, .field textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; font-family: inherit; }
+.field textarea { resize: vertical; }
 .field input:focus, .field textarea:focus { outline: none; border-color: var(--yq-red); }
-.preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 4px; margin-top: 8px; border: 1px solid #ddd; }
-.btn-clear { margin-top: 8px; padding: 4px 12px; border: 1px solid #fcc; color: red; background: #fff; border-radius: 4px; font-size: 12px; cursor: pointer; }
-.save-error { color: red; font-size: 13px; margin: 8px 0; }
-.save-success { color: #155724; font-size: 13px; margin: 8px 0; }
-.sub-group { border-top: 1px dashed var(--yq-gray-200); padding-top: 12px; margin-top: 12px; }
-.sub-title { font-size: 12px; font-weight: 700; color: var(--yq-red); margin-bottom: 8px; }
-.actions { margin-bottom: 32px; }
+.btn-reset-field { background: none; border: none; color: #8a96a6; font-size: 11px; cursor: pointer; padding: 3px 0 0; }
+.btn-reset-field:hover { color: var(--yq-red); }
+.seo-card { column-span: all; margin-bottom: 20px; }
+.seo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.save-error { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
+.save-success { background: #f0f9eb; border: 1px solid #d5ecd0; color: #2e7d32; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
+.actions { display: flex; justify-content: flex-end; padding-top: 4px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 9px 24px; border-radius: 4px; font-size: 13px; cursor: pointer; }
 .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+@media (max-width: 1100px) { .copy-columns { column-count: 1; } .seo-grid { grid-template-columns: 1fr; } }
 </style>
-

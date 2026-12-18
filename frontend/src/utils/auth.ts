@@ -68,7 +68,7 @@ export const ADMIN_MENUS: Array<{ path: string; label: string; permission: strin
   { path: '/admin/docs', label: '资料库', permission: 'docs.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/users', label: '用户管理', permission: 'user.view', icon: '/icons/08_users.svg' },
   { path: '/admin/roles', label: '角色权限设置', permission: 'role.view', icon: '/icons/09_authority.svg' },
-  { path: '/admin/settings', label: '前台内容管理', permission: 'settings.view', icon: '/icons/10_settings.svg' },
+  { path: '/admin/settings', label: '前台文案管理', permission: 'settings.view', icon: '/icons/10_settings.svg' },
   { path: '/admin/email-settings', label: '邮件通知', permission: 'email.view', icon: '/icons/11_email.svg' },
   { path: '/admin/audit-logs', label: '系统日志', permission: 'audit.view', icon: '/icons/12_logs.svg' },
 ]

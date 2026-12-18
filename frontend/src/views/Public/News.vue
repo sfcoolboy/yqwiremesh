@@ -4,9 +4,9 @@
     <section class="page-hero">
       <div class="hero-bg" :style="heroImage ? { backgroundImage: `url(${heroImage})` } : {}" />
       <div class="yq-container">
-        <span class="yq-kicker">Latest Information</span>
-        <h1>News &amp; Insights</h1>
-        <p>Company updates, industry trends, and exhibition highlights.</p>
+        <span class="yq-kicker">{{ s("news.hero.kicker", "Latest Information") }}</span>
+        <h1>{{ s("news.hero.title", "News & Insights") }}</h1>
+        <p>{{ s("news.hero.desc", "Company updates, industry trends, and exhibition highlights.") }}</p>
       </div>
     </section>
     <div class="yq-container page-section">
@@ -33,7 +33,7 @@
             </div>
           </div>
         </div>
-        <div v-if="!filtered.length" class="empty-state">No news articles found.</div>
+        <div v-if="!filtered.length" class="empty-state">{{ s("news.empty", "No news articles found.") }}</div>
       </div>
     </div>
     <PublicFooter />
@@ -46,6 +46,14 @@ import { useRouter } from "vue-router";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
 import { useSsrData } from "../../composables/useSsrData";
+import { useHead } from "@unhead/vue";
+
+const { data: settings } = useSsrData<Record<string, string>>("news.settings", async () => await api.settings.publicGet(), {})
+const s = (k: string, fallback: string) => settings.value[k] || fallback
+useHead({
+  title: () => s("seo.news.title", "News & Insights | Industry Updates - YQ Wire Mesh"),
+  meta: () => [{ name: "description", content: s("seo.news.description", "Latest company news, industry trends, and exhibition highlights from Anping Yuanquan Metals.") }],
+})
 import { api } from "../../api";
 
 const router = useRouter();

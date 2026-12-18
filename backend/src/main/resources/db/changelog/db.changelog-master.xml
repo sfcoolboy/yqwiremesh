@@ -648,4 +648,10 @@
         </sql>
     </changeSet>
 
+    <changeSet id="020-front-copy-management" author="yqmetals">
+        <sql>
+            UPDATE sys_permission SET permission_name = '前台文案管理' WHERE permission_code = 'settings.view'
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

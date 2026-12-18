@@ -2,14 +2,14 @@
   <div>
     <PublicHeader />
     <div class="container section" v-if="news">
-      <RouterLink to="/news" class="back">← Back to News</RouterLink>
+      <RouterLink to="/news" class="back">{{ s("newsDetail.back", "← Back to News") }}</RouterLink>
       <article class="article">
         <h1>{{ news.title }}</h1>
         <div class="meta">
           <span class="cat">{{ news.category }}</span>
           <span>{{ formatDate(news.publishDate) }}</span>
-          <span v-if="news.author" class="author">By {{ news.author }}</span>
-        <span v-if="news.source" class="source">Source: {{ news.source }}</span>
+          <span v-if="news.author" class="author">{{ s("newsDetail.authorPrefix", "By") }} {{ news.author }}</span>
+        <span v-if="news.source" class="source">{{ s("newsDetail.sourcePrefix", "Source:") }} {{ news.source }}</span>
         </div>
         <div
           class="cover yq-zoom-bg"
@@ -30,6 +30,9 @@ import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import { newsArticle } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
+
+const { data: settings } = useSsrData<Record<string, string>>("newsDetail.settings", async () => await api.settings.publicGet(), {})
+const s = (k: string, fallback: string) => settings.value[k] || fallback
 import { api } from '../../api'
 
 const route = useRoute()

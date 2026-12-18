@@ -4,30 +4,30 @@
       <div class="footer-brand">
         <a href="/" class="footer-logo-link"><img v-if="logoUrl" :src="logoUrl" alt="YQ Wire Mesh" class="footer-logo-img" /><span v-else class="footer-logo-text"><span class="mark">YQ</span> Wire Mesh</span></a>
         <p class="footer-name">{{ companyName }}</p>
-        <p class="footer-desc">Professional metal grating and wire mesh manufacturer since 2005.</p>
+        <p class="footer-desc">{{ s("global.footer.desc", "Professional metal grating and wire mesh manufacturer since 2005.") }}</p>
       </div>
       <div class="footer-col">
-        <h4>Products</h4>
+        <h4>{{ s("global.footer.products.title", "Products") }}</h4>
         <RouterLink v-for="cat in productCats" :key="cat.id" :to="`/products?cat=${cat.id}`">{{ cat.nameEn }}</RouterLink>
         <RouterLink to="/products" v-if="!productCats.length">All Products</RouterLink>
       </div>
       <div class="footer-col">
-        <h4>Company</h4>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/products">Products</RouterLink>
-        <RouterLink to="/factory">Factory</RouterLink>
-        <RouterLink to="/news">News</RouterLink>
-        <RouterLink to="/about">About Us</RouterLink>
+        <h4>{{ s("global.footer.company.title", "Company") }}</h4>
+        <RouterLink to="/">{{ s("global.header.nav.home", "Home") }}</RouterLink>
+        <RouterLink to="/products">{{ s("global.header.nav.products", "Products") }}</RouterLink>
+        <RouterLink to="/factory">{{ s("global.header.nav.factory", "Factory") }}</RouterLink>
+        <RouterLink to="/news">{{ s("global.header.nav.news", "News") }}</RouterLink>
+        <RouterLink to="/about">{{ s("global.header.nav.about", "About Us") }}</RouterLink>
       </div>
       <div class="footer-col">
-        <h4>Contact</h4>
+        <h4>{{ s("global.footer.contact.title", "Contact") }}</h4>
         <span v-if="addressLines.length" class="footer-address">{{ addressLines[0] }}<br v-if="addressLines[1]" />{{ addressLines[1] }}</span>
         <span v-if="phone">Tel: {{ phone }}</span>
-        <span>Email: sales@yqwiremesh.com</span>
+        <span>Email: {{ s("global.footer.email", "sales@yqwiremesh.com") }}</span>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>&copy; {{ year }} {{ companyName }} All rights reserved.</span>
+      <span>&copy; {{ year }} {{ companyName }} {{ s("global.footer.copyright", "All rights reserved.") }}</span>
     </div>
   </footer>
 </template>
@@ -51,7 +51,8 @@ const addressLines = computed(() => {
 });
 const phone = computed(() => settings.value["company.phone"] || "");
 const companyName = computed(() => settings.value["company.name"] || "Anping Yuanquan Metals Int&apos;l Co., Ltd.");
-const productCats = computed(() => categories.value.filter((c: any) => !c.parentId));
+const productCats = computed(() => categories.value.filter((c: any) => !c.parentId))
+const s = (key: string, fallback: string) => settings.value[key] || fallback;
 
 onMounted(async () => {
   try {

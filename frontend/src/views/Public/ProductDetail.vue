@@ -2,7 +2,7 @@
   <div>
     <PublicHeader />
     <div class="container section" v-if="product">
-      <RouterLink to="/products" class="back">← Back to Products</RouterLink>
+      <RouterLink to="/products" class="back">{{ s("productDetail.back", "← Back to Products") }}</RouterLink>
       <div class="detail-grid">
         <div class="detail-media-frame">
           <div
@@ -16,7 +16,7 @@
           <h1>{{ product.name }}</h1>
           <div class="title-divider" />
           <div class="specs" v-if="specs.length">
-            <h3>Product Specifications</h3>
+            <h3>{{ s("productDetail.specs.title", "Product Specifications") }}</h3>
             <div class="spec-list">
               <div v-for="s in specs" :key="s.key" class="spec-row">
                 <span class="spec-label">{{ s.label }}</span>
@@ -24,7 +24,7 @@
               </div>
             </div>
           </div>
-          <RouterLink to="/about#contact" class="btn-primary">Request a Quote</RouterLink>
+          <RouterLink to="/about#contact" class="btn-primary">{{ s("productDetail.quote", "Request a Quote") }}</RouterLink>
         </div>
       </div>
       <GeoContentSections :sections="contentSections" />
@@ -43,6 +43,9 @@ import GeoContentSections from '../../components/GeoContentSections.vue'
 import { parseContentSections } from '../../composables/contentSections'
 import { productSchema } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
+
+const { data: settings } = useSsrData<Record<string, string>>("productDetail.settings", async () => await api.settings.publicGet(), {})
+const s = (k: string, fallback: string) => settings.value[k] || fallback
 import { api } from '../../api'
 
 const route = useRoute()

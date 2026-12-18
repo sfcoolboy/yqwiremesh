@@ -46,7 +46,53 @@ public class PublicSettingController {
             "company.certifications",
             "company.annual.capacity",
             "company.factory.area",
-            "company.products"
+            "company.products",
+            // 全局 Header / Footer
+            "global.header.nav.home", "global.header.nav.products", "global.header.nav.factory",
+            "global.header.nav.news", "global.header.nav.about", "global.header.cta",
+            "global.footer.desc", "global.footer.products.title", "global.footer.company.title",
+            "global.footer.contact.title", "global.footer.email", "global.footer.copyright",
+            // 首页
+            "home.hero.kicker", "home.hero.primaryCta", "home.hero.secondaryCta",
+            "home.why.badge", "home.why.lead",
+            "home.about.kicker", "home.about.cta",
+            "home.products.kicker", "home.products.title", "home.products.cta",
+            "home.products.fallback", "home.products.view",
+            "home.quality.kicker", "home.quality.cta",
+            "home.news.kicker", "home.news.title", "home.news.cta", "home.news.empty",
+            "home.faq.kicker", "home.faq.title",
+            "home.cta.kicker", "home.cta.button",
+            // 产品页 / 分类页 / 详情页
+            "products.hero.kicker", "products.hero.title", "products.hero.desc",
+            "products.categories.title", "products.subcategories.title", "products.empty", "products.view",
+            "productCategory.kicker", "productCategory.specs.title", "productCategory.explore.title",
+            "productCategory.factory.link", "productCategory.about.link", "productCategory.empty",
+            "productCategory.notFound.title", "productCategory.notFound.desc", "productCategory.notFound.back",
+            "productDetail.back", "productDetail.specs.title", "productDetail.quote",
+            // 新闻
+            "news.hero.kicker", "news.hero.title", "news.hero.desc", "news.empty",
+            "newsDetail.back", "newsDetail.sourcePrefix", "newsDetail.authorPrefix",
+            // 工厂
+            "factory.hero.kicker", "factory.hero.title", "factory.hero.desc", "factory.empty",
+            // About
+            "about.hero.kicker", "about.hero.title", "about.hero.desc",
+            "about.who.title", "about.who.p1", "about.who.p2", "about.why.title",
+            "about.why.1.value", "about.why.1.label", "about.why.2.value", "about.why.2.label",
+            "about.why.3.value", "about.why.3.label", "about.why.4.value", "about.why.4.label",
+            "about.capabilities.title", "about.capabilities.lead",
+            "about.capabilities.capacity.label", "about.capabilities.area.label",
+            "about.capabilities.cert.label", "about.capabilities.products.label",
+            "about.contact.title", "about.contact.desc",
+            "about.form.name", "about.form.name.placeholder", "about.form.company", "about.form.company.placeholder",
+            "about.form.email", "about.form.email.placeholder", "about.form.country", "about.form.country.placeholder",
+            "about.form.product", "about.form.product.placeholder", "about.form.message", "about.form.message.placeholder",
+            "about.form.submit", "about.form.sending", "about.form.success",
+            // SEO
+            "seo.home.title", "seo.home.description",
+            "seo.products.title", "seo.products.description",
+            "seo.news.title", "seo.news.description",
+            "seo.factory.title", "seo.factory.description",
+            "seo.about.title", "seo.about.description"
     );
 
     private final SettingService settingService;

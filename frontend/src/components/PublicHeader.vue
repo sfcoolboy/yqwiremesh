@@ -12,15 +12,15 @@
         </span>
       </RouterLink>
       <nav class="nav" :class="{ open: menuOpen }" aria-label="Main navigation">
-        <RouterLink to="/" class="nav-link" @click="menuOpen = false">Home</RouterLink>
-        <RouterLink to="/products" class="nav-link" @click="menuOpen = false">Products</RouterLink>
-        <RouterLink to="/factory" class="nav-link" @click="menuOpen = false">Factory</RouterLink>
-        <RouterLink to="/news" class="nav-link" @click="menuOpen = false">News</RouterLink>
-        <RouterLink to="/about" class="nav-link" @click="menuOpen = false">About</RouterLink>
-        <RouterLink to="/about" class="nav-cta mobile-cta" @click="menuOpen = false">Request a quote</RouterLink>
+        <RouterLink to="/" class="nav-link" @click="menuOpen = false">{{ s("global.header.nav.home", "Home") }}</RouterLink>
+        <RouterLink to="/products" class="nav-link" @click="menuOpen = false">{{ s("global.header.nav.products", "Products") }}</RouterLink>
+        <RouterLink to="/factory" class="nav-link" @click="menuOpen = false">{{ s("global.header.nav.factory", "Factory") }}</RouterLink>
+        <RouterLink to="/news" class="nav-link" @click="menuOpen = false">{{ s("global.header.nav.news", "News") }}</RouterLink>
+        <RouterLink to="/about" class="nav-link" @click="menuOpen = false">{{ s("global.header.nav.about", "About") }}</RouterLink>
+        <RouterLink to="/about" class="nav-cta mobile-cta" @click="menuOpen = false">{{ s("global.header.cta", "Request a quote") }}</RouterLink>
       </nav>
       <div class="header-actions">
-        <RouterLink to="/about" class="nav-cta">Request a quote</RouterLink>
+        <RouterLink to="/about" class="nav-cta">{{ s("global.header.cta", "Request a quote") }}</RouterLink>
       </div>
       <button class="menu-toggle" :aria-label="menuOpen ? 'Close menu' : 'Open menu'" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
         <span class="bar" /><span class="bar" /><span class="bar" />
@@ -40,6 +40,7 @@ const scrolled = ref(false)
 const settings = ref<Record<string, string>>({})
  const tradingName = computed(() => settings.value['company.trading.name'] || 'YQ Wire Mesh')
 const productSubtitle = computed(() => settings.value['company.products'] || 'Steel Grating · Galvanized Wire')
+const s = (key: string, fallback: string) => settings.value[key] || fallback
 
 const onScroll = () => { scrolled.value = window.scrollY > 10 }
 

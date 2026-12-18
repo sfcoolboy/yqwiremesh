@@ -4,9 +4,9 @@
     <section class="page-hero">
       <div class="hero-bg" :style="heroImage ? { backgroundImage: `url(${heroImage})` } : {}" />
       <div class="yq-container">
-        <span class="yq-kicker">Inside Our Facility</span>
-        <h1>Our Factory</h1>
-        <p>See where quality metal products are made — Anping, Hebei, China.</p>
+        <span class="yq-kicker">{{ s("factory.hero.kicker", "Inside Our Facility") }}</span>
+        <h1>{{ s("factory.hero.title", "Our Factory") }}</h1>
+        <p>{{ s("factory.hero.desc", "See where quality metal products are made — Anping, Hebei, China.") }}</p>
       </div>
     </section>
     <div class="yq-container page-section">
@@ -19,7 +19,7 @@
           <div class="gallery-caption">{{ photo.caption }}</div>
         </div>
       </div>
-      <div v-else class="empty-gallery">Factory photos are being updated. Please check back soon.</div>
+      <div v-else class="empty-gallery">{{ s("factory.empty", "Factory photos are being updated. Please check back soon.") }}</div>
       <div v-if="lightboxIdx !== null" class="lightbox" @click="lightboxIdx = null">
         <img :src="photos[lightboxIdx].imageUrl" :alt="photos[lightboxIdx].caption" />
         <span class="lightbox-close" aria-label="Close">&times;</span>
@@ -36,6 +36,14 @@ import { ref, computed, onMounted, onUnmounted } from "vue";
 import PublicHeader from "../../components/PublicHeader.vue";
 import PublicFooter from "../../components/PublicFooter.vue";
 import { useSsrData } from "../../composables/useSsrData";
+import { useHead } from "@unhead/vue";
+
+const { data: settings } = useSsrData<Record<string, string>>("factory.settings", async () => await api.settings.publicGet(), {})
+const s = (k: string, fallback: string) => settings.value[k] || fallback
+useHead({
+  title: () => s("seo.factory.title", "Our Factory | Manufacturing Facility Tour - YQ Wire Mesh"),
+  meta: () => [{ name: "description", content: s("seo.factory.description", "Tour our 20,000 m2 production facility No. 229, Chengnan Industrial Park, Anping County, Hebei. CNC cutting, automated welding, and hot-dip galvanizing capabilities.") }],
+})
 import { api } from "../../api";
 
 const { data: photoData, loading: photoLoading } = useSsrData<any[]>(

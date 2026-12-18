@@ -8,12 +8,12 @@
       <div class="hero-overlay"></div>
       <div class="hero-grid yq-grid-overlay"></div>
       <div class="hero-inner yq-container">
-        <span class="yq-kicker hero-kicker">EST. 2005 · ANPING, CHINA</span>
+        <span class="yq-kicker hero-kicker">{{ s("home.hero.kicker", "EST. 2005 · ANPING, CHINA") }}</span>
         <h1>{{ heroTitle }}</h1>
         <p>{{ heroSubtitle }}</p>
         <div class="hero-actions">
-          <RouterLink to="/products" class="yq-btn yq-btn-primary">Explore Products</RouterLink>
-          <RouterLink to="/about" class="yq-btn yq-btn-ghost">Request a Quote</RouterLink>
+          <RouterLink to="/products" class="yq-btn yq-btn-primary">{{ s("home.hero.primaryCta", "Explore Products") }}</RouterLink>
+          <RouterLink to="/about" class="yq-btn yq-btn-ghost">{{ s("home.hero.secondaryCta", "Request a Quote") }}</RouterLink>
         </div>
       </div>
 
@@ -31,12 +31,11 @@
       <div class="yq-container">
         <div class="why-head">
           <div class="why-head-inner">
-            <span class="why-badge">Why Choose YQ Wire Mesh</span>
+            <span class="why-badge">{{ s("home.why.badge", "Why Choose YQ Wire Mesh") }}</span>
             <h2 class="why-title">{{ s("home.why.title", "Your trusted partner for industrial metal products") }}</h2>
           </div>
           <p class="why-lead">
-            Steel grating and galvanized wire manufactured in Anping, China, with full
-            traceability from raw material to shipment.
+            {{ s("home.why.lead", "Steel grating and galvanized wire manufactured in Anping, China, with full traceability from raw material to shipment.") }}
           </p>
         </div>
         <div class="why-grid">
@@ -96,11 +95,11 @@
     <section v-if="!loading" class="about-section">
       <div class="yq-container about-grid">
         <div class="about-copy">
-          <span class="yq-kicker">About YQ Wire Mesh</span>
+          <span class="yq-kicker">{{ s("home.about.kicker", "About YQ Wire Mesh") }}</span>
           <h2>{{ s("home.about.title", "Manufacturing metal solutions since 2005") }}</h2>
           <p>{{ s("home.about.p1", "Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.") }}</p>
           <p>{{ s("home.about.p2", "Our 20,000 m² facility combines CNC cutting, automated welding and hot-dip galvanizing with in-house quality control on every batch.") }}</p>
-          <RouterLink to="/about" class="yq-btn yq-btn-dark">Learn More</RouterLink>
+          <RouterLink to="/about" class="yq-btn yq-btn-dark">{{ s("home.about.cta", "Learn More") }}</RouterLink>
         </div>
         <div class="about-media yq-zoom-media">
           <img v-if="aboutImage" :src="aboutImage" alt="YQ Wire Mesh production facility" />
@@ -125,10 +124,10 @@
       <div class="yq-container">
         <div class="section-head">
           <div>
-            <span class="yq-kicker">Our Products</span>
-            <h2>Built for demanding industrial projects</h2>
+            <span class="yq-kicker">{{ s("home.products.kicker", "Our Products") }}</span>
+            <h2>{{ s("home.products.title", "Built for demanding industrial projects") }}</h2>
           </div>
-          <RouterLink to="/products" class="section-link">View All Products →</RouterLink>
+          <RouterLink to="/products" class="section-link">{{ s("home.products.cta", "View All Products →") }}</RouterLink>
         </div>
         <div class="product-grid">
           <RouterLink v-for="(cat, i) in categories" :key="cat.id" :to="`/products?cat=${cat.id}`" class="product-card">
@@ -139,8 +138,8 @@
             </div>
             <div class="product-body">
               <h3>{{ cat.nameEn }}</h3>
-              <p>{{ cat.description || "Engineered metal products for industrial and construction use." }}</p>
-              <span class="product-link">View details →</span>
+              <p>{{ cat.description || s("home.products.fallback", "Engineered metal products for industrial and construction use.") }}</p>
+              <span class="product-link">{{ s("home.products.view", "View details →") }}</span>
             </div>
           </RouterLink>
         </div>
@@ -153,12 +152,12 @@
       <div class="quality-overlay"></div>
       <div class="yq-container quality-inner">
         <div class="quality-head">
-          <span class="yq-kicker">Quality Control</span>
+          <span class="yq-kicker">{{ s("home.quality.kicker", "Quality Control") }}</span>
           <h2>{{ s("home.quality.title", "Quality first. Service foremost.") }}</h2>
         </div>
         <div class="quality-copy">
           <p>{{ s("home.quality.desc", "Delivering high-quality metal products is the heart of what we do. Every batch passes dimensional, coating and load checks before shipment, backed by full traceability from raw material to delivery.") }}</p>
-          <RouterLink to="/factory" class="yq-btn yq-btn-ghost">View Our Factory</RouterLink>
+          <RouterLink to="/factory" class="yq-btn yq-btn-ghost">{{ s("home.quality.cta", "View Our Factory") }}</RouterLink>
         </div>
       </div>
     </section>
@@ -168,10 +167,10 @@
       <div class="yq-container">
         <div class="section-head">
           <div>
-            <span class="yq-kicker">Latest Information</span>
-            <h2>News &amp; Insights</h2>
+            <span class="yq-kicker">{{ s("home.news.kicker", "Latest Information") }}</span>
+            <h2>{{ s("home.news.title", "News & Insights") }}</h2>
           </div>
-          <RouterLink to="/news" class="section-link">View All News →</RouterLink>
+          <RouterLink to="/news" class="section-link">{{ s("home.news.cta", "View All News →") }}</RouterLink>
         </div>
         <div v-if="recentNews.length" class="news-layout">
           <div class="news-featured-col">
@@ -200,7 +199,7 @@
             </RouterLink>
           </div>
         </div>
-        <div v-else class="news-empty">News is being updated. Please check back soon.</div>
+        <div v-else class="news-empty">{{ s("home.news.empty", "News is being updated. Please check back soon.") }}</div>
       </div>
     </section>
 
@@ -213,8 +212,8 @@
 
         </div>
         <div class="faq-content">
-          <span class="yq-kicker">FAQ</span>
-          <h2>Frequently Asked Questions</h2>
+          <span class="yq-kicker">{{ s("home.faq.kicker", "FAQ") }}</span>
+          <h2>{{ s("home.faq.title", "Frequently Asked Questions") }}</h2>
           <div class="faq-list">
             <details v-for="(f, i) in faqs" :key="i" class="faq-item">
               <summary>{{ f.q }}</summary>
@@ -229,11 +228,11 @@
     <section v-if="!loading" class="cta-section">
       <div class="yq-container cta-inner">
         <div>
-          <span class="yq-kicker cta-kicker">Get in touch</span>
+          <span class="yq-kicker cta-kicker">{{ s("home.cta.kicker", "Get in touch") }}</span>
           <h2>{{ s("home.cta.title", "Ready to work with us?") }}</h2>
           <p>{{ s("home.cta.desc", "Send your specification and quantity — our team replies within 24 hours.") }}</p>
         </div>
-        <RouterLink to="/about" class="yq-btn cta-btn">Request a Quote</RouterLink>
+        <RouterLink to="/about" class="yq-btn cta-btn">{{ s("home.cta.button", "Request a Quote") }}</RouterLink>
       </div>
     </section>
 
@@ -343,6 +342,8 @@ const faqs = computed(() => [
 
 // 首页结构化数据：SSR/CSR 下统一由 unhead 注入，设置与 FAQ 就绪后才产出。
 useHead({
+  title: () => s("seo.home.title", "Anping Yuanquan Metals Int'l Co., Ltd. | Steel Grating & Galvanized Wire"),
+  meta: () => [{ name: "description", content: s("seo.home.description", "China-based manufacturer and exporter of steel grating and galvanized steel wire. Serving customers worldwide since 2005. ISO-certified quality, OEM/ODM support.") }],
   script: () => [
     {
       type: "application/ld+json",
