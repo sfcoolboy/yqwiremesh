@@ -11,7 +11,7 @@ STATE_FILE="$APP_DIR/deploy-state/last-deploy.json"
 SHA_FILE="$APP_DIR/deploy-state/deployed_sha"
 LAST_TASK_FILE="$APP_DIR/deploy-state/last-content-task"
 
-exec 9>"$APP_DIR/.content-deploy.lock"
+exec 9>"/tmp/yq-content-deploy.lock"
 if ! flock -n 9; then
   echo "$(date '+%F %T') [skip] another deploy is running" >> "$LOG_FILE"
   exit 0
