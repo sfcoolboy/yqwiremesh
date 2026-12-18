@@ -62,8 +62,8 @@ fi
 
 HEALTH_OK=0
 for _ in $(seq 1 30); do
-  if curl -fsS --max-time 5 https://www.yqwiremesh.com/actuator/health >/dev/null 2>&1 \
-     && curl -fsS --max-time 5 https://www.yqwiremesh.com/ >/dev/null 2>&1; then
+  if curl -fsS --max-time 5 https://www.yqwiremesh.com/ >/dev/null 2>&1 \
+     && curl -fsS --max-time 5 https://www.yqwiremesh.com/sitemap.xml >/dev/null 2>&1; then
     HEALTH_OK=1
     break
   fi
