@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # 需求26：服务器轮询 content-latest，发现新镜像后重启并健康检查；失败自动回滚。
 set -euo pipefail
 

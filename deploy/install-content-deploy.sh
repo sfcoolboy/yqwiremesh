@@ -7,6 +7,10 @@ cd "$APP_DIR"
 
 mkdir -p deploy-state logs
 chmod +x deploy/auto-deploy.sh
+# 首次 bind-mount 目录可能由 root 创建，先归回当前用户，避免写 deployed_sha 失败。
+if [ ! -w deploy-state ]; then
+  sudo chown -R "$(id -un):$(id -gn)" deploy-state
+fi
 
 # 初始化当前线上 SHA，避免第一次内容重建因缺少 deployed_sha 被拒绝。
 if [ ! -s deploy-state/deployed_sha ]; then
@@ -17,8 +21,8 @@ if [ ! -s deploy-state/deployed_sha ]; then
   printf '%s\n' "$SHA" > deploy-state/deployed_sha
 fi
 
-cp deploy/yq-content-deploy.service /etc/systemd/system/
-cp deploy/yq-content-deploy.timer /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now yq-content-deploy.timer
+sudo cp deploy/yq-content-deploy.service /etc/systemd/system/
+sudo cp deploy/yq-content-deploy.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now yq-content-deploy.timer
 systemctl list-timers yq-content-deploy.timer --no-pager || true
