@@ -37,6 +37,7 @@
             <option v-for="c in newsCategories" :key="c.id" :value="c.nameEn">{{ c.nameEn }}</option>
           </select>
         </div>
+        <div class="field"><label>作者</label><input v-model="form.author" maxlength="100" placeholder="如：Sophia Zhang" /></div>
         <div class="field"><label>来源</label><input v-model="form.source" placeholder="如：转载自某某网站（选填）" /></div>
         <div class="field"><label>发布日期</label><input v-model="form.publishDate" type="date" /></div>
         <div class="field">
@@ -122,6 +123,7 @@ const viewFields = computed(() => {
   if (!n) return []
   return [
     { label: '标题', value: n.title },
+    { label: '作者', value: n.author || '' },
     { label: '分类', value: categoryLabel(n.category) },
     { label: '发布日期', value: formatDate(n.publishDate) },
     { label: '封面图', value: n.coverImageUrl ? '已上传' : '未上传' },
@@ -157,7 +159,7 @@ const contentUrlLoading = ref(false)
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
 const newsCategories = ref<any[]>([])
-const form = ref({ title: '', summary: '', category: '', source: '', publishDate: '', coverImageUrl: '', content: '' })
+const form = ref({ title: '', summary: '', category: '', source: '', author: '', publishDate: '', coverImageUrl: '', content: '' })
 
 const editorRef = shallowRef<any>()
 const toolbarConfig = { excludeKeys: ['group-video'] }
@@ -193,8 +195,8 @@ async function load() {
 
 function openModal(n?: any) {
   editing.value = n
-  form.value = n ? { title: n.title, summary: n.summary ?? '', category: n.category, source: n.source ?? '', publishDate: n.publishDate?.slice(0,10) ?? '', coverImageUrl: n.coverImageUrl ?? '', content: n.content ?? '' }
-    : { title: '', summary: '', category: newsCategories.value[0]?.nameEn ?? '', source: '', publishDate: new Date().toISOString().slice(0,10), coverImageUrl: '', content: '' }
+  form.value = n ? { title: n.title, summary: n.summary ?? '', category: n.category, source: n.source ?? '', author: n.author ?? '', publishDate: n.publishDate?.slice(0,10) ?? '', coverImageUrl: n.coverImageUrl ?? '', content: n.content ?? '' }
+    : { title: '', summary: '', category: newsCategories.value[0]?.nameEn ?? '', source: '', author: '', publishDate: new Date().toISOString().slice(0,10), coverImageUrl: '', content: '' }
   saveError.value = ''
   modalOpen.value = true
 }

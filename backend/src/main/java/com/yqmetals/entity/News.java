@@ -20,6 +20,7 @@ public class News {
     private String coverImageUrl;
     private String category;
     private String source;
+    private String author;
     private Integer viewCount;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime publishDate;

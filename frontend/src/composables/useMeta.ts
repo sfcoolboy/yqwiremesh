@@ -246,7 +246,9 @@ export function newsArticle(news: any): Record<string, unknown>[] {
       description: news.summary,
       datePublished: published,
       dateModified: isoDate(news.updateTime) || published,
-      author: { "@type": "Organization", name: "Anping Yuanquan Metals Int'l Co., Ltd." },
+      author: news.author
+        ? { "@type": "Person", name: news.author }
+        : { "@type": "Organization", name: "Anping Yuanquan Metals Int'l Co., Ltd." },
       publisher: {
         "@type": "Organization",
         name: "Anping Yuanquan Metals Int'l Co., Ltd.",

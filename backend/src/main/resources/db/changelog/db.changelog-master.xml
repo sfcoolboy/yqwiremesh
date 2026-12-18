@@ -638,4 +638,14 @@
         </sql>
     </changeSet>
 
+    <!-- 需求24：新闻作者。新建/编辑可填写作者；旧新闻统一回填公司名，前台详情与结构化数据展示。 -->
+    <changeSet id="019-news-author" author="yqmetals">
+        <sql>
+            ALTER TABLE news ADD COLUMN author VARCHAR(100) NULL
+        </sql>
+        <sql>
+            UPDATE news SET author = 'YQ Wire Mesh' WHERE author IS NULL OR author = ''
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

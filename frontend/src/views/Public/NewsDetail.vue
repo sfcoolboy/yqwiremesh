@@ -8,7 +8,8 @@
         <div class="meta">
           <span class="cat">{{ news.category }}</span>
           <span>{{ formatDate(news.publishDate) }}</span>
-          <span v-if="news.source" class="source">Source: {{ news.source }}</span>
+          <span v-if="news.author" class="author">By {{ news.author }}</span>
+        <span v-if="news.source" class="source">Source: {{ news.source }}</span>
         </div>
         <div
           class="cover yq-zoom-bg"
@@ -67,7 +68,8 @@ function formatDate(d: string) { return new Date(d).toLocaleDateString('en-US', 
 .article h1 { font-size: 28px; margin-bottom: 8px; line-height: 1.3; }
 .meta { display: flex; gap: 16px; font-size: 13px; color: #888; margin-bottom: 24px; }
 .cat { color: var(--yq-red); font-weight: 600; }
-.source { color: #888; }
+.author, .source { color: #888; }
+.author { margin-right: 12px; }
 .cover { height: 320px; background: var(--yq-gray-200); background-size: cover; background-position: center; border-radius: 6px; margin-bottom: 24px; }
 .body { font-size: 15px; line-height: 1.8; color: #333; }
 .body :deep(h2) { font-size: 20px; margin: 24px 0 12px; }
