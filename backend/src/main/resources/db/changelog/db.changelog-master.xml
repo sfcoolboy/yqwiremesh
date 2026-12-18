@@ -653,5 +653,71 @@
             UPDATE sys_permission SET permission_name = '前台文案管理' WHERE permission_code = 'settings.view'
         </sql>
     </changeSet>
+    <!-- 需求26：内容草稿/发布 + 自动重建任务。 -->
+    <changeSet id="021-content-publishing-and-rebuild" author="yqmetals">
+        <sql>
+            ALTER TABLE category
+                ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED',
+                ADD COLUMN published_at DATETIME NULL
+        </sql>
+        <sql>
+            ALTER TABLE product
+                ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED',
+                ADD COLUMN published_at DATETIME NULL
+        </sql>
+        <sql>
+            ALTER TABLE news
+                ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED',
+                ADD COLUMN published_at DATETIME NULL
+        </sql>
+        <sql>
+            UPDATE category SET published_at = COALESCE(update_time, create_time, NOW()) WHERE published_at IS NULL
+        </sql>
+        <sql>
+            UPDATE product SET published_at = COALESCE(update_time, create_time, NOW()) WHERE published_at IS NULL
+        </sql>
+        <sql>
+            UPDATE news SET published_at = COALESCE(publish_date, create_time, NOW()) WHERE published_at IS NULL
+        </sql>
+        <sql>
+            CREATE INDEX idx_category_status_deleted ON category (status, deleted)
+        </sql>
+        <sql>
+            CREATE INDEX idx_product_status_deleted ON product (status, deleted)
+        </sql>
+        <sql>
+            CREATE INDEX idx_news_status_deleted ON news (status, deleted)
+        </sql>
+        <sql>
+            CREATE TABLE IF NOT EXISTS sys_rebuild_task (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                trigger_type VARCHAR(32) NOT NULL,
+                reason VARCHAR(500) NOT NULL,
+                status VARCHAR(32) NOT NULL,
+                deployed_sha VARCHAR(64),
+                github_run_id VARCHAR(64),
+                created_by VARCHAR(100),
+                created_at DATETIME NOT NULL,
+                last_change_at DATETIME NOT NULL,
+                started_at DATETIME,
+                finished_at DATETIME,
+                error_message VARCHAR(1000),
+                KEY idx_rebuild_status_created (status, created_at)
+            )
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('content.rebuild', '触发内容重建', 'ACTION', 'settings.view', NULL, 103, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r JOIN sys_permission p ON p.permission_code = 'content.rebuild'
+            WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN')
+        </sql>
+    </changeSet>
 
 </databaseChangeLog>

@@ -2,6 +2,7 @@ package com.yqmetals.controller;
 
 import com.yqmetals.entity.News;
 import com.yqmetals.service.NewsService;
+import com.yqmetals.service.RebuildService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,14 +12,22 @@ import java.util.List;
 public class NewsController {
 
     private final NewsService newsService;
+    private final RebuildService rebuildService;
 
-    public NewsController(NewsService newsService) {
+    public NewsController(NewsService newsService, RebuildService rebuildService) {
         this.newsService = newsService;
+        this.rebuildService = rebuildService;
     }
 
     @GetMapping
     public List<News> list() {
         return newsService.findPublished();
+    }
+
+    @GetMapping("/admin/list")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('news.view')")
+    public List<News> adminList() {
+        return newsService.findAllForAdmin();
     }
 
     @GetMapping("/category/{category}")
@@ -51,7 +60,9 @@ public class NewsController {
     @DeleteMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('news.delete')")
     public void delete(@PathVariable Long id) {
+        News existing = newsService.getById(id);
         newsService.removeById(id);
+        rebuildService.enqueue("NEWS", "删除新闻 " + (existing != null ? existing.getTitle() : id), null);
     }
 
     private void normalizeAuthor(News news) {
@@ -64,4 +75,3 @@ public class NewsController {
         news.setAuthor(author.length() > 100 ? author.substring(0, 100) : author);
     }
 }
-

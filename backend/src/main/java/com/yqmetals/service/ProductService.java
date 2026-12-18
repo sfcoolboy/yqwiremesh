@@ -7,5 +7,6 @@ import java.util.List;
 public interface ProductService extends IService<Product> {
     List<Product> findByCategoryId(Long categoryId);
     List<Product> findAllActive();
+    List<Product> findAllForAdmin();
     Product getByIdOrSlug(String idOrSlug);
 }

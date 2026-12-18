@@ -28,4 +28,6 @@ public class Product {
     @TableField(fill = FieldFill.UPDATE)
     private LocalDateTime updateTime;
     private Boolean deleted;
+    private String status;
+    private LocalDateTime publishedAt;
 }

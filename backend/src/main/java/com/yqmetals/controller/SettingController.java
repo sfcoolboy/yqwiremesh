@@ -1,11 +1,15 @@
 package com.yqmetals.controller;
 
+import com.yqmetals.service.RebuildService;
 import com.yqmetals.service.SettingService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -18,9 +22,11 @@ public class SettingController {
     private static final Set<String> SENSITIVE_KEYS = Set.of("mail.smtp.password", "mail.password");
 
     private final SettingService settingService;
+    private final RebuildService rebuildService;
 
-    public SettingController(SettingService settingService) {
+    public SettingController(SettingService settingService, RebuildService rebuildService) {
         this.settingService = settingService;
+        this.rebuildService = rebuildService;
     }
 
     @GetMapping
@@ -31,6 +37,8 @@ public class SettingController {
     @PutMapping
     @PreAuthorize("hasAuthority('settings.edit')")
     public Map<String, String> saveAll(@RequestBody Map<String, String> settings) {
+        Map<String, String> before = settingService.getAll();
+        List<String> changed = new ArrayList<>();
         settings.forEach((key, value) -> {
             // 邮件配置由 EmailSettingController 单独管理，避免与前台内容权限混用。
             if (key.startsWith("mail.")) {
@@ -40,8 +48,17 @@ public class SettingController {
             if (SENSITIVE_KEYS.contains(key) && (value == null || value.isBlank())) {
                 return;
             }
-            settingService.save(key, value == null ? "" : value.trim());
+            String normalized = value == null ? "" : value.trim();
+            if (!Objects.equals(before.get(key), normalized)) {
+                changed.add(key);
+            }
+            settingService.save(key, normalized);
         });
+        if (!changed.isEmpty()) {
+            String preview = changed.stream().limit(3).collect(Collectors.joining(", "));
+            rebuildService.enqueue("SETTING", "保存前台文案：" + preview
+                    + (changed.size() > 3 ? " 等 " + changed.size() + " 项" : ""), null);
+        }
         return filterSensitive(settingService.getAll());
     }
 

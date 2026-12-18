@@ -6,6 +6,14 @@ on:
     tags: ['v*']
   pull_request:
     branches: [main]
+  repository_dispatch:
+    types: [content-rebuild]
+
+run-name: content-rebuild-${{ github.event.client_payload.taskId || github.sha }}
+
+concurrency:
+  group: production-content-deploy
+  cancel-in-progress: false
 
 env:
   # 发布时替换成你的镜像仓库地址，例如 registry.hub.docker.com/yourname/josephin2026/backend
@@ -16,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 内容重建固定使用后台记录的当前线上 SHA，避免把 main 上未发布的代码带上线。
+          ref: ${{ github.event.client_payload.sha || github.sha }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -35,7 +46,8 @@ jobs:
         with:
           path: ~/.m2
           key: ${{ runner.os }}-m2-${{ hashFiles('backend/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2-
+          restore-keys: |
+            ${{ runner.os }}-m2-
 
       - name: Build frontend
         run: |
@@ -54,7 +66,20 @@ jobs:
           mvn -B -DskipTests package
 
       - name: Build Docker image
-        run: docker build -t ${{ env.DOCKER_IMAGE }}:${{ github.sha }} .
+        env:
+          CONTENT_SHA: ${{ github.event.client_payload.sha }}
+          CONTENT_TASK: ${{ github.event.client_payload.taskId }}
+        run: |
+          REVISION="${CONTENT_SHA:-$GITHUB_SHA}"
+          TASK="${CONTENT_TASK:-}"
+          TAGS="-t ${DOCKER_IMAGE}:${REVISION}"
+          if [ -n "$TASK" ]; then
+            TAGS="$TAGS -t ${DOCKER_IMAGE}:content-${REVISION} -t ${DOCKER_IMAGE}:content-latest"
+          fi
+          docker build $TAGS \
+            --label org.opencontainers.image.revision="$REVISION" \
+            --label yq.rebuild.task-id="$TASK" \
+            .
 
       - name: Save backend jar as artifact
         uses: actions/upload-artifact@v4
@@ -63,9 +88,9 @@ jobs:
           path: backend/target/yqmetals-backend-1.0.0.jar
           retention-days: 30
 
-      # ---- 只有配置了镜像仓库凭证才会推送；未配置时跳过，不影响构建 ----
-      - name: Push Docker image
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+      # ---- 普通代码发布：只在 push main/tag 时推 latest；内容重建不能移动 latest ----
+      - name: Push Docker image (code release)
+        if: github.event_name != 'repository_dispatch' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -78,3 +103,20 @@ jobs:
           docker tag "${DOCKER_IMAGE}:${GITHUB_SHA}" "${DOCKER_IMAGE}:latest"
           docker push "${DOCKER_IMAGE}:${GITHUB_SHA}"
           docker push "${DOCKER_IMAGE}:latest"
+
+      # ---- 内容重建：只推 content-<sha> / content-latest，服务器轮询该标签 ----
+      - name: Push Docker image (content rebuild)
+        if: github.event_name == 'repository_dispatch'
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+          CONTENT_SHA: ${{ github.event.client_payload.sha }}
+        run: |
+          if [ -z "${DOCKER_USERNAME}" ]; then
+            echo "DOCKER_USERNAME secret is not set; content rebuild cannot publish image."
+            exit 1
+          fi
+          echo "${DOCKER_PASSWORD}" | docker login -u "${DOCKER_USERNAME}" --password-stdin
+          docker tag "${DOCKER_IMAGE}:${CONTENT_SHA}" "${DOCKER_IMAGE}:content-${CONTENT_SHA}"
+          docker push "${DOCKER_IMAGE}:content-${CONTENT_SHA}"
+          docker push "${DOCKER_IMAGE}:content-latest"

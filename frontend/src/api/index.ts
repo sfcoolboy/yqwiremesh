@@ -1,4 +1,4 @@
-const BASE = '/api'
+﻿const BASE = '/api'
 // 构建期 SSR 预渲染在 Node 环境取数，fetch 需要绝对地址；浏览器运行时用相对 /api。
 // 可通过 .env 的 VITE_SSR_API_BASE 覆盖，默认指向线上后端。
 const SSR_API_BASE = import.meta.env.VITE_SSR_API_BASE || 'https://www.yqwiremesh.com/api'
@@ -168,6 +168,7 @@ export const api = {
   },
   categories: {
     tree: () => request('/categories/tree'),
+    adminList: (type: string) => request('/categories/admin/list/' + type),
     forFactory: () => request('/factory-images/for-factory'),
     children: (parentId: number) => request('/categories/' + parentId + '/children'),
     create: (data: any) =>
@@ -191,6 +192,7 @@ export const api = {
   },
   products: {
     list: () => request('/products'),
+    adminList: () => request('/products/admin/list'),
     byCategory: (categoryId: number) => request('/products/category/' + categoryId),
     get: (idOrSlug: string) => request('/products/' + idOrSlug),
     create: (data: any) =>
@@ -201,6 +203,7 @@ export const api = {
   },
   news: {
     list: () => request('/news'),
+    adminList: () => request('/news/admin/list'),
     byCategory: (category: string) => request('/news/category/' + category),
     get: (idOrSlug: string) => request('/news/' + idOrSlug),
     create: (data: any) =>
@@ -312,6 +315,11 @@ export const api = {
       images: Array<{ originalPath: string; url: string }>
     }) => request('/admin/docs', { method: 'POST', body: JSON.stringify(data) }),
     delete: (id: number) => request('/admin/docs/' + id, { method: 'DELETE' }),
+  },
+  rebuild: {
+    latest: () => request('/admin/rebuild/latest'),
+    trigger: (reason?: string) =>
+      request('/admin/rebuild', { method: 'POST', body: JSON.stringify({ reason }) }),
   },
   pageHeroes: {
     getAll: () => request('/page-heroes'),

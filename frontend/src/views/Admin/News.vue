@@ -1,7 +1,7 @@
-<template>
+﻿<template>
   <div class="page">
     <div class="page-header">
-      <div class="header"><h1>新闻动态</h1><button v-if="canCreate" @click="openModal()" class="btn-add">+ 添加新闻</button></div>
+      <div class="header"><h1>新闻动态</h1><select v-model="statusFilter" @change="resetPage" class="status-filter"><option value="ALL">全部状态</option><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select><button v-if="canCreate" @click="openModal()" class="btn-add">+ 添加新闻</button></div>
     </div>
     <div class="page-body">
     <div class="list">
@@ -10,12 +10,14 @@
         <div class="thumb empty" v-else />
         <div class="info">
           <span class="tag">{{ categoryLabel(n.category) }}</span>
+          <span :class="['status-badge', n.status === 'DRAFT' ? 'draft' : 'published']">{{ n.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
           <h4>{{ n.title }}</h4>
           <span class="date">{{ formatDate(n.publishDate) }}</span>
         </div>
         <div class="actions">
           <button v-if="canView" @click="openView(n)" class="btn-edit">查看</button>
           <button v-if="canEdit" @click="openModal(n)" class="btn-edit">编辑</button>
+          <button v-if="canEdit" @click="toggleStatus(n)" class="btn-edit">{{ n.status === 'DRAFT' ? '发布' : '下线' }}</button>
           <button v-if="canDelete" @click="requestDelete(n)" class="btn-del">删除</button>
         </div>
       </div>
@@ -69,7 +71,9 @@
         </div>
         <div class="modal-footer">
           <div class="actions">
-            <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
+            <button v-if="editing?.status !== 'PUBLISHED'" @click="save('DRAFT')" class="btn-cancel" :disabled="saving">保存草稿</button>
+            <button @click="save('PUBLISHED')" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}</button>
+            <button v-if="editing?.status === 'PUBLISHED'" @click="unpublish" class="btn-del" :disabled="saving">下线</button>
             <button @click="modalOpen = false" class="btn-cancel">取消</button>
           </div>
         </div>
@@ -116,13 +120,20 @@ const canEdit = computed(() => hasPermission('news.edit'))
 const canDelete = computed(() => hasPermission('news.delete'))
 
 const news = ref<any[]>([])
-const { page, pages, paged: pagedNews, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(news, 20)
+const statusFilter = ref('ALL')
+const filteredNews = computed(() =>
+  statusFilter.value === 'ALL'
+    ? news.value
+    : news.value.filter((n: any) => (n.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED') === statusFilter.value),
+)
+const { page, pages, paged: pagedNews, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredNews, 20)
 const viewTarget = ref<any>(null)
 const viewFields = computed(() => {
   const n = viewTarget.value
   if (!n) return []
   return [
     { label: '标题', value: n.title },
+    { label: '状态', value: n.status === 'DRAFT' ? '草稿' : '已发布' },
     { label: '作者', value: n.author || '' },
     { label: '分类', value: categoryLabel(n.category) },
     { label: '发布日期', value: formatDate(n.publishDate) },
@@ -159,7 +170,7 @@ const contentUrlLoading = ref(false)
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
 const newsCategories = ref<any[]>([])
-const form = ref({ title: '', summary: '', category: '', source: '', author: '', publishDate: '', coverImageUrl: '', content: '' })
+const form = ref({ title: '', status: 'DRAFT', summary: '', category: '', source: '', author: '', publishDate: '', coverImageUrl: '', content: '' })
 
 const editorRef = shallowRef<any>()
 const toolbarConfig = { excludeKeys: ['group-video'] }
@@ -188,15 +199,15 @@ onBeforeUnmount(() => {
 })
 
 async function load() {
-  news.value = await api.news.list()
+  news.value = await api.news.adminList()
   resetPage()
   newsCategories.value = await api.categories.listByType('NEWS')
 }
 
 function openModal(n?: any) {
   editing.value = n
-  form.value = n ? { title: n.title, summary: n.summary ?? '', category: n.category, source: n.source ?? '', author: n.author ?? '', publishDate: n.publishDate?.slice(0,10) ?? '', coverImageUrl: n.coverImageUrl ?? '', content: n.content ?? '' }
-    : { title: '', summary: '', category: newsCategories.value[0]?.nameEn ?? '', source: '', author: '', publishDate: new Date().toISOString().slice(0,10), coverImageUrl: '', content: '' }
+  form.value = n ? { title: n.title, status: n.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT', summary: n.summary ?? '', category: n.category, source: n.source ?? '', author: n.author ?? '', publishDate: n.publishDate?.slice(0,10) ?? '', coverImageUrl: n.coverImageUrl ?? '', content: n.content ?? '' }
+    : { title: '', status: 'DRAFT', summary: '', category: newsCategories.value[0]?.nameEn ?? '', source: '', author: '', publishDate: new Date().toISOString().slice(0,10), coverImageUrl: '', content: '' }
   saveError.value = ''
   modalOpen.value = true
 }
@@ -263,19 +274,46 @@ async function onContentUrlConfirm(url: string) {
   }
 }
 
-async function save() {
+async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
   saving.value = true
   saveError.value = ''
   try {
-    const payload = { ...form.value, publishDate: form.value.publishDate + 'T00:00:00' }
+    const payload = { ...form.value, status, publishDate: form.value.publishDate + 'T00:00:00' }
     if (editing.value?.id) await api.news.update(editing.value.id, payload)
     else await api.news.create(payload)
     modalOpen.value = false
     await load()
+
+    if (status === 'PUBLISHED') alert('已保存。网站将在约 2-10 分钟内自动更新。')
   } catch (err: any) {
     saveError.value = '保存失败: ' + err.message
   } finally {
     saving.value = false
+  }
+}
+
+async function unpublish() {
+  if (!editing.value?.id) return
+  saving.value = true
+  try {
+    await api.news.update(editing.value.id, { status: 'DRAFT' })
+    modalOpen.value = false
+    await load()
+  } catch (err: any) {
+    saveError.value = '下线失败: ' + err.message
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleStatus(n: any) {
+  const next = n.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
+  try {
+    await api.news.update(n.id, { status: next })
+    await load()
+    if (next === 'PUBLISHED') alert('已发布。网站将在约 2-10 分钟内自动更新。')
+  } catch (err: any) {
+    alert('操作失败: ' + err.message)
   }
 }
 
@@ -365,6 +403,10 @@ h1 { font-size: 22px; }
 .save-error { color: red; font-size: 13px; margin-bottom: 12px; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
+.status-filter { margin-left: 12px; padding: 6px 10px; border: 1px solid #d9e1ea; border-radius: 4px; font-size: 13px; }
+.status-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+.status-badge.published { background: #e8f5e9; color: #2e7d32; }
+.status-badge.draft { background: #fff3e0; color: #b26a00; }
 .btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
 .hint-text { font-size: 12px; color: #999; margin-top: 4px; display: block; }
 </style>

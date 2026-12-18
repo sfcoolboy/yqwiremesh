@@ -9,6 +9,7 @@ import com.yqmetals.service.ImageNameService;
 import com.yqmetals.service.ImageReferenceService;
 import com.yqmetals.service.NewsService;
 import com.yqmetals.service.ProductService;
+import com.yqmetals.service.RebuildService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,6 +39,7 @@ public class FactoryImageController {
     private final ImageNameService imageNameService;
     private final DocumentLibraryService documentLibraryService;
     private final ImageReferenceService imageReferenceService;
+    private final RebuildService rebuildService;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -51,7 +53,8 @@ public class FactoryImageController {
                                   NewsService newsService,
                                   ImageNameService imageNameService,
                                   DocumentLibraryService documentLibraryService,
-                                  ImageReferenceService imageReferenceService) {
+                                  ImageReferenceService imageReferenceService,
+                                  RebuildService rebuildService) {
         this.factoryImageService = factoryImageService;
         this.productService = productService;
         this.categoryService = categoryService;
@@ -59,6 +62,7 @@ public class FactoryImageController {
         this.imageNameService = imageNameService;
         this.documentLibraryService = documentLibraryService;
         this.imageReferenceService = imageReferenceService;
+        this.rebuildService = rebuildService;
     }
 
     @GetMapping("/api/factory-images")
@@ -113,6 +117,7 @@ public class FactoryImageController {
     @PreAuthorize("hasAuthority('image.create')")
     public FactoryImage create(@RequestBody FactoryImage image) {
         factoryImageService.save(image);
+        rebuildService.enqueue("IMAGE", "新增图片 " + image.getType() + " " + image.getImageUrl(), null);
         return image;
     }
 
@@ -121,6 +126,7 @@ public class FactoryImageController {
     public FactoryImage update(@PathVariable("id") Long id, @RequestBody FactoryImage image) {
         image.setId(id);
         factoryImageService.updateById(image);
+        rebuildService.enqueue("IMAGE", "更新图片 " + image.getType() + " " + image.getImageUrl(), null);
         return image;
     }
 
@@ -135,7 +141,9 @@ public class FactoryImageController {
     @DeleteMapping("/api/admin/factory-images/{id}")
     @PreAuthorize("hasAuthority('image.delete')")
     public void delete(@PathVariable("id") Long id) {
+        FactoryImage existing = factoryImageService.getById(id);
         factoryImageService.removeById(id);
+        rebuildService.enqueue("IMAGE", "删除图片 " + (existing != null ? existing.getType() : id), null);
     }
 
     @GetMapping("/api/admin/factory-images/all")

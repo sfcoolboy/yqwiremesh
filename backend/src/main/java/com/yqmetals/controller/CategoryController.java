@@ -3,6 +3,7 @@ package com.yqmetals.controller;
 import com.yqmetals.entity.Category;
 import com.yqmetals.service.CategoryService;
 import com.yqmetals.service.ProductService;
+import com.yqmetals.service.RebuildService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -15,10 +16,13 @@ public class CategoryController {
 
     private final CategoryService categoryService;
     private final ProductService productService;
+    private final RebuildService rebuildService;
 
-    public CategoryController(CategoryService categoryService, ProductService productService) {
+    public CategoryController(CategoryService categoryService, ProductService productService,
+                              RebuildService rebuildService) {
         this.categoryService = categoryService;
         this.productService = productService;
+        this.rebuildService = rebuildService;
     }
 
     @GetMapping("/tree")
@@ -29,6 +33,12 @@ public class CategoryController {
     @GetMapping("/list/{type}")
     public List<Category> listByType(@PathVariable String type) {
         return categoryService.findByType(type);
+    }
+
+    @GetMapping("/admin/list/{type}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('category.view')")
+    public List<Category> adminListByType(@PathVariable String type) {
+        return categoryService.findByTypeForAdmin(type);
     }
 
     @GetMapping("/{parentId}/children")
@@ -67,7 +77,8 @@ public class CategoryController {
     @DeleteMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('category.delete')")
     public void delete(@PathVariable Long id) {
+        Category existing = categoryService.getById(id);
         categoryService.removeById(id);
+        rebuildService.enqueue("CATEGORY", "删除类目 " + (existing != null ? existing.getNameEn() : id), null);
     }
 }
-

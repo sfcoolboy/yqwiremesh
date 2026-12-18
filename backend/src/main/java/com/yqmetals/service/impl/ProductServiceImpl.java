@@ -3,13 +3,16 @@ package com.yqmetals.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.yqmetals.entity.Category;
+import com.yqmetals.entity.ContentStatus;
 import com.yqmetals.entity.Product;
 import com.yqmetals.mapper.CategoryMapper;
 import com.yqmetals.mapper.ProductMapper;
 import com.yqmetals.service.ProductService;
+import com.yqmetals.service.RebuildService;
 import com.yqmetals.util.SlugUtil;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,9 +24,11 @@ import java.util.stream.Collectors;
 public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> implements ProductService {
 
     private final CategoryMapper categoryMapper;
+    private final RebuildService rebuildService;
 
-    public ProductServiceImpl(CategoryMapper categoryMapper) {
+    public ProductServiceImpl(CategoryMapper categoryMapper, RebuildService rebuildService) {
         this.categoryMapper = categoryMapper;
+        this.rebuildService = rebuildService;
     }
 
     @Override
@@ -31,6 +36,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         List<Product> list = list(new LambdaQueryWrapper<Product>()
                 .eq(Product::getCategoryId, categoryId)
                 .eq(Product::getDeleted, false)
+                .eq(Product::getStatus, ContentStatus.PUBLISHED)
                 .orderByAsc(Product::getSort));
         fillCategorySlugs(list);
         return list;
@@ -38,6 +44,16 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
 
     @Override
     public List<Product> findAllActive() {
+        List<Product> list = list(new LambdaQueryWrapper<Product>()
+                .eq(Product::getDeleted, false)
+                .eq(Product::getStatus, ContentStatus.PUBLISHED)
+                .orderByAsc(Product::getSort));
+        fillCategorySlugs(list);
+        return list;
+    }
+
+    @Override
+    public List<Product> findAllForAdmin() {
         List<Product> list = list(new LambdaQueryWrapper<Product>()
                 .eq(Product::getDeleted, false)
                 .orderByAsc(Product::getSort));
@@ -52,10 +68,15 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         }
         Product product;
         if (idOrSlug.matches("\\d+")) {
-            product = getById(Long.valueOf(idOrSlug));
+            product = getOne(new LambdaQueryWrapper<Product>()
+                    .eq(Product::getId, Long.valueOf(idOrSlug))
+                    .eq(Product::getDeleted, false)
+                    .eq(Product::getStatus, ContentStatus.PUBLISHED), false);
         } else {
             product = getOne(new LambdaQueryWrapper<Product>()
-                    .eq(Product::getSlug, idOrSlug), false);
+                    .eq(Product::getSlug, idOrSlug)
+                    .eq(Product::getDeleted, false)
+                    .eq(Product::getStatus, ContentStatus.PUBLISHED), false);
         }
         if (product != null) {
             fillCategorySlugs(List.of(product));
@@ -65,19 +86,24 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
 
     @Override
     public boolean save(Product p) {
+        normalizeStatus(p, null);
         if (p.getSlug() == null || p.getSlug().isBlank()) {
             p.setSlug(generateUniqueSlug(p.getName(), null));
         }
-        return super.save(p);
+        boolean saved = super.save(p);
+        if (saved) {
+            afterPublicChange(p, "发布产品 " + p.getName());
+        }
+        return saved;
     }
 
     @Override
     public boolean updateById(Product p) {
+        Product existing = p.getId() == null ? null : getById(p.getId());
         boolean slugNeedsSync = false;
         if (p.getSlug() == null || p.getSlug().isBlank()) {
             slugNeedsSync = p.getName() != null;
         } else if (p.getName() != null) {
-            Product existing = getById(p.getId());
             String existingName = existing != null ? existing.getName() : null;
             if (existingName == null || !existingName.equals(p.getName())) {
                 slugNeedsSync = true;
@@ -86,7 +112,41 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         if (slugNeedsSync) {
             p.setSlug(generateUniqueSlug(p.getName(), p.getId()));
         }
-        return super.updateById(p);
+        normalizeStatus(p, existing);
+        boolean updated = super.updateById(p);
+        if (updated && shouldRebuild(existing, p)) {
+            rebuildService.enqueue("PRODUCT", "更新产品 " + p.getName(), null);
+        }
+        return updated;
+    }
+
+    private void normalizeStatus(Product p, Product existing) {
+        if (p.getStatus() == null || p.getStatus().isBlank()) {
+            p.setStatus(existing != null ? ContentStatus.normalize(existing.getStatus()) : ContentStatus.PUBLISHED);
+        } else {
+            p.setStatus(ContentStatus.normalize(p.getStatus()));
+        }
+        if (ContentStatus.PUBLISHED.equals(p.getStatus()) && p.getPublishedAt() == null) {
+            p.setPublishedAt(LocalDateTime.now());
+        }
+    }
+
+    private boolean shouldRebuild(Product existing, Product updated) {
+        String next = ContentStatus.normalize(updated.getStatus());
+        if (ContentStatus.PUBLISHED.equals(next)) {
+            return true;
+        }
+        if (existing == null) {
+            return false;
+        }
+        // 已发布内容被下线，需要重建以移除静态页。
+        return ContentStatus.PUBLISHED.equals(ContentStatus.normalize(existing.getStatus()));
+    }
+
+    private void afterPublicChange(Product p, String reason) {
+        if (ContentStatus.PUBLISHED.equals(ContentStatus.normalize(p.getStatus()))) {
+            rebuildService.enqueue("PRODUCT", reason, null);
+        }
     }
 
     private String generateUniqueSlug(String source, Long excludeId) {

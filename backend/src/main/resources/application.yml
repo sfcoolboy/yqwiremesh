@@ -41,3 +41,13 @@ app:
     dir: ${YQ_UPLOAD_DIR:./uploads}
     # 未加水印的原图目录，便于水印配置变更后重新生成；容器内通过 YQ_UPLOAD_ORIGINAL_DIR 挂载持久化
     original-dir: ${YQ_UPLOAD_ORIGINAL_DIR:./uploads-original}
+  rebuild:
+    # 需求26：内容变更后自动触发预渲染重建；本地默认关闭，生产通过 YQ_REBUILD_ENABLED=true 开启
+    enabled: ${YQ_REBUILD_ENABLED:false}
+    github-repo: ${YQ_REBUILD_GITHUB_REPO:}
+    github-token: ${YQ_REBUILD_GITHUB_TOKEN:}
+    debounce-seconds: ${YQ_REBUILD_DEBOUNCE_SECONDS:120}
+    max-delay-seconds: ${YQ_REBUILD_MAX_DELAY_SECONDS:300}
+    min-interval-seconds: ${YQ_REBUILD_MIN_INTERVAL_SECONDS:300}
+    deployed-sha-file: ${YQ_DEPLOYED_SHA_FILE:/var/lib/yqmetals/deploy-state/deployed_sha}
+    deploy-state-file: ${YQ_DEPLOY_STATE_FILE:/var/lib/yqmetals/deploy-state/last-deploy.json}

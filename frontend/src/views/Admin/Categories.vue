@@ -1,8 +1,8 @@
-<template>
+﻿<template>
   <div class="page">
     <div class="page-header">
       <div class="header">
-        <h1>类目管理</h1>
+        <h1>类目管理</h1><select v-model="statusFilter" @change="resetPage" class="status-filter"><option value="ALL">全部状态</option><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select>
         <button v-if="canParams" @click="openParamManager" class="btn-param">产品参数设置</button>
         <button v-if="canCreateCategory" @click="openTypeSelect" class="btn-add">+ 添加类目</button>
       </div>
@@ -19,9 +19,11 @@
         <img v-if="cat.imageUrl" :src="cat.imageUrl" class="thumb" />
         <span v-else class="thumb empty" />
         <span class="name">{{ cat.nameEn }}</span>
+        <span :class="['status-badge', cat.status === 'DRAFT' ? 'draft' : 'published']">{{ cat.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
         <span class="meta">排序: {{ cat.sort }}</span>
         <button v-if="canViewCategory" @click="openView(cat)" class="btn-edit">查看</button>
         <button v-if="canEditCategory" @click="openModal(cat)" class="btn-edit">编辑</button>
+        <button v-if="canEditCategory" @click="toggleStatus(cat)" class="btn-edit">{{ cat.status === 'DRAFT' ? '发布' : '下线' }}</button>
         <button v-if="canDeleteCategory" @click="requestDelete(cat)" class="btn-del">删除</button>
       </div>
       <div v-if="!categories.length" class="empty">暂无类目</div>
@@ -78,7 +80,9 @@
         </div>
         <div class="modal-footer">
           <div class="actions">
-            <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
+            <button v-if="editing?.status !== 'PUBLISHED'" @click="save('DRAFT')" class="btn-cancel" :disabled="saving">保存草稿</button>
+            <button @click="save('PUBLISHED')" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}</button>
+            <button v-if="editing?.status === 'PUBLISHED'" @click="unpublish" class="btn-del" :disabled="saving">下线</button>
             <button @click="closeModal" class="btn-cancel">取消</button>
           </div>
         </div>
@@ -253,7 +257,13 @@ const canDeleteCategory = computed(() => hasPermission('category.delete'))
 const canParams = computed(() => hasPermission('params.manage'))
 
 const categories = ref<any[]>([])
-const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(categories, 20)
+const statusFilter = ref('ALL')
+const filteredCategories = computed(() =>
+  statusFilter.value === 'ALL'
+    ? categories.value
+    : categories.value.filter((c: any) => (c.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED') === statusFilter.value),
+)
+const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredCategories, 20)
 const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
 const viewTarget = ref<any>(null)
 const viewFields = computed(() => {
@@ -285,7 +295,7 @@ const saveError = ref('')
 const saveSuccess = ref('')
 const pickerVisible = ref(false)
 const imageUrlLoading = ref(false)
-const form = ref({ nameEn: '', sort: 0, description: '', imageUrl: '', contentSections: '' })
+const form = ref({ nameEn: '', status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' })
 const categoryParams = ref<any[]>([])
 const draggedParamIndex = ref<number | null>(null)
 const dragOverParamIndex = ref<number | null>(null)
@@ -315,7 +325,7 @@ const allAssigned = computed(
 )
 
 async function load() {
-  categories.value = await api.categories.listByType(type.value)
+  categories.value = await api.categories.adminList(type.value)
   resetPage()
 }
 
@@ -331,19 +341,20 @@ function openTypeSelect() {
 async function openModal(cat?: any) {
   let currentCat = cat
   if (currentCat?.id) {
-    const fresh = await api.categories.listByType(type.value)
+    const fresh = await api.categories.adminList(type.value)
     currentCat = fresh.find((c: any) => c.id === currentCat.id) ?? currentCat
   }
   editing.value = currentCat ?? null
   form.value = currentCat
     ? {
         nameEn: currentCat.nameEn,
+        status: currentCat.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
         sort: currentCat.sort ?? 0,
         description: currentCat.description ?? '',
         imageUrl: currentCat.imageUrl ?? '',
         contentSections: currentCat.contentSections ?? '',
       }
-    : { nameEn: '', sort: 0, description: '', imageUrl: '', contentSections: '' }
+    : { nameEn: '', status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' }
   categoryParams.value = currentCat && type.value === 'PRODUCT' ? parseCategoryParams(currentCat.specs) : []
   endParamDrag()
   saveError.value = ''
@@ -407,24 +418,51 @@ function endParamDrag() {
   dragOverParamIndex.value = null
 }
 
-async function save() {
+async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
   saving.value = true
   saveError.value = ''
   saveSuccess.value = ''
   try {
-    const payload: any = { ...form.value, type: type.value }
+    const payload: any = { ...form.value, status, type: type.value }
     if (type.value === 'PRODUCT') {
       payload.specs = JSON.stringify(categoryParams.value)
     }
     if (editing.value?.id) await api.categories.update(editing.value.id, payload)
     else await api.categories.create(payload)
-    saveSuccess.value = '已保存'
+    saveSuccess.value = status === 'PUBLISHED' ? '已保存，网站将在约 2-10 分钟内自动更新' : '草稿已保存'
     await load()
-    setTimeout(closeModal, 600)
+
+    setTimeout(closeModal, 900)
   } catch (err: any) {
     saveError.value = '保存失败: ' + err.message
   } finally {
     saving.value = false
+  }
+}
+
+async function unpublish() {
+  if (!editing.value?.id) return
+  saving.value = true
+  try {
+    await api.categories.update(editing.value.id, { status: 'DRAFT' })
+    saveSuccess.value = '已下线'
+    await load()
+    setTimeout(closeModal, 600)
+  } catch (err: any) {
+    saveError.value = '下线失败: ' + err.message
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleStatus(cat: any) {
+  const next = cat.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
+  try {
+    await api.categories.update(cat.id, { status: next })
+    await load()
+    if (next === 'PUBLISHED') alert('已发布。网站将在约 2-10 分钟内自动更新。')
+  } catch (err: any) {
+    alert('操作失败: ' + err.message)
   }
 }
 
@@ -876,6 +914,10 @@ h1 { font-size: 22px; }
   cursor: pointer;
 }
 .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+.status-filter { margin-left: 12px; padding: 6px 10px; border: 1px solid #d9e1ea; border-radius: 4px; font-size: 13px; }
+.status-badge { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+.status-badge.published { background: #e8f5e9; color: #2e7d32; }
+.status-badge.draft { background: #fff3e0; color: #b26a00; }
 .btn-cancel {
   background: var(--yq-gray-200);
   border: none;
@@ -1075,7 +1117,8 @@ h1 { font-size: 22px; }
 .type-btn:hover { border-color: var(--yq-red); color: var(--yq-red); }
 .type-btn.product:hover { border-color: #2563eb; color: #2563eb; }
 .type-btn.news:hover { border-color: #16a34a; color: #16a34a; }
-\n
+
+
 .type-select-modal { width: 400px; text-align: center; }
 .type-hint { color: #666; font-size: 13px; margin-bottom: 20px; }
 .type-options { display: flex; gap: 12px; justify-content: center; margin: 20px 0; }

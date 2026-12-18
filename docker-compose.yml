@@ -53,10 +53,17 @@ services:
       GOOGLE_GSC_CLIENT_SECRET: ${GOOGLE_GSC_CLIENT_SECRET}
       GOOGLE_GSC_REFRESH_TOKEN: ${GOOGLE_GSC_REFRESH_TOKEN}
       GOOGLE_GSC_PROPERTY_URL: ${GOOGLE_GSC_PROPERTY_URL}
+      # 需求26：内容变更自动重建（生产开启）
+      YQ_REBUILD_ENABLED: ${YQ_REBUILD_ENABLED:-false}
+      YQ_REBUILD_GITHUB_REPO: ${YQ_REBUILD_GITHUB_REPO:-}
+      YQ_REBUILD_GITHUB_TOKEN: ${YQ_REBUILD_GITHUB_TOKEN:-}
+      YQ_DEPLOYED_SHA_FILE: /var/lib/yqmetals/deploy-state/deployed_sha
+      YQ_DEPLOY_STATE_FILE: /var/lib/yqmetals/deploy-state/last-deploy.json
     volumes:
       - ./uploads:/var/lib/yqmetals/uploads
       - ./uploads-original:/var/lib/yqmetals/uploads-original
       - ./logs:/var/log/yqmetals
+      - ./deploy-state:/var/lib/yqmetals/deploy-state:ro
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./cert:/etc/nginx/certs:ro

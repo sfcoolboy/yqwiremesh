@@ -1,24 +1,26 @@
-<template>
+﻿<template>
   <div class="page">
     <div class="page-header">
-      <div class="header"><h1>产品管理</h1><button v-if="canCreate" @click="openModal()" class="btn-add">+ 添加产品</button></div>
+      <div class="header"><h1>产品管理</h1><select v-model="statusFilter" @change="resetPage" class="status-filter"><option value="ALL">全部状态</option><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select><button v-if="canCreate" @click="openModal()" class="btn-add">+ 添加产品</button></div>
     </div>
     <div class="page-body">
     <table class="data-table">
-      <thead><tr><th>产品名称</th><th>分类</th><th>排序</th><th>图片</th><th>操作</th></tr></thead>
+      <thead><tr><th>产品名称</th><th>分类</th><th>状态</th><th>排序</th><th>图片</th><th>操作</th></tr></thead>
       <tbody>
         <tr v-for="p in pagedProducts" :key="p.id">
           <td>{{ p.name }}</td>
           <td>{{ categoryName(p.categoryId) }}</td>
+          <td><span :class="['status-badge', p.status === 'DRAFT' ? 'draft' : 'published']">{{ p.status === 'DRAFT' ? '草稿' : '已发布' }}</span></td>
           <td>{{ p.sort }}</td>
           <td><img v-if="p.imageUrl" :src="p.imageUrl" class="thumb" /></td>
           <td>
             <button v-if="canView" @click="openView(p)" class="btn-edit">查看</button>
             <button v-if="canEdit" @click="openModal(p)" class="btn-edit">编辑</button>
+            <button v-if="canEdit" @click="toggleStatus(p)" class="btn-edit">{{ p.status === 'DRAFT' ? '发布' : '下线' }}</button>
             <button v-if="canDelete" @click="requestDelete(p)" class="btn-del">删除</button>
           </td>
         </tr>
-        <tr v-if="!products.length"><td colspan="5" class="empty">暂无产品</td></tr>
+        <tr v-if="!products.length"><td colspan="6" class="empty">暂无产品</td></tr>
       </tbody>
     </table>
     <PaginationBar :page="page" :pages="pages" :total="products.length" @prev="prevPage" @next="nextPage" />
@@ -65,12 +67,19 @@
         <div class="modal-footer">
           <div class="actions">
             <button
-              @click="save"
+              v-if="editing?.status !== 'PUBLISHED'"
+              @click="save('DRAFT')"
+              class="btn-cancel"
+              :disabled="saving || uploadingImage || imageUrlLoading"
+            >保存草稿</button>
+            <button
+              @click="save('PUBLISHED')"
               class="btn-save"
               :disabled="saving || uploadingImage || imageUrlLoading"
             >
-              {{ (uploadingImage || imageUrlLoading) ? '图片处理中...' : saving ? '保存中...' : '保存' }}
+              {{ (uploadingImage || imageUrlLoading) ? '图片处理中...' : saving ? '保存中...' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}
             </button>
+            <button v-if="editing?.status === 'PUBLISHED'" @click="unpublish" class="btn-del" :disabled="saving">下线</button>
             <button @click="modalOpen = false" class="btn-cancel">取消</button>
           </div>
         </div>
@@ -116,7 +125,13 @@ const canEdit = computed(() => hasPermission('product.edit'))
 const canDelete = computed(() => hasPermission('product.delete'))
 
 const products = ref<any[]>([])
-const { page, pages, paged: pagedProducts, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(products, 20)
+const statusFilter = ref('ALL')
+const filteredProducts = computed(() =>
+  statusFilter.value === 'ALL'
+    ? products.value
+    : products.value.filter((p: any) => (p.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED') === statusFilter.value),
+)
+const { page, pages, paged: pagedProducts, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredProducts, 20)
 const categories = ref<any[]>([])
 const viewTarget = ref<any>(null)
 const viewFields = computed(() => {
@@ -124,6 +139,7 @@ const viewFields = computed(() => {
   if (!p) return []
   return [
     { label: '产品名称', value: p.name },
+    { label: '状态', value: p.status === 'DRAFT' ? '草稿' : '已发布' },
     { label: '分类', value: categoryName(p.categoryId) },
     { label: '排序', value: String(p.sort ?? '') },
     { label: '图片', value: p.imageUrl ? '已上传' : '未上传' },
@@ -168,6 +184,7 @@ const deleteTarget = ref<any>(null)
 const deleting = ref(false)
 const form = ref({
   name: '',
+  status: 'DRAFT',
   categoryId: null as number | null,
   sort: 0,
   imageUrl: '',
@@ -180,7 +197,7 @@ const catParams = ref<any[]>([])
 const categoryName = (id?: number) => id ? (catMap.value.get(id) ?? String(id)) : '—'
 
 async function load() {
-  products.value = await api.products.list()
+  products.value = await api.products.adminList()
   resetPage()
   const cats = await api.categories.tree()
   categories.value = cats
@@ -193,13 +210,14 @@ function openModal(p?: any) {
   editing.value = p
   form.value = p ? {
     name: p.name,
+    status: p.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
     categoryId: p.categoryId,
     sort: p.sort ?? 0,
     imageUrl: p.imageUrl ?? '',
     specs: normalizeSpecs(p.specs),
     contentSections: p.contentSections ?? '',
   }
-    : { name: '', categoryId: null, sort: 0, imageUrl: '', specs: {}, contentSections: '' }
+    : { name: '', status: 'DRAFT', categoryId: null, sort: 0, imageUrl: '', specs: {}, contentSections: '' }
   saveError.value = ''
   modalOpen.value = true
   buildCatParams(form.value.categoryId)
@@ -278,7 +296,7 @@ async function onCategoryChange() {
   buildCatParams(form.value.categoryId)
 }
 
-async function save() {
+async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
   if (uploadingImage.value || imageUrlLoading.value) {
     saveError.value = '图片正在处理，请稍候再保存'
     return
@@ -286,15 +304,42 @@ async function save() {
   saving.value = true
   saveError.value = ''
   try {
-    const savePayload = { ...form.value, specs: JSON.stringify(buildSpecsJson()) }
+    const savePayload = { ...form.value, status, specs: JSON.stringify(buildSpecsJson()) }
     if (editing.value?.id) await api.products.update(editing.value.id, savePayload)
     else await api.products.create(savePayload)
     modalOpen.value = false
     await load()
+
+    if (status === 'PUBLISHED') alert('已保存。网站将在约 2-10 分钟内自动更新。')
   } catch (err: any) {
     saveError.value = '保存失败: ' + err.message
   } finally {
     saving.value = false
+  }
+}
+
+async function unpublish() {
+  if (!editing.value?.id) return
+  saving.value = true
+  try {
+    await api.products.update(editing.value.id, { status: 'DRAFT' })
+    modalOpen.value = false
+    await load()
+  } catch (err: any) {
+    saveError.value = '下线失败: ' + err.message
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleStatus(p: any) {
+  const next = p.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
+  try {
+    await api.products.update(p.id, { status: next })
+    await load()
+    if (next === 'PUBLISHED') alert('已发布。网站将在约 2-10 分钟内自动更新。')
+  } catch (err: any) {
+    alert('操作失败: ' + err.message)
   }
 }
 
@@ -382,6 +427,10 @@ h1 { font-size: 22px; }
 .actions { display: flex; gap: 8px; margin-top: 16px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
 .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+.status-filter { margin-left: 12px; padding: 6px 10px; border: 1px solid #d9e1ea; border-radius: 4px; font-size: 13px; }
+.status-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+.status-badge.published { background: #e8f5e9; color: #2e7d32; }
+.status-badge.draft { background: #fff3e0; color: #b26a00; }
 .btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
 
 .param-input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }

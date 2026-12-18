@@ -93,3 +93,9 @@ scripts/geo/*.local.json
 
 # 本地测试用 JWT 密钥文件
 .req*-jwt.secret
+
+### Content rebuild state ###
+/deploy-state/
+
+### Local req26 test artifacts ###
+.tmp-req26*

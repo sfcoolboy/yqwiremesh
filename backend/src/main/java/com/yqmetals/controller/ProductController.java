@@ -2,6 +2,7 @@ package com.yqmetals.controller;
 
 import com.yqmetals.entity.Product;
 import com.yqmetals.service.ProductService;
+import com.yqmetals.service.RebuildService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,14 +12,22 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+    private final RebuildService rebuildService;
 
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, RebuildService rebuildService) {
         this.productService = productService;
+        this.rebuildService = rebuildService;
     }
 
     @GetMapping
     public List<Product> list() {
         return productService.findAllActive();
+    }
+
+    @GetMapping("/admin/list")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.view')")
+    public List<Product> adminList() {
+        return productService.findAllForAdmin();
     }
 
     @GetMapping("/category/{categoryId}")
@@ -49,7 +58,8 @@ public class ProductController {
     @DeleteMapping("/{id}")
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('product.delete')")
     public void delete(@PathVariable Long id) {
+        Product existing = productService.getById(id);
         productService.removeById(id);
+        rebuildService.enqueue("PRODUCT", "删除产品 " + (existing != null ? existing.getName() : id), null);
     }
 }
-

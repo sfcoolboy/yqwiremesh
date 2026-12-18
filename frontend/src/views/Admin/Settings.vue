@@ -45,7 +45,11 @@
       </div>
 
       <div v-if="saveError" class="save-error">{{ saveError }}</div>
-      <div v-if="saved" class="save-success">文案已保存。预渲染站点需重新构建后前台静态 HTML 才会更新。</div>
+      <div v-if="saved" class="save-success">文案已保存，网站将在约 2-10 分钟内自动更新。</div>
+      <div v-if="rebuild" class="rebuild-status" :class="rebuild.status === 'FAILED' ? 'failed' : 'ok'">
+        最近更新：{{ rebuildTime }} · {{ rebuildLabel }}
+        <button v-if="rebuild.status === 'FAILED' && canEdit" class="btn-retry" @click="retryRebuild">重试</button>
+      </div>
       <div class="actions">
         <button v-if="canEdit" @click="save" class="btn-save" :disabled="saving">
           {{ saving ? '保存中...' : '保存文案' }}
@@ -367,6 +371,7 @@ const form = ref<Record<string, string>>({})
 const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
+const rebuild = ref<any>(null)
 const canEdit = computed(() => hasPermission('settings.edit'))
 const activeTabData = computed(() => tabs.find((tab) => tab.key === activeTab.value) || tabs[0])
 
@@ -395,6 +400,33 @@ async function load() {
   }
 }
 
+const rebuildTime = computed(() => {
+  const t = rebuild.value?.finishedAt || rebuild.value?.startedAt || rebuild.value?.createdAt
+  return t ? String(t).replace('T', ' ').slice(0, 16) : '-'
+})
+const rebuildLabel = computed(() => {
+  const s = rebuild.value?.status
+  if (s === 'PENDING') return '已排队，等待自动更新'
+  if (s === 'BUILDING') return '构建中'
+  if (s === 'BUILD_SUCCESS' || s === 'DEPLOYING') return '部署中'
+  if (s === 'SUCCESS') return '更新成功'
+  if (s === 'FAILED') return '更新失败：' + (rebuild.value?.errorMessage || '未知原因')
+  return '暂无更新记录'
+})
+
+async function loadRebuild() {
+  try { rebuild.value = await api.rebuild.latest() } catch { rebuild.value = null }
+}
+
+async function retryRebuild() {
+  try {
+    await api.rebuild.trigger('前台文案管理手动重试')
+    await loadRebuild()
+  } catch (e: any) {
+    saveError.value = '重试失败：' + e.message
+  }
+}
+
 async function save() {
   saving.value = true
   saved.value = false
@@ -402,6 +434,7 @@ async function save() {
   try {
     await api.settings.save(form.value)
     saved.value = true
+    setTimeout(loadRebuild, 800)
   } catch (e: any) {
     saveError.value = '保存失败：' + e.message
   } finally {
@@ -409,7 +442,7 @@ async function save() {
   }
 }
 
-onMounted(load)
+onMounted(() => { load(); loadRebuild() })
 </script>
 
 <style scoped>
@@ -435,6 +468,10 @@ h1 { font-size: 22px; margin: 0; }
 .seo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
 .save-error { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
 .save-success { background: #f0f9eb; border: 1px solid #d5ecd0; color: #2e7d32; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
+.rebuild-status { padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
+.rebuild-status.ok { background: #f0f9eb; border: 1px solid #d5ecd0; color: #2e7d32; }
+.rebuild-status.failed { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; }
+.btn-retry { margin-left: 10px; padding: 2px 10px; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 3px; cursor: pointer; }
 .actions { display: flex; justify-content: flex-end; padding-top: 4px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 9px 24px; border-radius: 4px; font-size: 13px; cursor: pointer; }
 .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }

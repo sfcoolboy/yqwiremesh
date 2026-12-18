@@ -24,6 +24,8 @@ public class Category {
     @TableField(fill = FieldFill.UPDATE)
     private LocalDateTime updateTime;
     private Boolean deleted;
+    private String status;
+    private LocalDateTime publishedAt;
     @TableField(exist = false)
     private List<Category> children;
 }

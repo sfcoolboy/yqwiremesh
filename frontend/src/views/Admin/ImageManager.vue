@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="page">
     <div class="page-header">
       <div class="header">
@@ -272,7 +272,7 @@
         </template>
 
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
-        <div v-if="saveSuccess" class="save-success">已保存</div>
+        <div v-if="saveSuccess" class="save-success">已保存，网站将在约 2-10 分钟内自动更新</div>
         </div>
         <div class="modal-footer">
         <div class="actions">
