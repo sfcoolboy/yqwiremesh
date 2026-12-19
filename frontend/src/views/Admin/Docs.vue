@@ -44,13 +44,23 @@
             <span class="book-size">{{ formatSize(doc.fileSize) }}</span>
             <span class="book-time">{{ formatDateTime(doc.createTime) }}</span>
           </div>
-          <button
-            v-if="canDelete"
-            class="btn-del"
-            @click.stop="requestDelete(doc)"
-          >
-            删除
-          </button>
+          <div v-if="canDownload || canDelete" class="card-actions">
+            <button
+              v-if="canDownload"
+              class="btn-download"
+              :disabled="downloadingId !== null"
+              @click.stop="downloadDoc(doc)"
+            >
+              {{ downloadingId === doc.id ? '下载中...' : '下载' }}
+            </button>
+            <button
+              v-if="canDelete"
+              class="btn-del"
+              @click.stop="requestDelete(doc)"
+            >
+              删除
+            </button>
+          </div>
         </div>
       </div>
 
@@ -89,6 +99,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { hasPermission } from '../../utils/auth'
 import { api } from '../../api'
+import { saveBlob } from '../../utils/download'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 
@@ -108,6 +119,7 @@ interface DocumentItem {
 const router = useRouter()
 const canCreate = computed(() => hasPermission('docs.create'))
 const canDelete = computed(() => hasPermission('docs.delete'))
+const canDownload = computed(() => hasPermission('docs.download'))
 
 const records = ref<DocumentItem[]>([])
 const page = ref(1)
@@ -124,6 +136,7 @@ const folderInput = ref<HTMLInputElement | null>(null)
 
 const deleteTarget = ref<DocumentItem | null>(null)
 const deleting = ref(false)
+const downloadingId = ref<number | null>(null)
 
 function padNo(seqNo?: number): string {
   return seqNo ? String(seqNo).padStart(3, '0') : '---'
@@ -273,6 +286,22 @@ function requestDelete(doc: DocumentItem) {
   deleteTarget.value = doc
 }
 
+async function downloadDoc(doc: DocumentItem) {
+  if (downloadingId.value !== null) return
+  downloadingId.value = doc.id
+  errorMsg.value = ''
+  successMsg.value = ''
+  try {
+    const result = await api.docs.download(doc.id)
+    saveBlob(result.blob, result.fileName)
+    successMsg.value = `资料 No.${padNo(doc.seqNo)} 已开始下载`
+  } catch (e: any) {
+    errorMsg.value = '下载失败：' + (e.message || '未知错误')
+  } finally {
+    downloadingId.value = null
+  }
+}
+
 async function doDelete() {
   if (!deleteTarget.value) return
   deleting.value = true
@@ -319,7 +348,11 @@ h1 { font-size: 22px; margin: 0; }
 .book-title { color: #fff8ef; font-size: 14px; font-weight: 700; line-height: 1.45; text-align: center; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .book-body { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #7a8699; }
 .book-size { font-weight: 600; color: #5b6b7c; }
-.btn-del { margin-top: 8px; align-self: flex-end; background: #fff; color: #c0392b; border: 1px solid #f0c9c4; border-radius: 4px; font-size: 12px; padding: 3px 10px; cursor: pointer; }
+.card-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.btn-download { background: #fff; color: #2e6b3f; border: 1px solid #cfe3d2; border-radius: 4px; font-size: 12px; padding: 3px 10px; cursor: pointer; }
+.btn-download:hover { background: #f0f9eb; }
+.btn-download:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-del { background: #fff; color: #c0392b; border: 1px solid #f0c9c4; border-radius: 4px; font-size: 12px; padding: 3px 10px; cursor: pointer; }
 .btn-del:hover { background: #fff2f0; }
 @media (max-width: 1280px) { .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 960px) { .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.yqmetals.dto.DocumentCreateRequest;
 import com.yqmetals.dto.DocumentDetail;
+import com.yqmetals.dto.DocumentDownloadPackage;
 import com.yqmetals.entity.DocumentLibrary;
 
 import java.io.IOException;
@@ -17,6 +18,8 @@ public interface DocumentLibraryService extends IService<DocumentLibrary> {
     DocumentLibrary createDocument(DocumentCreateRequest request) throws IOException;
 
     DocumentDetail getDetail(Long id) throws IOException;
+
+    DocumentDownloadPackage prepareDownload(Long id) throws IOException;
 
     void deleteDocument(Long id) throws IOException;
 

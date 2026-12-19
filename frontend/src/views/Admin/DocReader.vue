@@ -9,6 +9,14 @@
             No.{{ padNo(doc.seqNo) }} · {{ formatSize(doc.fileSize) }} · {{ formatDateTime(doc.createTime) }}
           </span>
         </div>
+        <button
+          v-if="canDownload && doc"
+          class="btn-download"
+          :disabled="downloading"
+          @click="downloadDoc"
+        >
+          {{ downloading ? '下载中...' : '下载当前资料' }}
+        </button>
       </div>
     </div>
 
@@ -31,6 +39,7 @@
       <div ref="articleWrap" class="article-wrap" @scroll="onScroll">
         <div v-if="loading" class="loading">加载中...</div>
         <div v-if="errorMsg" class="error-bar">{{ errorMsg }}</div>
+        <div v-if="downloadError" class="error-bar download-error">{{ downloadError }}</div>
         <article
           v-if="!loading && !errorMsg"
           ref="articleEl"
@@ -48,11 +57,13 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { api } from '../../api'
+import { hasPermission } from '../../utils/auth'
+import { saveBlob } from '../../utils/download'
 
 interface DocumentItem {
   id: number
@@ -81,6 +92,9 @@ const errorMsg = ref('')
 const previewImg = ref<string | null>(null)
 const articleWrap = ref<HTMLElement | null>(null)
 const articleEl = ref<HTMLElement | null>(null)
+const downloading = ref(false)
+const downloadError = ref('')
+const canDownload = computed(() => hasPermission('docs.download'))
 
 function padNo(seqNo?: number): string {
   return seqNo ? String(seqNo).padStart(3, '0') : '---'
@@ -160,6 +174,21 @@ function goBack() {
   router.push('/admin/docs')
 }
 
+async function downloadDoc() {
+  const current = doc.value
+  if (!current || downloading.value) return
+  downloading.value = true
+  downloadError.value = ''
+  try {
+    const result = await api.docs.download(current.id)
+    saveBlob(result.blob, result.fileName)
+  } catch (e: any) {
+    downloadError.value = '下载失败：' + (e.message || '未知错误')
+  } finally {
+    downloading.value = false
+  }
+}
+
 watch(html, async () => {
   await nextTick()
   assignHeadingIds()
@@ -196,6 +225,9 @@ onMounted(load)
 .header { display: flex; align-items: center; gap: 16px; }
 .btn-back { background: #fff; border: 1px solid var(--yq-gray-200); color: var(--yq-gray-700); padding: 6px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .btn-back:hover { color: var(--yq-red); border-color: var(--yq-red); }
+.btn-download { margin-left: auto; background: var(--yq-red); color: #fff; border: none; padding: 7px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.btn-download:hover { opacity: 0.9; }
+.btn-download:disabled { opacity: 0.6; cursor: not-allowed; }
 .title-block { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 h1 { font-size: 20px; margin: 0; word-break: break-all; }
 .meta { font-size: 12px; color: #7a8699; }
@@ -212,6 +244,7 @@ h1 { font-size: 20px; margin: 0; word-break: break-all; }
 .article-wrap { flex: 1; min-width: 0; overflow-y: auto; padding: 24px 32px 60px; background: #fff; }
 .loading, .error-bar { font-size: 13px; }
 .error-bar { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; padding: 8px 12px; border-radius: 4px; }
+.download-error { margin-bottom: 12px; }
 .markdown-body { max-width: 980px; margin: 0 auto; color: #24292f; font-size: 14px; line-height: 1.75; word-wrap: break-word; }
 .markdown-body :deep(h1) { font-size: 26px; border-bottom: 1px solid #eaecef; padding-bottom: 8px; margin: 24px 0 16px; scroll-margin-top: 16px; }
 .markdown-body :deep(h2) { font-size: 21px; border-bottom: 1px solid #eaecef; padding-bottom: 6px; margin: 22px 0 14px; scroll-margin-top: 16px; }

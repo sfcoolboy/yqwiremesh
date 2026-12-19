@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.yqmetals.dto.DocumentCreateRequest;
 import com.yqmetals.dto.DocumentDetail;
+import com.yqmetals.dto.DocumentDownloadImage;
+import com.yqmetals.dto.DocumentDownloadPackage;
 import com.yqmetals.dto.DocumentImageRef;
 import com.yqmetals.entity.DocumentImage;
 import com.yqmetals.entity.DocumentLibrary;
@@ -24,8 +26,12 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -37,6 +43,8 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
         implements DocumentLibraryService {
 
     private static final long MAX_MARKDOWN_SIZE = 5L * 1024 * 1024;
+
+    private static final Pattern DOC_IMAGE_PATTERN = Pattern.compile("/uploads/([A-Za-z0-9._-]+)");
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -219,6 +227,124 @@ public class DocumentLibraryServiceImpl extends ServiceImpl<DocumentLibraryMappe
             return null;
         }
         return "/uploads/" + filename;
+    }
+
+    @Override
+    public DocumentDownloadPackage prepareDownload(Long id) throws IOException {
+        DocumentLibrary document = getById(id);
+        if (document == null) {
+            throw new IllegalArgumentException("资料不存在");
+        }
+        String content = readContent(document);
+        Path base = uploadsBase();
+
+        Map<String, String> originalPaths = new HashMap<>();
+        for (DocumentImage image : documentImageMapper.selectList(
+                new LambdaQueryWrapper<DocumentImage>().eq(DocumentImage::getDocId, id))) {
+            if (image.getFilename() != null) {
+                originalPaths.put(image.getFilename(), image.getOriginalPath());
+            }
+        }
+
+        DocumentDownloadPackage pkg =
+                new DocumentDownloadPackage(document.getId(), document.getFileName(), document.getSeqNo(), content);
+
+        LinkedHashSet<String> referenced = new LinkedHashSet<>();
+        Matcher matcher = DOC_IMAGE_PATTERN.matcher(content);
+        while (matcher.find()) {
+            referenced.add(matcher.group(1));
+        }
+
+        Map<String, String> entryByFilename = new LinkedHashMap<>();
+        Set<String> usedEntryPaths = new HashSet<>();
+        for (String filename : referenced) {
+            Path source = base.resolve(filename).normalize();
+            if (!source.startsWith(base) || !Files.isRegularFile(source)) {
+                pkg.getMissingImages().add(filename);
+                continue;
+            }
+            String entryPath = resolveEntryPath(filename, originalPaths.get(filename), usedEntryPaths);
+            entryByFilename.put(filename, entryPath);
+            pkg.getImages().add(new DocumentDownloadImage(entryPath, source.toString(), filename));
+        }
+
+        if (pkg.getMissingImages().isEmpty()) {
+            pkg.setMarkdownContent(rewriteToPackagePaths(content, entryByFilename));
+        }
+        return pkg;
+    }
+
+    /** 包内路径优先沿用资料上传时的原始相对路径；无记录或路径不安全时回退到 images/<站内文件名>。 */
+    private String resolveEntryPath(String filename, String originalPath, Set<String> usedEntryPaths) {
+        String candidate = normalizeEntryPath(originalPath);
+        if (candidate == null) {
+            candidate = "images/" + filename;
+        }
+        String entryPath = candidate;
+        int index = 1;
+        while (!usedEntryPaths.add(entryPath)) {
+            entryPath = "images/" + index + "-" + filename;
+            index++;
+        }
+        return entryPath;
+    }
+
+    /** 允许子目录，但拒绝绝对路径、空段、"." 与 ".." 以及盘符冒号。 */
+    private String normalizeEntryPath(String originalPath) {
+        if (originalPath == null) return null;
+        String normalized = originalPath.replace('\\', '/').trim();
+        while (normalized.startsWith("./")) {
+            normalized = normalized.substring(2);
+        }
+        while (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        if (normalized.isEmpty()) return null;
+        StringBuilder result = new StringBuilder();
+        for (String segment : normalized.split("/")) {
+            String part = segment.trim();
+            if (part.isEmpty() || ".".equals(part) || "..".equals(part)
+                    || part.contains(":") || part.length() > 200) {
+                return null;
+            }
+            if (result.length() > 0) result.append('/');
+            result.append(part);
+        }
+        return result.toString();
+    }
+
+    /** 把正文中实际引用的 /uploads/... 链接替换为包内相对路径（保留目录分隔符与链接后缀）。 */
+    private String rewriteToPackagePaths(String content, Map<String, String> entryByFilename) {
+        if (entryByFilename.isEmpty()) {
+            return content;
+        }
+        Matcher matcher = DOC_IMAGE_PATTERN.matcher(content);
+        StringBuffer result = new StringBuffer();
+        while (matcher.find()) {
+            String entryPath = entryByFilename.get(matcher.group(1));
+            String replacement = entryPath == null ? matcher.group(0) : encodeMarkdownPath(entryPath);
+            matcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(result);
+        return result.toString();
+    }
+
+    /** 仅保留 URL 路径安全字符，空格与中文按 UTF-8 百分号编码。 */
+    private String encodeMarkdownPath(String path) {
+        StringBuilder result = new StringBuilder();
+        for (byte raw : path.getBytes(StandardCharsets.UTF_8)) {
+            int value = raw & 0xFF;
+            boolean safe = (value >= 'A' && value <= 'Z')
+                    || (value >= 'a' && value <= 'z')
+                    || (value >= '0' && value <= '9')
+                    || value == '-' || value == '.' || value == '_' || value == '~' || value == '/';
+            if (safe) {
+                result.append((char) value);
+            } else {
+                result.append('%').append(String.format("%02X", value));
+            }
+        }
+        return result.toString();
     }
 
     private Path uploadsBase() {

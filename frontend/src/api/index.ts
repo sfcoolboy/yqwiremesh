@@ -46,6 +46,20 @@ function errorMessage(text: string, fallback: string): string {
   }
 }
 
+function fileNameFromDisposition(value: string | null, fallback: string): string {
+  if (!value) return fallback
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(value)
+  if (encoded && encoded[1]) {
+    try {
+      return decodeURIComponent(encoded[1].trim())
+    } catch {
+      return encoded[1].trim()
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(value)
+  return plain && plain[1] ? plain[1].trim() : fallback
+}
+
 async function request<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken()
   const headers = new Headers(options.headers)
@@ -315,6 +329,34 @@ export const api = {
       images: Array<{ originalPath: string; url: string }>
     }) => request('/admin/docs', { method: 'POST', body: JSON.stringify(data) }),
     delete: (id: number) => request('/admin/docs/' + id, { method: 'DELETE' }),
+    download: async (id: number): Promise<{ blob: Blob; fileName: string }> => {
+      const token = getToken()
+      let response: Response
+      try {
+        response = await fetch(BASE + '/admin/docs/' + id + '/download', {
+          method: 'GET',
+          headers: token ? { Authorization: 'Bearer ' + token } : {},
+        })
+      } catch {
+        throw new Error('连接失败')
+      }
+      if (!response.ok) {
+        const text = await response.text().catch(() => '')
+        if (response.status === 401) {
+          redirectToLogin()
+          return new Promise<never>(() => {})
+        }
+        if (response.status === 403) throw new Error('无权限下载资料')
+        if (response.status === 404) throw new Error('资料不存在或已删除')
+        if (response.status === 409) throw new Error(errorMessage(text, '资料关联图片缺失，无法下载'))
+        throw new Error(errorMessage(text, '下载失败 HTTP ' + response.status))
+      }
+      const blob = await response.blob()
+      return {
+        blob,
+        fileName: fileNameFromDisposition(response.headers.get('Content-Disposition'), 'document.md'),
+      }
+    },
   },
   rebuild: {
     latest: () => request('/admin/rebuild/latest'),
