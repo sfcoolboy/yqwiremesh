@@ -2,6 +2,8 @@ package com.yqmetals.controller;
 
 import com.yqmetals.entity.WatermarkConfig;
 import com.yqmetals.service.WatermarkService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,7 +40,9 @@ import java.util.UUID;
 @PreAuthorize("hasAnyAuthority('image.create','docs.create')")
 public class FileUploadController {
 
-    @Value("${app.upload.dir:L:/????/AI??/international trade website/uploads/}")
+    private static final Logger log = LoggerFactory.getLogger(FileUploadController.class);
+
+    @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
     /** 未加水印的原图目录，与 uploads 同名对应，便于水印配置变更后重新生成 */
@@ -133,6 +137,9 @@ public class FileUploadController {
         Path originalPath = Paths.get(originalDir).resolve(newName);
         Files.createDirectories(originalPath.getParent());
         Files.write(originalPath, fallbackBytes);
+        // 记录上传时所属模块，供「按当前配置重生成水印」使用
+        Files.write(Paths.get(originalPath + ".meta"),
+                (module == null ? "" : module).getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
         byte[] storedBytes = fallbackBytes;
         try {
@@ -142,10 +149,13 @@ public class FileUploadController {
                 byte[] watermarkedBytes = encodeImage(watermarked, ext);
                 if (watermarkedBytes.length <= MAX_FILE_SIZE) {
                     storedBytes = watermarkedBytes;
+                } else {
+                    log.warn("图片 {} 加水印后超过3MB，已回退为无水印版本", newName);
                 }
             }
-        } catch (Exception ignored) {
-            // 水印失败不阻断上传，回退为未加水印的原图
+        } catch (Exception e) {
+            // 水印失败不阻断上传，但必须留痕，避免"配了水印却没有"的静默问题
+            log.warn("图片 {} 添加水印失败，已回退为未加水印版本", newName, e);
         }
         Path target = Paths.get(uploadDir).resolve(newName);
         Files.createDirectories(target.getParent());

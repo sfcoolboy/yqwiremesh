@@ -737,5 +737,19 @@
             JOIN sys_permission dp ON dp.permission_code = 'docs.download'
         </sql>
     </changeSet>
+    <!-- 需求28：水印修复（描边开关、默认透明度、模块开关与实际配置对齐）。 -->
+    <changeSet id="023-watermark-fix" author="yqmetals">
+        <addColumn tableName="watermark_config">
+            <column name="outline_enabled" type="TINYINT" defaultValueNumeric="1"/>
+        </addColumn>
+        <sql>
+            UPDATE watermark_config SET opacity = 0.250, update_time = NOW() WHERE opacity &lt;= 0.100
+        </sql>
+        <sql>
+            UPDATE watermark_module m
+            JOIN watermark_config c ON c.module_code = m.module_code
+            SET m.watermark_enabled = c.enabled, m.update_time = NOW()
+        </sql>
+    </changeSet>
 
 </databaseChangeLog>

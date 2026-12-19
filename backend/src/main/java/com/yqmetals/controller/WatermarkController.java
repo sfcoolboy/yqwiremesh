@@ -2,6 +2,7 @@ package com.yqmetals.controller;
 
 import com.yqmetals.entity.WatermarkConfig;
 import com.yqmetals.entity.WatermarkModule;
+import com.yqmetals.service.WatermarkRegenerationService;
 import com.yqmetals.service.WatermarkService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,9 +18,12 @@ import java.util.Map;
 public class WatermarkController {
 
     private final WatermarkService watermarkService;
+    private final WatermarkRegenerationService regenerationService;
 
-    public WatermarkController(WatermarkService watermarkService) {
+    public WatermarkController(WatermarkService watermarkService,
+                               WatermarkRegenerationService regenerationService) {
         this.watermarkService = watermarkService;
+        this.regenerationService = regenerationService;
     }
 
     @GetMapping("/config")
@@ -46,7 +50,8 @@ public class WatermarkController {
     @PreAuthorize("hasAuthority('watermark.manage')")
     public ResponseEntity<?> saveGlobal(@RequestBody WatermarkConfig config) {
         watermarkService.saveGlobalConfig(config);
-        return ResponseEntity.ok(Map.of("message", "已保存全局水印设置"));
+        regenerationService.triggerAsync();
+        return ResponseEntity.ok(Map.of("message", "已保存全局水印设置，正在更新已有图片"));
     }
 
     @PutMapping("/config/{moduleCode}")
@@ -54,6 +59,20 @@ public class WatermarkController {
     public ResponseEntity<?> saveModule(@PathVariable("moduleCode") String moduleCode,
                                         @RequestBody WatermarkConfig config) {
         watermarkService.saveModuleConfig(moduleCode, config);
-        return ResponseEntity.ok(Map.of("message", "已保存模块水印设置", "moduleCode", moduleCode));
+        regenerationService.triggerAsync();
+        return ResponseEntity.ok(Map.of("message", "已保存模块水印设置，正在更新已有图片", "moduleCode", moduleCode));
+    }
+
+    @PostMapping("/regenerate")
+    @PreAuthorize("hasAuthority('watermark.manage')")
+    public ResponseEntity<?> regenerate() {
+        regenerationService.triggerAsync();
+        return ResponseEntity.accepted().body(Map.of("message", "已开始重新生成已有图片"));
+    }
+
+    @GetMapping("/regenerate/status")
+    @PreAuthorize("hasAuthority('watermark.manage')")
+    public Map<String, Object> regenerateStatus() {
+        return regenerationService.status();
     }
 }

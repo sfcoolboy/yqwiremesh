@@ -27,6 +27,8 @@ public class WatermarkConfig {
     /** 平铺间距，单位为字号的倍数 */
     private Integer spacing;
     private Boolean enabled;
+    /** 是否绘制文字描边（取文字色反色），保证深浅背景都能看清 */
+    private Boolean outlineEnabled;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     @TableField(fill = FieldFill.UPDATE)

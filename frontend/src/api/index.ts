@@ -313,6 +313,9 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify(data),
       }),
+    regenStatus: () => request('/admin/watermark/regenerate/status'),
+    regenerate: () =>
+      request('/admin/watermark/regenerate', { method: 'POST' }),
   },
   docs: {
     list: (params: { page?: number; size?: number; keyword?: string }) => {

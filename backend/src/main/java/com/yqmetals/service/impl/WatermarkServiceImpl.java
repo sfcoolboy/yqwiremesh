@@ -50,18 +50,21 @@ public class WatermarkServiceImpl implements WatermarkService {
             int fontSize = Math.max(12, (int) Math.round(w * fontScale));
             g.setFont(new Font("SansSerif", Font.BOLD, fontSize));
 
-            float alpha = clamp(config.getOpacity() != null ? config.getOpacity().floatValue() : 0.1f, 0f, 1f);
+            float alpha = clamp(config.getOpacity() != null ? config.getOpacity().floatValue() : 0.25f, 0f, 1f);
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            g.setColor(parseColor(config.getColor()));
+            Color fill = parseColor(config.getColor());
+            g.setColor(fill);
+            Color outlineColor = contrastColor(fill);
+            boolean outline = config.getOutlineEnabled() == null || Boolean.TRUE.equals(config.getOutlineEnabled());
 
             int angle = config.getAngle() != null ? config.getAngle() : 0;
             int spacing = config.getSpacing() != null ? config.getSpacing() : 3;
             String mode = config.getMode() != null ? config.getMode() : "tile";
 
             if ("center".equalsIgnoreCase(mode)) {
-                drawCenter(g, text, w, h, angle);
+                drawCenter(g, text, w, h, angle, outline, outlineColor, fontSize);
             } else {
-                drawTile(g, text, w, h, angle, spacing, fontSize);
+                drawTile(g, text, w, h, angle, spacing, fontSize, outline, outlineColor);
             }
         } finally {
             g.dispose();
@@ -69,15 +72,19 @@ public class WatermarkServiceImpl implements WatermarkService {
         return dst;
     }
 
-    private void drawCenter(Graphics2D g, String text, int w, int h, int angle) {
+    private void drawCenter(Graphics2D g, String text, int w, int h, int angle,
+                            boolean outline, Color outlineColor, int fontSize) {
         FontMetrics fm = g.getFontMetrics();
         int textWidth = fm.stringWidth(text);
         int textHeight = fm.getHeight();
         g.rotate(Math.toRadians(angle), w / 2.0, h / 2.0);
-        g.drawString(text, (w - textWidth) / 2, (h - textHeight) / 2 + fm.getAscent());
+        int x = (w - textWidth) / 2;
+        int y = (h - textHeight) / 2 + fm.getAscent();
+        drawText(g, text, x, y, outline, outlineColor, fontSize);
     }
 
-    private void drawTile(Graphics2D g, String text, int w, int h, int angle, int spacing, int fontSize) {
+    private void drawTile(Graphics2D g, String text, int w, int h, int angle, int spacing, int fontSize,
+                          boolean outline, Color outlineColor) {
         FontMetrics fm = g.getFontMetrics();
         int textWidth = fm.stringWidth(text);
         int textHeight = fm.getHeight();
@@ -89,9 +96,35 @@ public class WatermarkServiceImpl implements WatermarkService {
         int offsetY = (stepY - textHeight) / 2;
         for (int y = -(int) radius; y < radius; y += stepY) {
             for (int x = -(int) radius; x < radius; x += stepX) {
-                g.drawString(text, x + offsetX, y + offsetY + fm.getAscent());
+                drawText(g, text, x + offsetX, y + offsetY + fm.getAscent(), outline, outlineColor, fontSize);
             }
         }
+    }
+
+    /** 先按文字色反色描边，再画文字本体；描边宽度随字号缩放。 */
+    private void drawText(Graphics2D g, String text, int x, int y,
+                          boolean outline, Color outlineColor, int fontSize) {
+        Color fill = g.getColor();
+        if (outline) {
+            int radius = Math.max(1, fontSize / 24);
+            g.setColor(outlineColor);
+            for (int dx = -radius; dx <= radius; dx += radius) {
+                for (int dy = -radius; dy <= radius; dy += radius) {
+                    if (dx == 0 && dy == 0) {
+                        continue;
+                    }
+                    g.drawString(text, x + dx, y + dy);
+                }
+            }
+            g.setColor(fill);
+        }
+        g.drawString(text, x, y);
+    }
+
+    /** 描边色取文字色的反色，保证深底浅字、浅底深字都能分辨。 */
+    private Color contrastColor(Color fill) {
+        double luminance = 0.299 * fill.getRed() + 0.587 * fill.getGreen() + 0.114 * fill.getBlue();
+        return luminance < 128 ? Color.WHITE : Color.BLACK;
     }
 
     @Override
@@ -123,14 +156,27 @@ public class WatermarkServiceImpl implements WatermarkService {
             WatermarkModule module = moduleMapper.selectOne(new LambdaQueryWrapper<WatermarkModule>()
                     .eq(WatermarkModule::getModuleCode, moduleCode)
                     .last("limit 1"));
-            if (module != null && Boolean.TRUE.equals(module.getWatermarkEnabled())) {
+            if (module != null) {
+                // 模块开关关闭 = 该模块不加水印，不再回退全局
+                if (!Boolean.TRUE.equals(module.getWatermarkEnabled())) {
+                    return null;
+                }
+                WatermarkConfig c = getModuleConfig(moduleCode);
+                if (c != null) {
+                    return c;
+                }
+            } else {
                 WatermarkConfig c = getModuleConfig(moduleCode);
                 if (c != null) {
                     return c;
                 }
             }
         }
-        return getGlobalConfig();
+        WatermarkConfig global = getGlobalConfig();
+        if (global != null && !Boolean.TRUE.equals(global.getEnabled())) {
+            return null;
+        }
+        return global;
     }
 
     @Override
@@ -143,6 +189,14 @@ public class WatermarkServiceImpl implements WatermarkService {
     public void saveModuleConfig(String moduleCode, WatermarkConfig config) {
         config.setModuleCode(moduleCode);
         upsert(config);
+        // 模块开关与配置开关保持一致，避免界面勾选框和实际生效状态脱钩
+        WatermarkModule module = moduleMapper.selectOne(new LambdaQueryWrapper<WatermarkModule>()
+                .eq(WatermarkModule::getModuleCode, moduleCode)
+                .last("limit 1"));
+        if (module != null && !Boolean.valueOf(config.getEnabled()).equals(module.getWatermarkEnabled())) {
+            module.setWatermarkEnabled(Boolean.TRUE.equals(config.getEnabled()));
+            moduleMapper.updateById(module);
+        }
     }
 
     private void upsert(WatermarkConfig config) {

@@ -248,6 +248,10 @@ public class FactoryImageController {
             if (originalTarget.startsWith(originalDirPath) && Files.exists(originalTarget)) {
                 Files.delete(originalTarget);
             }
+            Path metaTarget = originalDirPath.resolve(filename + ".meta").normalize();
+            if (metaTarget.startsWith(originalDirPath) && Files.exists(metaTarget)) {
+                Files.delete(metaTarget);
+            }
             // 清理资料库图片登记，避免"所有图片"残留已删除图片的资料库分类
             documentLibraryService.removeImageRecord(filename);
             return ResponseEntity.ok(Map.of("message", "已删除"));
