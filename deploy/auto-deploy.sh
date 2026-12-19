@@ -24,6 +24,20 @@ set -a; . "$APP_DIR/.env"; set +a
 IMAGE="${DOCKER_IMAGE:-josephin2026/backend}"
 RUNNING_IMAGE="$(docker inspect -f '{{.Image}}' yq_app 2>/dev/null || true)"
 
+# 需求28 修复：代码发布（手动 docker compose pull latest）不会更新 deployed_sha，
+# 导致之后的"内容重建"仍按旧 SHA 构建，把线上代码整体回滚。这里在每次轮询开始时，
+# 如果当前运行的是代码发布镜像（没有 yq.rebuild.task-id 标签），就以镜像的 revision
+# 标签为准同步 deployed_sha，保证内容重建始终基于当前线上代码。
+RUNNING_REVISION="$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' yq_app 2>/dev/null || true)"
+RUNNING_TASK="$(docker inspect -f '{{index .Config.Labels "yq.rebuild.task-id"}}' yq_app 2>/dev/null || true)"
+CURRENT_SHA="$(cat "$SHA_FILE" 2>/dev/null || true)"
+if [ -n "$RUNNING_REVISION" ] && [ "$RUNNING_REVISION" != "<no value>" ] \
+   && { [ -z "$RUNNING_TASK" ] || [ "$RUNNING_TASK" = "<no value>" ]; } \
+   && [ "$RUNNING_REVISION" != "$CURRENT_SHA" ]; then
+  printf '%s\n' "$RUNNING_REVISION" > "$SHA_FILE"
+  log "deployed_sha synced from running code image: ${CURRENT_SHA:-<empty>} -> $RUNNING_REVISION"
+fi
+
 if ! TAG=content-latest docker compose pull app >> "$LOG_FILE" 2>&1; then
   log "content-latest pull failed (tag may not exist yet); skip"
   exit 0
@@ -44,6 +58,17 @@ fi
 
 if [ -n "$RUNNING_IMAGE" ] && [ "$RUNNING_IMAGE" = "$NEW_IMAGE_ID" ]; then
   exit 0
+fi
+
+# 安全闸门：内容镜像必须基于当前线上代码 SHA 构建。SHA 不一致说明该镜像
+# 是基于旧代码构建的，一旦部署会把线上代码回滚，直接拒绝并记账，避免静默退化。
+DEPLOYED_SHA_NOW="$(cat "$SHA_FILE" 2>/dev/null || true)"
+if [ -n "$NEW_SHA" ] && [ -n "$DEPLOYED_SHA_NOW" ] && [ "$NEW_SHA" != "$DEPLOYED_SHA_NOW" ]; then
+  log "refused content image: image sha=$NEW_SHA != deployed_sha=$DEPLOYED_SHA_NOW (would roll back code)"
+  printf '{"taskId":"%s","status":"FAILED","sha":"%s","error":"sha mismatch, refused to roll back code","time":"%s"}\n' \
+    "${TASK_ID:-}" "${NEW_SHA:-}" "$(date -Iseconds)" > "$STATE_FILE"
+  printf '%s\n' "$TASK_ID" > "$LAST_TASK_FILE"
+  exit 1
 fi
 
 log "new content image detected: task=${TASK_ID:-none} sha=${NEW_SHA:-unknown}"
