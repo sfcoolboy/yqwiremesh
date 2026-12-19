@@ -70,6 +70,20 @@ public class WatermarkController {
         return ResponseEntity.accepted().body(Map.of("message", "已开始重新生成已有图片"));
     }
 
+    /** 开关即生效：切换模块水印开关并立即按新状态重生成图片；参数仍由保存接口控制。 */
+    @PutMapping("/config/{moduleCode}/enabled")
+    @PreAuthorize("hasAuthority('watermark.manage')")
+    public ResponseEntity<?> setModuleEnabled(@PathVariable("moduleCode") String moduleCode,
+                                              @RequestBody Map<String, Object> body) {
+        boolean enabled = body != null && Boolean.parseBoolean(String.valueOf(body.get("enabled")));
+        watermarkService.setModuleEnabled(moduleCode, enabled);
+        regenerationService.triggerAsync();
+        return ResponseEntity.ok(Map.of(
+                "message", enabled ? "已开启该模块水印，正在更新已有图片" : "已关闭该模块水印，正在恢复原图",
+                "moduleCode", moduleCode,
+                "enabled", enabled));
+    }
+
     @GetMapping("/regenerate/status")
     @PreAuthorize("hasAuthority('watermark.manage')")
     public Map<String, Object> regenerateStatus() {

@@ -751,5 +751,22 @@
             SET m.watermark_enabled = c.enabled, m.update_time = NOW()
         </sql>
     </changeSet>
+    <!-- 需求28 补丁：模块开关默认关闭（只有已启用并有配置的模块保持开启），全局行只作默认参数。 -->
+    <changeSet id="024-watermark-module-default-off" author="yqmetals">
+        <sql>
+            UPDATE watermark_module m
+            JOIN watermark_config c ON c.module_code = m.module_code
+            SET m.watermark_enabled = c.enabled, m.update_time = NOW()
+        </sql>
+        <sql>
+            UPDATE watermark_module m
+            LEFT JOIN watermark_config c ON c.module_code = m.module_code
+            SET m.watermark_enabled = 0, m.update_time = NOW()
+            WHERE c.id IS NULL
+        </sql>
+        <sql>
+            UPDATE watermark_config SET enabled = 1 WHERE module_code IS NULL
+        </sql>
+    </changeSet>
 
 </databaseChangeLog>

@@ -316,6 +316,11 @@ export const api = {
     regenStatus: () => request('/admin/watermark/regenerate/status'),
     regenerate: () =>
       request('/admin/watermark/regenerate', { method: 'POST' }),
+    setModuleEnabled: (moduleCode: string, enabled: boolean) =>
+      request('/admin/watermark/config/' + moduleCode + '/enabled', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
+      }),
   },
   docs: {
     list: (params: { page?: number; size?: number; keyword?: string }) => {

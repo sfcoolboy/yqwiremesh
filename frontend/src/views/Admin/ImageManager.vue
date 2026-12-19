@@ -334,15 +334,7 @@
           </div>
 
           <template v-if="wmTab === 'global'">
-            <div class="field">
-              <label class="wm-toggle-row">
-                <span class="toggle" :title="wmGlobal.enabled ? '点击关闭全局水印' : '点击启用全局水印'">
-                  <input type="checkbox" v-model="wmGlobal.enabled" />
-                  <span class="slider"></span>
-                </span>
-                <span>启用全局水印（未单独配置的模块使用此配置）</span>
-              </label>
-            </div>
+            <div class="wm-hint">这里只是各模块水印的默认参数（新开启模块时自动带入），不直接控制任何模块的开关；是否加水印请在「按模块设置」里逐个开启并保存。</div>
             <div class="wm-form">
               <div class="field">
                 <label>水印文字</label>
@@ -395,18 +387,19 @@
           </template>
 
           <template v-else>
-            <div class="wm-hint">每个模块可单独配置水印：关闭后该模块图片不加水印；从未单独配置过的模块继承全局设置。</div>
+            <div class="wm-hint">所有模块默认关闭：<strong>开关立即生效</strong>（打开即按当前参数加水印，关闭即恢复原图）；下方参数改完请点「保存参数」。</div>
             <div v-for="m in wmModules" :key="m.moduleCode" class="wm-module-card">
               <div class="wm-module-head">
                 <label class="wm-toggle-row">
                   <span class="toggle" :title="m.watermarkEnabled ? '点击关闭该模块水印' : '点击启用该模块水印'">
-                    <input type="checkbox" v-model="m.watermarkEnabled" />
+                    <input type="checkbox" v-model="m.watermarkEnabled" :disabled="m.toggling" @change="onModuleToggle(m)" />
                     <span class="slider"></span>
                   </span>
                   <span>{{ m.moduleName }}</span>
+                  <span v-if="isParamsDirty(m)" class="wm-pending">参数未保存</span>
                 </label>
                 <button @click="saveModuleConfig(m)" class="btn-save btn-sm" :disabled="wmSaving">
-                  保存
+                  保存参数
                 </button>
               </div>
               <div class="wm-module-body">
@@ -488,7 +481,7 @@
         <div class="modal-footer">
           <div class="actions">
             <button v-if="wmTab === 'global'" @click="saveWatermarkGlobal" class="btn-save" :disabled="wmSaving">
-              {{ wmSaving ? '保存中...' : '保存全局设置' }}
+              {{ wmSaving ? '保存中...' : '保存默认参数' }}
             </button>
             <button class="btn-cancel" :disabled="wmRegenRunning" @click="manualRegenerate">
               {{ wmRegenRunning ? '更新中...' : '重新生成已有图片' }}
@@ -847,10 +840,12 @@ async function openWatermark() {
     }
     wmModules.value = (data.modules ?? []).map((m: any) => {
       const c = m.config
-      return {
+      const item = {
         moduleCode: m.moduleCode,
         moduleName: m.moduleName,
         watermarkEnabled: Boolean(m.watermarkEnabled),
+        toggling: false,
+        savedSnapshot: '',
         text: c?.text ?? wmGlobal.value.text,
         color: c?.color ?? wmGlobal.value.color,
         opacity: c?.opacity != null ? Number(c.opacity) : wmGlobal.value.opacity,
@@ -860,6 +855,8 @@ async function openWatermark() {
         spacing: c?.spacing ?? wmGlobal.value.spacing,
         outlineEnabled: c?.outlineEnabled == null ? true : Boolean(c.outlineEnabled),
       }
+      item.savedSnapshot = paramSignature(item)
+      return item
     })
   } catch (err: any) {
     wmError.value = '加载水印配置失败: ' + err.message
@@ -915,6 +912,37 @@ function startPolling(previousFinishedAt?: string | null) {
   wmPollTimer = window.setTimeout(poll, 800)
 }
 
+function paramSignature(m: any) {
+  return JSON.stringify([m.text, m.color, m.opacity, m.fontScale, m.mode, m.angle, m.spacing, m.outlineEnabled])
+}
+
+function isParamsDirty(m: any) {
+  return paramSignature(m) !== m.savedSnapshot
+}
+
+/** 开关控制是否生效：切换后立即持久化并按新状态重生成，不依赖保存按钮 */
+async function onModuleToggle(m: any) {
+  if (m.toggling) return
+  const target = Boolean(m.watermarkEnabled)
+  m.toggling = true
+  wmError.value = ''
+  wmSuccess.value = ''
+  const previousFinishedAt = wmRegen.value?.finishedAt ?? null
+  try {
+    await api.watermark.setModuleEnabled(m.moduleCode, target)
+    m.savedSnapshot = paramSignature(m)
+    wmSuccess.value = target
+      ? `已开启「${m.moduleName}」水印，正在更新已有图片…`
+      : `已关闭「${m.moduleName}」水印，正在恢复原图…`
+    startPolling(previousFinishedAt)
+  } catch (err: any) {
+    m.watermarkEnabled = !target
+    wmError.value = '切换失败: ' + err.message
+  } finally {
+    m.toggling = false
+  }
+}
+
 function buildConfigPayload(c: any) {
   return {
     text: c.text,
@@ -924,7 +952,7 @@ function buildConfigPayload(c: any) {
     mode: c.mode,
     angle: c.angle,
     spacing: c.spacing,
-    enabled: c.enabled,
+    enabled: true,
     outlineEnabled: c.outlineEnabled,
   }
 }
@@ -933,12 +961,9 @@ async function saveWatermarkGlobal() {
   wmSaving.value = true
   wmError.value = ''
   wmSuccess.value = ''
-  const previousFinishedAt = wmRegen.value?.finishedAt ?? null
   try {
-    await api.watermark.saveGlobal(buildConfigPayload(wmGlobal.value))
-    await openWatermark()
-    wmSuccess.value = '已保存全局水印设置，正在按新配置更新已有图片…'
-    startPolling(previousFinishedAt)
+    await api.watermark.saveGlobal({ ...buildConfigPayload(wmGlobal.value) })
+    wmSuccess.value = '已保存默认参数，新开启的模块会使用这些参数'
   } catch (err: any) {
     wmError.value = '保存失败: ' + err.message
   } finally {
@@ -964,7 +989,8 @@ async function saveModuleConfig(m: any) {
       outlineEnabled: m.outlineEnabled,
     })
     m.watermarkEnabled = Boolean(m.watermarkEnabled)
-    wmSuccess.value = `已保存「${m.moduleName}」水印设置，正在按新配置更新已有图片…`
+    m.savedSnapshot = paramSignature(m)
+    wmSuccess.value = `已保存「${m.moduleName}」参数，正在按新参数更新已有图片…`
     startPolling(previousFinishedAt)
   } catch (err: any) {
     wmError.value = '保存失败: ' + err.message
@@ -1163,6 +1189,7 @@ h1 { font-size: 22px; }
 .wm-link { margin-top: 6px; padding: 0; border: none; background: none; color: var(--yq-red); font-size: 13px; cursor: pointer; text-decoration: underline; }
 .wm-missing-list { margin: 8px 0 0; padding-left: 18px; max-height: 160px; overflow: auto; color: #777; font-size: 12px; }
 .wm-missing-list li { line-height: 1.6; word-break: break-all; }
+.wm-pending { font-size: 12px; font-weight: 500; color: #d48806; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 3px; padding: 1px 6px; }
 .wm-hint { font-size: 13px; color: #888; margin-bottom: 12px; }
 .wm-module-card { border: 1px solid var(--yq-gray-200); border-radius: 4px; padding: 14px 16px; margin-bottom: 14px; }
 .wm-module-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }

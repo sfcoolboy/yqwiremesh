@@ -15,6 +15,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -183,6 +184,43 @@ public class WatermarkServiceImpl implements WatermarkService {
     public void saveGlobalConfig(WatermarkConfig config) {
         config.setModuleCode(null);
         upsert(config);
+    }
+
+    @Override
+    public void setModuleEnabled(String moduleCode, boolean enabled) {
+        WatermarkModule module = moduleMapper.selectOne(new LambdaQueryWrapper<WatermarkModule>()
+                .eq(WatermarkModule::getModuleCode, moduleCode)
+                .last("limit 1"));
+        if (module != null && !Boolean.valueOf(enabled).equals(module.getWatermarkEnabled())) {
+            module.setWatermarkEnabled(enabled);
+            moduleMapper.updateById(module);
+        }
+        WatermarkConfig config = getModuleConfig(moduleCode);
+        if (config == null) {
+            // 首次开启：用全局默认参数生成模块配置，避免"开关打开但没有可用的水印参数"
+            WatermarkConfig created = defaultModuleConfig(moduleCode);
+            created.setModuleCode(moduleCode);
+            created.setEnabled(enabled);
+            configMapper.insert(created);
+        } else if (!Boolean.valueOf(enabled).equals(config.getEnabled())) {
+            config.setEnabled(enabled);
+            configMapper.updateById(config);
+        }
+    }
+
+    private WatermarkConfig defaultModuleConfig(String moduleCode) {
+        WatermarkConfig global = getGlobalConfig();
+        WatermarkConfig config = new WatermarkConfig();
+        config.setModuleCode(moduleCode);
+        config.setText(global != null && global.getText() != null ? global.getText() : "YQ Wire Mesh");
+        config.setColor(global != null && global.getColor() != null ? global.getColor() : "#000000");
+        config.setOpacity(global != null && global.getOpacity() != null ? global.getOpacity() : BigDecimal.valueOf(0.25));
+        config.setFontScale(global != null && global.getFontScale() != null ? global.getFontScale() : BigDecimal.valueOf(0.05));
+        config.setMode(global != null && global.getMode() != null ? global.getMode() : "tile");
+        config.setAngle(global != null && global.getAngle() != null ? global.getAngle() : -30);
+        config.setSpacing(global != null && global.getSpacing() != null ? global.getSpacing() : 3);
+        config.setOutlineEnabled(global == null || global.getOutlineEnabled() == null || global.getOutlineEnabled());
+        return config;
     }
 
     @Override

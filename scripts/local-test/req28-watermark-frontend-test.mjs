@@ -1,4 +1,4 @@
-﻿// 需求28 前端联调：水印弹窗开关按钮与保存反馈（Playwright）
+﻿// 需求28 前端联调：水印开关=立即生效、保存=参数、开关按钮样式（Playwright）
 import { chromium } from 'playwright'
 
 const BASE = 'http://localhost:5173'
@@ -25,44 +25,38 @@ try {
   await page.waitForSelector('.watermark-modal', { timeout: 10000 })
   await page.waitForTimeout(800)
 
-  const globalToggles = await page.locator('.watermark-modal .wm-toggle-row .toggle').count()
-  check('全局水印开关为滑块按钮', globalToggles >= 1, `找到 ${globalToggles} 个`)
-
-  const sliderBox = await page.locator('.watermark-modal .wm-toggle-row .slider').first().boundingBox()
-  check('开关尺寸为 36×20', sliderBox && Math.round(sliderBox.width) === 36 && Math.round(sliderBox.height) === 20,
-    sliderBox ? `${Math.round(sliderBox.width)}×${Math.round(sliderBox.height)}` : '未取到')
-
+  // 全局页签：只保留默认参数，不再有开关
+  check('全局页签不再出现水印开关', (await page.locator('.watermark-modal .wm-toggle-row').count()) === 0)
+  check('全局页签提示为默认参数', (await page.locator('.watermark-modal .wm-hint').first().innerText()).includes('默认参数'))
   await page.screenshot({ path: OUT + '/req28-wm-global.png' })
 
-  // 点击开关切换并保存，验证成功提示
-  const beforeChecked = await page.locator('.watermark-modal .wm-toggle-row input[type=checkbox]').first().isChecked()
-  await page.locator('.watermark-modal .wm-toggle-row .toggle').first().click()
-  const afterChecked = await page.locator('.watermark-modal .wm-toggle-row input[type=checkbox]').first().isChecked()
-  check('点击开关可切换状态', beforeChecked !== afterChecked, `${beforeChecked} -> ${afterChecked}`)
-
-  await page.click('.watermark-modal .btn-save')
-  await page.waitForSelector('.wm-success', { timeout: 10000 })
-  const successText = await page.locator('.wm-success').innerText()
-  check('保存后显示成功提示', successText.includes('已保存'), successText)
-
-  await page.waitForTimeout(2500)
-  await page.screenshot({ path: OUT + '/req28-wm-saved.png' })
-
-  // 还原开关到保存前状态
-  await page.locator('.watermark-modal .wm-toggle-row .toggle').first().click()
-  await page.click('.watermark-modal .btn-save')
-  await page.waitForTimeout(2000)
-
-  // 按模块页签：每个模块卡片前是开关
+  // 按模块页签
   await page.click('.wm-tabs button:nth-child(2)')
   await page.waitForTimeout(500)
-  const moduleCards = await page.locator('.watermark-modal .wm-module-card').count()
-  const moduleToggles = await page.locator('.watermark-modal .wm-module-card .toggle').count()
-  check('模块卡片前使用开关按钮', moduleCards > 0 && moduleToggles === moduleCards, `${moduleToggles}/${moduleCards}`)
-  const docsChecked = await page.locator('.watermark-modal .wm-module-card', { hasText: '资料库' })
-    .locator('input[type=checkbox]').first().isChecked()
-  check('资料库默认关闭（与需求15 一致）', docsChecked === false)
+  const cards = await page.locator('.watermark-modal .wm-module-card').count()
+  const toggles = await page.locator('.watermark-modal .wm-module-card .toggle').count()
+  check('模块前均为开关按钮', cards > 0 && toggles === cards, `${toggles}/${cards}`)
+  const box = await page.locator('.watermark-modal .wm-module-card .slider').first().boundingBox()
+  check('开关尺寸 36×20', box && Math.round(box.width) === 36 && Math.round(box.height) === 20,
+    box ? `${Math.round(box.width)}×${Math.round(box.height)}` : '未取到')
+
+  const factoryCard = page.locator('.watermark-modal .wm-module-card', { hasText: '工厂图片' })
+  const factoryInput = factoryCard.locator('input[type=checkbox]').first()
+  const before = await factoryInput.isChecked()
+  check('未配置模块默认关闭', before === false, `初始=${before}`)
+
+  // 开关即生效：点击后出现成功提示，无需点保存
+  await factoryCard.locator('.toggle').click()
+  await page.waitForSelector('.wm-success', { timeout: 15000 })
+  const successText = await page.locator('.wm-success').innerText()
+  check('开关切换立即生效并提示', successText.includes('已开启'), successText)
+  check('开关已切到开启', (await factoryInput.isChecked()) === true)
   await page.screenshot({ path: OUT + '/req28-wm-modules.png' })
+
+  // 关闭恢复
+  await factoryCard.locator('.toggle').click()
+  await page.waitForTimeout(2500)
+  check('再次点击可关闭', (await factoryInput.isChecked()) === false)
 } catch (e) {
   failed++
   console.log('FAIL 脚本异常: ' + e.message)
