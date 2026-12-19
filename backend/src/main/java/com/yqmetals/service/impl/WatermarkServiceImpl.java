@@ -133,6 +133,11 @@ public class WatermarkServiceImpl implements WatermarkService {
 
     @Override
     public WatermarkConfig getEffectiveConfig(String moduleCode) {
+        if (moduleCode == null || moduleCode.isBlank()) {
+            // 全局配置仅作为新模块的默认参数模板，绝不直接作用于"无模块归属"的文件。
+            // 否则没有 .meta 的历史图（如资料库图片）会被重生成误判为"要加水印"。
+            return null;
+        }
         if (moduleCode != null && !moduleCode.isBlank()) {
             WatermarkModule module = moduleMapper.selectOne(new LambdaQueryWrapper<WatermarkModule>()
                     .eq(WatermarkModule::getModuleCode, moduleCode)
