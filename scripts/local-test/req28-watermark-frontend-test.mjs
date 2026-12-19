@@ -26,13 +26,13 @@ try {
   await page.waitForTimeout(800)
 
   // 全局页签：只保留默认参数，不再有开关
-  check('全局页签不再出现水印开关', (await page.locator('.watermark-modal .wm-toggle-row').count()) === 0)
-  check('全局页签提示为默认参数', (await page.locator('.watermark-modal .wm-hint').first().innerText()).includes('默认参数'))
-  await page.screenshot({ path: OUT + '/req28-wm-global.png' })
+  // 新版：已移除“全局设置”页签，弹窗直接展示按模块设置
+  check('已无全局设置页签', (await page.locator('.watermark-modal .wm-tabs').count()) === 0)
+  const modalText = await page.locator('.watermark-modal').innerText()
+  check('已彻底移除“文字描边”勾选项', !modalText.includes('文字描边'))
+  check('模块说明提示开关立即生效', modalText.includes('开关立即生效'))
+  await page.screenshot({ path: OUT + '/req28-wm-modules.png' })
 
-  // 按模块页签
-  await page.click('.wm-tabs button:nth-child(2)')
-  await page.waitForTimeout(500)
   const cards = await page.locator('.watermark-modal .wm-module-card').count()
   const toggles = await page.locator('.watermark-modal .wm-module-card .toggle').count()
   check('模块前均为开关按钮', cards > 0 && toggles === cards, `${toggles}/${cards}`)

@@ -53,6 +53,10 @@ public class AuditLogInterceptor implements HandlerInterceptor {
         String action = resolveAction(method, uri);
         boolean success = response.getStatus() < 400 && ex == null;
         String detail = success ? action : action + "（失败）";
+        Object customDetail = request.getAttribute("audit.detail");
+        if (success && customDetail instanceof String text && !text.isBlank()) {
+            detail = text;
+        }
 
         try {
             auditLogService.record(username, action, uri, detail,

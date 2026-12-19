@@ -768,5 +768,9 @@
             UPDATE watermark_config SET enabled = 1 WHERE module_code IS NULL
         </sql>
     </changeSet>
+    <!-- 需求28 补丁：移除文字描边功能（前端勾选框、后端字段与 DB 列一并删除）。 -->
+    <changeSet id="025-watermark-drop-outline" author="yqmetals">
+        <dropColumn tableName="watermark_config" columnName="outline_enabled"/>
+    </changeSet>
 
 </databaseChangeLog>

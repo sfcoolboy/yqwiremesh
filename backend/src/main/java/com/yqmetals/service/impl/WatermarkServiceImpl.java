@@ -49,43 +49,49 @@ public class WatermarkServiceImpl implements WatermarkService {
 
             double fontScale = config.getFontScale() != null ? config.getFontScale().doubleValue() : 0.05;
             int fontSize = Math.max(12, (int) Math.round(w * fontScale));
-            g.setFont(new Font("SansSerif", Font.BOLD, fontSize));
 
             float alpha = clamp(config.getOpacity() != null ? config.getOpacity().floatValue() : 0.25f, 0f, 1f);
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
             Color fill = parseColor(config.getColor());
-            g.setColor(fill);
-            Color outlineColor = contrastColor(fill);
-            boolean outline = config.getOutlineEnabled() == null || Boolean.TRUE.equals(config.getOutlineEnabled());
 
             int angle = config.getAngle() != null ? config.getAngle() : 0;
             int spacing = config.getSpacing() != null ? config.getSpacing() : 3;
             String mode = config.getMode() != null ? config.getMode() : "tile";
 
-            if ("center".equalsIgnoreCase(mode)) {
-                drawCenter(g, text, w, h, angle, outline, outlineColor, fontSize);
-            } else {
-                drawTile(g, text, w, h, angle, spacing, fontSize, outline, outlineColor);
+            // 先在不透明的独立图层上画好文字，再整体按 opacity 合成一次，保证显示的透明度与设置值一致。
+            BufferedImage overlay = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D og = overlay.createGraphics();
+            try {
+                og.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                og.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                og.setFont(new Font("SansSerif", Font.BOLD, fontSize));
+                og.setColor(fill);
+                if ("center".equalsIgnoreCase(mode)) {
+                    drawCenter(og, text, w, h, angle);
+                } else {
+                    drawTile(og, text, w, h, angle, spacing, fontSize);
+                }
+            } finally {
+                og.dispose();
             }
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            g.drawImage(overlay, 0, 0, null);
         } finally {
             g.dispose();
         }
         return dst;
     }
 
-    private void drawCenter(Graphics2D g, String text, int w, int h, int angle,
-                            boolean outline, Color outlineColor, int fontSize) {
+    private void drawCenter(Graphics2D g, String text, int w, int h, int angle) {
         FontMetrics fm = g.getFontMetrics();
         int textWidth = fm.stringWidth(text);
         int textHeight = fm.getHeight();
         g.rotate(Math.toRadians(angle), w / 2.0, h / 2.0);
         int x = (w - textWidth) / 2;
         int y = (h - textHeight) / 2 + fm.getAscent();
-        drawText(g, text, x, y, outline, outlineColor, fontSize);
+        g.drawString(text, x, y);
     }
 
-    private void drawTile(Graphics2D g, String text, int w, int h, int angle, int spacing, int fontSize,
-                          boolean outline, Color outlineColor) {
+    private void drawTile(Graphics2D g, String text, int w, int h, int angle, int spacing, int fontSize) {
         FontMetrics fm = g.getFontMetrics();
         int textWidth = fm.stringWidth(text);
         int textHeight = fm.getHeight();
@@ -97,35 +103,9 @@ public class WatermarkServiceImpl implements WatermarkService {
         int offsetY = (stepY - textHeight) / 2;
         for (int y = -(int) radius; y < radius; y += stepY) {
             for (int x = -(int) radius; x < radius; x += stepX) {
-                drawText(g, text, x + offsetX, y + offsetY + fm.getAscent(), outline, outlineColor, fontSize);
+                g.drawString(text, x + offsetX, y + offsetY + fm.getAscent());
             }
         }
-    }
-
-    /** 先按文字色反色描边，再画文字本体；描边宽度随字号缩放。 */
-    private void drawText(Graphics2D g, String text, int x, int y,
-                          boolean outline, Color outlineColor, int fontSize) {
-        Color fill = g.getColor();
-        if (outline) {
-            int radius = Math.max(1, fontSize / 24);
-            g.setColor(outlineColor);
-            for (int dx = -radius; dx <= radius; dx += radius) {
-                for (int dy = -radius; dy <= radius; dy += radius) {
-                    if (dx == 0 && dy == 0) {
-                        continue;
-                    }
-                    g.drawString(text, x + dx, y + dy);
-                }
-            }
-            g.setColor(fill);
-        }
-        g.drawString(text, x, y);
-    }
-
-    /** 描边色取文字色的反色，保证深底浅字、浅底深字都能分辨。 */
-    private Color contrastColor(Color fill) {
-        double luminance = 0.299 * fill.getRed() + 0.587 * fill.getGreen() + 0.114 * fill.getBlue();
-        return luminance < 128 ? Color.WHITE : Color.BLACK;
     }
 
     @Override
@@ -219,8 +199,14 @@ public class WatermarkServiceImpl implements WatermarkService {
         config.setMode(global != null && global.getMode() != null ? global.getMode() : "tile");
         config.setAngle(global != null && global.getAngle() != null ? global.getAngle() : -30);
         config.setSpacing(global != null && global.getSpacing() != null ? global.getSpacing() : 3);
-        config.setOutlineEnabled(global == null || global.getOutlineEnabled() == null || global.getOutlineEnabled());
         return config;
+    }
+
+    @Override
+    public void setAllModulesEnabled(boolean enabled) {
+        for (WatermarkModule module : listModules()) {
+            setModuleEnabled(module.getModuleCode(), enabled);
+        }
     }
 
     @Override

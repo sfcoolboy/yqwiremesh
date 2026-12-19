@@ -63,7 +63,7 @@ async function uploadJpeg(filename, module) {
   return { up, name }
 }
 
-const PARAMS = { text: 'YQ Wire Mesh', color: '#000000', opacity: 0.25, fontScale: 0.05, mode: 'tile', angle: -30, spacing: 3, outlineEnabled: true }
+const PARAMS = { text: 'YQ Wire Mesh', color: '#000000', opacity: 0.25, fontScale: 0.05, mode: 'tile', angle: -30, spacing: 3 }
 
 async function moduleOf(code) {
   const cfg = (await api('/admin/watermark/config')).data
@@ -78,10 +78,9 @@ try {
   const cfg0 = (await api('/admin/watermark/config')).data
   check('读取水印配置', !!cfg0?.global)
   check('迁移后默认透明度为 25%', Number(cfg0.global.opacity) === 0.25, String(cfg0.global.opacity))
-  check('描边默认开启', cfg0.global.outlineEnabled === true, String(cfg0.global.outlineEnabled))
 
-  // 1. 未配置过的模块默认关闭
-  const factory0 = await moduleOf('factory')
+  // 1. 未配置过的模块默认关闭（基线已给 factory/docs 预置配置，改用无配置的 logo 校验）
+  const factory0 = await moduleOf('logo')
   check('未配置过的模块默认关闭', factory0 && factory0.watermarkEnabled === false && !factory0.config,
     `enabled=${factory0?.watermarkEnabled} config=${!!factory0?.config}`)
 

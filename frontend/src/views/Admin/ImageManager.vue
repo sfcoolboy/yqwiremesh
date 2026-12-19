@@ -328,65 +328,6 @@
           <h2>水印设置</h2>
         </div>
         <div class="modal-body">
-          <div class="wm-tabs">
-            <button :class="{ active: wmTab === 'global' }" @click="wmTab = 'global'">全局设置</button>
-            <button :class="{ active: wmTab === 'modules' }" @click="wmTab = 'modules'">按模块设置</button>
-          </div>
-
-          <template v-if="wmTab === 'global'">
-            <div class="wm-hint">这里只是各模块水印的默认参数（新开启模块时自动带入），不直接控制任何模块的开关；是否加水印请在「按模块设置」里逐个开启并保存。</div>
-            <div class="wm-form">
-              <div class="field">
-                <label>水印文字</label>
-                <input v-model="wmGlobal.text" placeholder="如 YQ Wire Mesh" maxlength="50" />
-              </div>
-              <div class="wm-row">
-                <div class="field">
-                  <label>文字颜色</label>
-                  <input type="color" v-model="wmGlobal.color" class="wm-color" />
-                </div>
-                <div class="field">
-                  <label>透明度 {{ Math.round(wmGlobal.opacity * 100) }}%</label>
-                  <input type="range" min="0" max="100" step="5"
-                         :value="Math.round(wmGlobal.opacity * 100)"
-                         @input="wmGlobal.opacity = +($event.target as HTMLInputElement).value / 100" />
-                </div>
-              </div>
-              <div class="wm-row">
-                <div class="field">
-                  <label>字号（占图片宽度）{{ Math.round(wmGlobal.fontScale * 100) }}%</label>
-                  <input type="range" min="2" max="20" step="1"
-                         :value="Math.round(wmGlobal.fontScale * 100)"
-                         @input="wmGlobal.fontScale = +($event.target as HTMLInputElement).value / 100" />
-                </div>
-                <div class="field">
-                  <label>排列模式</label>
-                  <select v-model="wmGlobal.mode">
-                    <option value="tile">平铺（防盗）</option>
-                    <option value="center">单条居中</option>
-                  </select>
-                </div>
-              </div>
-              <div class="wm-row">
-                <div class="field">
-                  <label>旋转角度 {{ wmGlobal.angle }}°</label>
-                  <input type="range" min="-90" max="90" step="5" v-model.number="wmGlobal.angle" />
-                </div>
-                <div class="field">
-                  <label>平铺间距 {{ wmGlobal.spacing }} 倍字号</label>
-                  <input type="range" min="0" max="10" step="1" v-model.number="wmGlobal.spacing" />
-                </div>
-              </div>
-              <div class="field">
-                <label class="wm-switch-label">
-                  <input type="checkbox" v-model="wmGlobal.outlineEnabled" />
-                  <span>文字描边（深底浅底都能看清）</span>
-                </label>
-              </div>
-            </div>
-          </template>
-
-          <template v-else>
             <div class="wm-hint">所有模块默认关闭：<strong>开关立即生效</strong>（打开即按当前参数加水印，关闭即恢复原图）；下方参数改完请点「保存参数」。</div>
             <div v-for="m in wmModules" :key="m.moduleCode" class="wm-module-card">
               <div class="wm-module-head">
@@ -444,15 +385,8 @@
                     <input type="range" min="0" max="10" step="1" v-model.number="m.spacing" />
                   </div>
                 </div>
-                <div class="field">
-                  <label class="wm-switch-label">
-                    <input type="checkbox" v-model="m.outlineEnabled" />
-                    <span>文字描边（深底浅底都能看清）</span>
-                  </label>
-                </div>
               </div>
             </div>
-          </template>
 
           <div v-if="wmSuccess" class="wm-success">{{ wmSuccess }}</div>
           <div v-if="wmRegen" class="wm-regen">
@@ -480,9 +414,6 @@
         </div>
         <div class="modal-footer">
           <div class="actions">
-            <button v-if="wmTab === 'global'" @click="saveWatermarkGlobal" class="btn-save" :disabled="wmSaving">
-              {{ wmSaving ? '保存中...' : '保存默认参数' }}
-            </button>
             <button class="btn-cancel" :disabled="wmRegenRunning" @click="manualRegenerate">
               {{ wmRegenRunning ? '更新中...' : '重新生成已有图片' }}
             </button>
@@ -567,13 +498,12 @@ const previewImg = ref<string | null>(null)
 const pickerVisible = ref(false)
 
 const watermarkOpen = ref(false)
-const wmTab = ref<'global' | 'modules'>('global')
 const wmSaving = ref(false)
 const wmError = ref('')
 const wmSuccess = ref('')
 const wmGlobal = ref<any>({
   text: '', color: '#000000', opacity: 0.25, fontScale: 0.05,
-  mode: 'tile', angle: -30, spacing: 3, enabled: false, outlineEnabled: true,
+  mode: 'tile', angle: -30, spacing: 3, enabled: false,
 })
 const wmModules = ref<any[]>([])
 const wmRegen = ref<any>(null)
@@ -820,7 +750,6 @@ function modalModuleCode(modalType: string): string | undefined {
 async function openWatermark() {
   wmError.value = ''
   wmMissingOpen.value = false
-  wmTab.value = 'global'
   watermarkOpen.value = true
   try {
     const data = await api.watermark.getConfig()
@@ -835,7 +764,6 @@ async function openWatermark() {
         angle: g.angle ?? -30,
         spacing: g.spacing ?? 3,
         enabled: Boolean(g.enabled),
-        outlineEnabled: g.outlineEnabled == null ? true : Boolean(g.outlineEnabled),
       }
     }
     wmModules.value = (data.modules ?? []).map((m: any) => {
@@ -853,7 +781,6 @@ async function openWatermark() {
         mode: c?.mode ?? wmGlobal.value.mode,
         angle: c?.angle ?? wmGlobal.value.angle,
         spacing: c?.spacing ?? wmGlobal.value.spacing,
-        outlineEnabled: c?.outlineEnabled == null ? true : Boolean(c.outlineEnabled),
       }
       item.savedSnapshot = paramSignature(item)
       return item
@@ -913,7 +840,7 @@ function startPolling(previousFinishedAt?: string | null) {
 }
 
 function paramSignature(m: any) {
-  return JSON.stringify([m.text, m.color, m.opacity, m.fontScale, m.mode, m.angle, m.spacing, m.outlineEnabled])
+  return JSON.stringify([m.text, m.color, m.opacity, m.fontScale, m.mode, m.angle, m.spacing])
 }
 
 function isParamsDirty(m: any) {
@@ -943,34 +870,6 @@ async function onModuleToggle(m: any) {
   }
 }
 
-function buildConfigPayload(c: any) {
-  return {
-    text: c.text,
-    color: c.color,
-    opacity: c.opacity,
-    fontScale: c.fontScale,
-    mode: c.mode,
-    angle: c.angle,
-    spacing: c.spacing,
-    enabled: true,
-    outlineEnabled: c.outlineEnabled,
-  }
-}
-
-async function saveWatermarkGlobal() {
-  wmSaving.value = true
-  wmError.value = ''
-  wmSuccess.value = ''
-  try {
-    await api.watermark.saveGlobal({ ...buildConfigPayload(wmGlobal.value) })
-    wmSuccess.value = '已保存默认参数，新开启的模块会使用这些参数'
-  } catch (err: any) {
-    wmError.value = '保存失败: ' + err.message
-  } finally {
-    wmSaving.value = false
-  }
-}
-
 async function saveModuleConfig(m: any) {
   wmSaving.value = true
   wmError.value = ''
@@ -986,7 +885,6 @@ async function saveModuleConfig(m: any) {
       angle: m.angle,
       spacing: m.spacing,
       enabled: m.watermarkEnabled,
-      outlineEnabled: m.outlineEnabled,
     })
     m.watermarkEnabled = Boolean(m.watermarkEnabled)
     m.savedSnapshot = paramSignature(m)

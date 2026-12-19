@@ -16,4 +16,6 @@ public interface WatermarkService {
     void saveModuleConfig(String moduleCode, WatermarkConfig config);
     /** 立即切换某个模块的水印开关（无配置时用全局默认参数生成一份）。 */
     void setModuleEnabled(String moduleCode, boolean enabled);
+    /** 一键开启/关闭全部模块水印。 */
+    void setAllModulesEnabled(boolean enabled);
 }
