@@ -127,6 +127,9 @@ useHead({
 .faq-answer :deep(p:last-child) { margin-bottom: 0; }
 .faq-answer :deep(a) { color: var(--color-primary); }
 .faq-answer :deep(ul), .faq-answer :deep(ol) { margin: 0 0 12px 20px; }
+@media (min-width: 1200px) {
+  .faq-item { margin-right: 64px; }
+}
 @media (max-width: 767px) {
   .faq-item { padding: 0 16px; }
   .faq-item summary { font-size: 16px; padding: 14px 0; }
