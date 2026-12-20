@@ -1,7 +1,7 @@
-﻿<template>
+<template>
   <div class="page">
     <div class="page-header">
-      <div class="header"><h1>产品管理</h1><select v-model="statusFilter" @change="resetPage" class="status-filter"><option value="ALL">全部状态</option><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select><button v-if="canCreate" @click="openModal()" class="btn-add">+ 添加产品</button></div>
+      <div class="header"><h1>产品管理</h1><select v-model="statusFilter" @change="resetPage" class="status-filter"><option value="ALL">全部状态</option><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select><button v-if="canCreate" @click="createProduct" class="btn-add">+ 添加产品</button></div>
     </div>
     <div class="page-body">
     <table class="data-table">
@@ -15,7 +15,7 @@
           <td><img v-if="p.imageUrl" :src="p.imageUrl" class="thumb" /></td>
           <td>
             <button v-if="canView" @click="openView(p)" class="btn-edit">查看</button>
-            <button v-if="canEdit" @click="openModal(p)" class="btn-edit">编辑</button>
+            <button v-if="canEdit" @click="editProduct(p)" class="btn-edit">编辑</button>
             <button v-if="canEdit" @click="toggleStatus(p)" class="btn-edit">{{ p.status === 'DRAFT' ? '发布' : '下线' }}</button>
             <button v-if="canDelete" @click="requestDelete(p)" class="btn-del">删除</button>
           </td>
@@ -25,71 +25,6 @@
     </table>
     <PaginationBar :page="page" :pages="pages" :total="products.length" @prev="prevPage" @next="nextPage" />
     </div>
-    <div v-if="modalOpen" class="modal-overlay">
-      <div class="modal form-modal">
-        <div class="modal-header">
-          <h2>{{ editing?.id ? '编辑产品' : '添加产品' }}</h2>
-        </div>
-        <div class="modal-body">
-        <div class="field"><label>产品名称 *</label><input v-model="form.name" /></div>
-        <div class="field"><label>所属分类 *</label>
-          <select v-model.number="form.categoryId" @change="onCategoryChange">
-            <option :value="null">请选择...</option>
-            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.nameEn }}</option>
-          </select>
-        </div>
-        <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
-        <div v-if="catParams.length" class="field">
-          <label>产品参数</label>
-          <div v-for="p in catParams" :key="p.id" class="param-input-row">
-            <span class="param-label">{{ p.name }}</span>
-            <input v-model="form.specs[p.id]" :placeholder="'请输入' + p.name" />
-            <span v-if="p.unit" class="param-unit">{{ p.unit }}</span>
-          </div>
-        </div>
-        <GeoContentEditor v-model="form.contentSections" />
-        
-        <div class="field">
-          <label>产品图片</label>
-          <input
-            type="file"
-            accept="image/*"
-            :disabled="uploadingImage"
-            @change="onFileSelect"
-          />
-          <button class="btn-gallery" :disabled="uploadingImage" @click="pickerVisible = true">从图片库选择</button>
-          <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
-          <div v-if="uploadingImage || imageUrlLoading" class="upload-progress">图片处理中...</div>
-          <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" />
-        </div>
-        <div v-if="saveError" class="save-error">{{ saveError }}</div>
-        </div>
-        <div class="modal-footer">
-          <div class="actions">
-            <button
-              v-if="editing?.status !== 'PUBLISHED'"
-              @click="save('DRAFT')"
-              class="btn-cancel"
-              :disabled="saving || uploadingImage || imageUrlLoading"
-            >保存草稿</button>
-            <button
-              @click="save('PUBLISHED')"
-              class="btn-save"
-              :disabled="saving || uploadingImage || imageUrlLoading"
-            >
-              {{ (uploadingImage || imageUrlLoading) ? '图片处理中...' : saving ? '保存中...' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}
-            </button>
-            <button v-if="editing?.status === 'PUBLISHED'" @click="unpublish" class="btn-del" :disabled="saving">下线</button>
-            <button @click="modalOpen = false" class="btn-cancel">取消</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <ImagePicker
-      :visible="pickerVisible"
-      @select="onPickImage"
-      @cancel="pickerVisible = false"
-    />
     <DetailDialog
       :visible="!!viewTarget"
       title="产品详情"
@@ -109,13 +44,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
-import ImagePicker from '../../components/ImagePicker.vue'
-import ImageUrlInput from '../../components/ImageUrlInput.vue'
-import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePagination } from '../../composables/usePagination'
 
@@ -123,6 +56,16 @@ const canView = computed(() => hasPermission('product.view'))
 const canCreate = computed(() => hasPermission('product.create'))
 const canEdit = computed(() => hasPermission('product.edit'))
 const canDelete = computed(() => hasPermission('product.delete'))
+
+const router = useRouter()
+
+function createProduct() {
+  router.push('/admin/products/new')
+}
+
+function editProduct(product: any) {
+  router.push(`/admin/products/${product.id}`)
+}
 
 const products = ref<any[]>([])
 const statusFilter = ref('ALL')
@@ -173,27 +116,9 @@ function formatSpecs(p: any): string {
 function openView(p: any) {
   viewTarget.value = p
 }
-const modalOpen = ref(false)
-const editing = ref<any>(null)
-const saving = ref(false)
-const uploadingImage = ref(false)
-const imageUrlLoading = ref(false)
-const pickerVisible = ref(false)
-const saveError = ref('')
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
-const form = ref({
-  name: '',
-  status: 'DRAFT',
-  categoryId: null as number | null,
-  sort: 0,
-  imageUrl: '',
-  specs: {} as Record<string, string>,
-  contentSections: '',
-})
-
 const catMap = ref(new Map<number, string>())
-const catParams = ref<any[]>([])
 const categoryName = (id?: number) => id ? (catMap.value.get(id) ?? String(id)) : '—'
 
 async function load() {
@@ -206,131 +131,7 @@ async function load() {
   catMap.value = m
 }
 
-function openModal(p?: any) {
-  editing.value = p
-  form.value = p ? {
-    name: p.name,
-    status: p.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
-    categoryId: p.categoryId,
-    sort: p.sort ?? 0,
-    imageUrl: p.imageUrl ?? '',
-    specs: normalizeSpecs(p.specs),
-    contentSections: p.contentSections ?? '',
-  }
-    : { name: '', status: 'DRAFT', categoryId: null, sort: 0, imageUrl: '', specs: {}, contentSections: '' }
-  saveError.value = ''
-  modalOpen.value = true
-  buildCatParams(form.value.categoryId)
-}
 
-function normalizeSpecs(raw: any): Record<string, string> {
-  let parsed = raw
-  if (typeof raw === 'string') {
-    try {
-      parsed = JSON.parse(raw)
-    } catch {
-      return {}
-    }
-  }
-  if (Array.isArray(parsed)) {
-    return Object.fromEntries(
-      parsed
-        .filter((item: any) => item && item.id !== undefined)
-        .map((item: any) => [String(item.id), String(item.value ?? '')]),
-    )
-  }
-  if (parsed && typeof parsed === 'object') {
-    return Object.fromEntries(
-      Object.entries(parsed).map(([key, value]) => [key, String(value ?? '')]),
-    )
-  }
-  return {}
-}
-
-async function onFileSelect(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  uploadingImage.value = true
-  saveError.value = ''
-  try {
-    const res = await api.upload.image(file, 'product')
-    form.value.imageUrl = res.url
-  } catch (err: any) {
-    alert('上传失败: ' + err.message)
-  } finally {
-    uploadingImage.value = false
-    input.value = ''
-  }
-}
-
-function onPickImage(url: string) {
-  form.value.imageUrl = url
-  pickerVisible.value = false
-}
-
-async function onUrlConfirm(url: string) {
-  imageUrlLoading.value = true
-  saveError.value = ''
-  try {
-    const res = await api.upload.imageByUrl(url, 'product')
-    form.value.imageUrl = res.url
-  } catch (err: any) {
-    alert('添加失败: ' + err.message)
-  } finally {
-    imageUrlLoading.value = false
-  }
-}
-
-
-function buildCatParams(catId?: number | null) {
-  catParams.value = []
-  if (!catId) return
-  const cat = categories.value.find((c: any) => c.id === catId)
-  if (cat?.specs) {
-    try { catParams.value = JSON.parse(cat.specs) } catch {}
-  }
-}
-
-async function onCategoryChange() {
-  buildCatParams(form.value.categoryId)
-}
-
-async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
-  if (uploadingImage.value || imageUrlLoading.value) {
-    saveError.value = '图片正在处理，请稍候再保存'
-    return
-  }
-  saving.value = true
-  saveError.value = ''
-  try {
-    const savePayload = { ...form.value, status, specs: JSON.stringify(buildSpecsJson()) }
-    if (editing.value?.id) await api.products.update(editing.value.id, savePayload)
-    else await api.products.create(savePayload)
-    modalOpen.value = false
-    await load()
-
-    if (status === 'PUBLISHED') alert('已保存。网站将在约 2-10 分钟内自动更新。')
-  } catch (err: any) {
-    saveError.value = '保存失败: ' + err.message
-  } finally {
-    saving.value = false
-  }
-}
-
-async function unpublish() {
-  if (!editing.value?.id) return
-  saving.value = true
-  try {
-    await api.products.update(editing.value.id, { status: 'DRAFT' })
-    modalOpen.value = false
-    await load()
-  } catch (err: any) {
-    saveError.value = '下线失败: ' + err.message
-  } finally {
-    saving.value = false
-  }
-}
 
 async function toggleStatus(p: any) {
   const next = p.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
@@ -362,13 +163,6 @@ async function doDelete() {
 }
 
 
-function buildSpecsJson() {
-  const result: Record<string, string> = {}
-  for (const p of catParams.value) {
-    result[String(p.id)] = String(form.value.specs[String(p.id)] || '')
-  }
-  return result
-}
 
 onMounted(load)
 </script>

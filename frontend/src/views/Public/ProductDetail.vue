@@ -1,51 +1,107 @@
 <template>
-  <div>
+  <div class="yq-main">
     <PublicHeader />
-    <div class="container section" v-if="product">
-      <RouterLink to="/products" class="back">{{ s("productDetail.back", "← Back to Products") }}</RouterLink>
-      <div class="detail-grid">
-        <div class="detail-media-frame">
-          <div
-            class="detail-img yq-zoom-bg"
-            v-if="product.imageUrl"
-            :style="{ '--yq-zoom-image': `url(${product.imageUrl})` }"
-          ></div>
-          <div class="detail-img empty" v-else></div>
-        </div>
-        <div class="detail-info">
-          <h1>{{ product.name }}</h1>
-          <div class="title-divider" />
-          <div class="specs" v-if="specs.length">
-            <h3>{{ s("productDetail.specs.title", "Product Specifications") }}</h3>
-            <div class="spec-list">
-              <div v-for="s in specs" :key="s.key" class="spec-row">
-                <span class="spec-label">{{ s.label }}</span>
-                <span class="spec-value">{{ s.value }}</span>
-              </div>
+    <SubHead
+      :title="product?.name || s('productDetail.title', 'Product')"
+      :crumbs="crumbs"
+      :show-title="false"
+      :home-label="s('global.breadcrumb.home', 'Home')"
+    />
+
+    <div class="yq-container yq-band">
+      <h1 v-if="!product" class="fallback-title">{{ s('productDetail.title', 'Product') }}</h1>
+      <div v-if="!product" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
+      <template v-else>
+        <div class="detail-top">
+          <div class="gallery">
+            <div class="main-img">
+              <img v-if="product.imageUrl" :src="product.imageUrl" :alt="product.name" />
+              <div v-else class="img-empty" />
             </div>
           </div>
-          <RouterLink to="/about#contact" class="btn-primary">{{ s("productDetail.quote", "Request a Quote") }}</RouterLink>
+
+          <div class="info">
+            <h1>{{ product.name }}</h1>
+            <p v-if="product.description" class="short-desc">{{ product.description }}</p>
+            <ul v-if="certList.length" class="badges">
+              <li v-for="c in certList" :key="c">{{ c }}</li>
+            </ul>
+            <RouterLink :to="quoteLink" class="yq-btn yq-btn-primary quote-btn">{{ s('productDetail.quote', 'Request a Quote') }}</RouterLink>
+            <ul class="quick-facts">
+              <li v-if="category?.nameEn">
+                <span>{{ s('productDetail.category', 'Category') }}</span>
+                <RouterLink :to="`/products/${category.slug}`">{{ category.nameEn }}</RouterLink>
+              </li>
+              <li v-if="product.categorySlug">
+                <span>{{ s('productDetail.model', 'Product') }}</span>
+                <strong>{{ product.slug }}</strong>
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
-      <GeoContentSections :sections="contentSections" />
+
+        <section v-if="groups.length" class="spec-section">
+          <h2>{{ s('productDetail.specs.title', 'Product Specifications') }}</h2>
+          <div class="yq-table-scroll">
+            <table class="yq-table responsive">
+              <caption class="sr-only">{{ s('productDetail.specs.title', 'Product Specifications') }}</caption>
+              <tbody v-for="group in groups" :key="group.name">
+                <tr class="group"><th colspan="2" scope="colgroup">{{ group.name }}</th></tr>
+                <tr v-for="row in group.rows" :key="row.key">
+                  <th scope="row">{{ row.label }}</th>
+                  <td :data-label="row.label">{{ row.value }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section v-if="safeHtml" class="product-content">
+          <h2>{{ s('productDetail.overview', 'Product Overview') }}</h2>
+          <div class="yq-prose" v-html="safeHtml" />
+        </section>
+
+        <GeoContentSections :sections="contentSections" />
+
+        <section v-if="related.length" class="related">
+          <div class="yq-section-head">
+            <h2>{{ s('productDetail.related', 'Related Products') }}</h2>
+            <RouterLink to="/products" class="yq-more">{{ s('global.header.nav.products', 'Products') }} ›</RouterLink>
+          </div>
+          <div class="yq-grid-3">
+            <RouterLink
+              v-for="p in related"
+              :key="p.id"
+              :to="`/products/${p.categorySlug || 'products'}/${p.slug}`"
+              class="yq-product-card"
+            >
+              <div class="thumb">
+                <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.name" loading="lazy" />
+              </div>
+              <div class="name">{{ p.name }}</div>
+              <span class="more">{{ s('global.more', 'MORE') }}</span>
+            </RouterLink>
+          </div>
+        </section>
+      </template>
     </div>
+
     <PublicFooter />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
+import DOMPurify from 'dompurify'
 import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
+import SubHead from '../../components/SubHead.vue'
 import GeoContentSections from '../../components/GeoContentSections.vue'
 import { parseContentSections } from '../../composables/contentSections'
 import { productSchema } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
-
-const { data: settings } = useSsrData<Record<string, string>>("productDetail.settings", async () => await api.settings.publicGet(), {})
-const s = (k: string, fallback: string) => settings.value[k] || fallback
 import { api } from '../../api'
 
 const route = useRoute()
@@ -54,38 +110,104 @@ interface ProductDetailData {
   product: any
   category: any
   categoryParams: any[]
+  allProducts: any[]
 }
 
-const { data: detailData } = useSsrData<ProductDetailData>(
-  "productDetail",
+const { data: settings } = useSsrData<Record<string, string>>(
+  'productDetail.settings',
   async () => {
     try {
-      const [detail, categories] = await Promise.all([
-        api.products.get(route.params.productSlug as string),
-        api.categories.listByType('PRODUCT'),
-      ])
-      const categoryItem = categories.find((item: any) => item.id === detail.categoryId)
-      const definitions = parseJson(categoryItem?.specs)
-      return {
-        product: detail,
-        category: categoryItem || null,
-        categoryParams: Array.isArray(definitions) ? definitions : [],
-      }
+      return await api.settings.publicGet()
     } catch {
-      return { product: null, category: null, categoryParams: [] }
+      return {}
     }
   },
-  { product: null, category: null, categoryParams: [] }
+  {}
 )
 
+const { data: detailData } = useSsrData<ProductDetailData>(
+  'productDetail',
+  async () => {
+    return loadDetail(String(route.params.productSlug || ''))
+  },
+  { product: null, category: null, categoryParams: [], allProducts: [] }
+)
+
+async function loadDetail(slug: string): Promise<ProductDetailData> {
+  try {
+    const [detail, categories, allProducts] = await Promise.all([
+      api.products.get(slug),
+      api.categories.listByType('PRODUCT'),
+      api.products.list(),
+    ])
+    const categoryItem = categories.find((item: any) => item.id === detail.categoryId)
+    const definitions = parseJson(categoryItem?.specs)
+    return {
+      product: detail,
+      category: categoryItem || null,
+      categoryParams: Array.isArray(definitions) ? definitions : [],
+      allProducts: Array.isArray(allProducts) ? allProducts : [],
+    }
+  } catch {
+    return { product: null, category: null, categoryParams: [], allProducts: [] }
+  }
+}
+
+const s = (key: string, fallback: string) => settings.value[key] || fallback
 const product = computed(() => detailData.value.product)
 const category = computed(() => detailData.value.category)
 const categoryParams = computed(() => detailData.value.categoryParams)
 const contentSections = computed(() => parseContentSections(product.value?.contentSections))
 
-const specs = computed(() => {
+const crumbs = computed(() => [
+  { label: s('global.breadcrumb.home', 'Home'), to: '/' },
+  { label: s('global.header.nav.products', 'Products'), to: '/products' },
+  category.value?.nameEn
+    ? { label: category.value.nameEn, to: `/products/${category.value.slug}` }
+    : { label: s('global.header.nav.products', 'Products'), to: '/products' },
+  { label: product.value?.name || s('productDetail.title', 'Product') },
+])
+
+const quoteLink = computed(() =>
+  product.value?.name
+    ? `/about?product=${encodeURIComponent(product.value.name)}#contact`
+    : '/about#contact'
+)
+
+const certList = computed(() =>
+  String(settings.value['company.certifications'] || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item)
+)
+
+interface SpecRow {
+  key: string
+  label: string
+  value: string
+  group?: string
+}
+interface SpecGroup {
+  name: string
+  rows: SpecRow[]
+}
+
+const specRows = computed<SpecRow[]>(() => {
   const raw = parseJson(product.value?.specs)
-  const values: Record<string, { value: any; name?: string; unit?: string }> = {}
+
+  // 新后台（P5.1）按“分组/参数名/值/单位”逐行保存，前台直接按保存顺序使用。
+  if (Array.isArray(raw) && raw.some((item: any) => item && item.name && item.value !== undefined)) {
+    return raw
+      .filter((item: any) => item && item.name && String(item.value ?? '').trim())
+      .map((item: any, index: number) => ({
+        key: `row-${index}`,
+        label: String(item.name),
+        value: formatSpecValue(item.value, item.unit),
+        group: item.group ? String(item.group) : '',
+      }))
+  }
+
+  const values: Record<string, { value: any; name?: string; unit?: string; group?: string }> = {}
   const legacyItems: any[] = []
 
   if (Array.isArray(raw)) {
@@ -101,25 +223,28 @@ const specs = computed(() => {
     })
   }
 
-  const rows = categoryParams.value
+  const rows: SpecRow[] = []
+  const seen = new Set<string>()
+
+  categoryParams.value
     .filter((item: any) => item && item.enabled !== false)
-    .map((item: any) => {
+    .forEach((item: any) => {
       const match = values[String(item.id)] ?? values[item.name]
-      return {
-        key: String(item.id ?? item.name),
-        label: item.name,
-        value: formatSpecValue(match?.value, item.unit ?? match?.unit),
-      }
+      const value = formatSpecValue(match?.value, item.unit ?? match?.unit)
+      if (!item.name || !value) return
+      seen.add(item.name)
+      rows.push({ key: `p-${item.id ?? item.name}`, label: item.name, value, group: item.group || '' })
     })
-    .filter((item: any) => item.label && item.value)
 
   legacyItems.forEach((item: any, index: number) => {
     if (!item.name || !formatSpecValue(item.value, item.unit)) return
-    if (rows.some((row: any) => row.label === item.name)) return
+    if (seen.has(item.name)) return
+    seen.add(item.name)
     rows.push({
       key: `legacy-${item.id ?? item.name ?? index}`,
       label: item.name,
       value: formatSpecValue(item.value, item.unit),
+      group: item.group || '',
     })
   })
 
@@ -127,16 +252,65 @@ const specs = computed(() => {
     Object.entries(values).forEach(([key, item]: [string, any]) => {
       if (!item.name && !item.value) return
       const label = item.name || key
-      if (rows.some((row: any) => row.label === label)) return
-      rows.push({
-        key,
-        label,
-        value: formatSpecValue(item.value, item.unit),
-      })
+      if (seen.has(label)) return
+      seen.add(label)
+      rows.push({ key, label, value: formatSpecValue(item.value, item.unit) })
     })
   }
 
   return rows
+})
+
+function groupOf(label: string): string {
+  const text = label.toLowerCase()
+  if (/(material|steel|grade|wire|zinc|coating|finish|surface|galvan)/.test(text)) return s('productDetail.group.material', 'Material & Finish')
+  if (/(size|mesh|width|length|height|thickness|diameter|dimension|opening|pitch|aperture|bar|beam|strip|panel|type)/.test(text)) return s('productDetail.group.structure', 'Structure & Dimensions')
+  if (/(load|strength|tensile|capacity|weight|pressure|temperature|performance)/.test(text)) return s('productDetail.group.performance', 'Performance')
+  if (/(pack|package|delivery|moq|lead|shipment|container)/.test(text)) return s('productDetail.group.packing', 'Packaging & Delivery')
+  return s('productDetail.group.other', 'Other Specifications')
+}
+
+const groups = computed<SpecGroup[]>(() => {
+  const order = [
+    s('productDetail.group.structure', 'Structure & Dimensions'),
+    s('productDetail.group.material', 'Material & Finish'),
+    s('productDetail.group.performance', 'Performance'),
+    s('productDetail.group.packing', 'Packaging & Delivery'),
+    s('productDetail.group.other', 'Other Specifications'),
+  ]
+  const map = new Map<string, SpecRow[]>()
+  specRows.value.forEach((row) => {
+    const name = row.group || groupOf(row.label)
+    if (!map.has(name)) map.set(name, [])
+    map.get(name)?.push(row)
+  })
+  const result: SpecGroup[] = []
+  order.forEach((name) => {
+    const rows = map.get(name)
+    if (rows && rows.length) {
+      result.push({ name, rows })
+      map.delete(name)
+    }
+  })
+  // 后台自定义的分组名不在默认顺序内时，按出现顺序追加。
+  map.forEach((rows, name) => {
+    if (rows.length) result.push({ name, rows })
+  })
+  return result
+})
+
+const safeHtml = computed(() => {
+  const html = product.value?.contentHtml || ''
+  if (!html) return ''
+  if (typeof window === 'undefined') return html
+  return DOMPurify.sanitize(html)
+})
+
+const related = computed(() => {
+  const list = detailData.value.allProducts.filter((p: any) => p.slug !== product.value?.slug)
+  const sameCat = list.filter((p: any) => p.categoryId === product.value?.categoryId)
+  const rest = list.filter((p: any) => p.categoryId !== product.value?.categoryId)
+  return [...sameCat, ...rest].slice(0, 3)
 })
 
 function parseJson(value: any): any {
@@ -153,12 +327,17 @@ function formatSpecValue(value: any, unit?: string): string {
   if (value === undefined || value === null || value === '') return ''
   const text = String(value).trim()
   if (!unit || !text) return text
-  return text.toLowerCase().includes(String(unit).toLowerCase())
-    ? text
-    : `${text} ${unit}`
+  return text.toLowerCase().includes(String(unit).toLowerCase()) ? text : `${text} ${unit}`
 }
 
-// 数据驱动的结构化数据：SSR/CSR 下统一由 unhead 注入，产品数据就绪后才产出。
+watch(
+  () => route.params.productSlug,
+  async (slug, previous) => {
+    if (!slug || slug === previous) return
+    detailData.value = await loadDetail(String(slug))
+  }
+)
+
 useHead({
   title: () =>
     product.value?.name
@@ -184,36 +363,33 @@ useHead({
 </script>
 
 <style scoped>
-.section { width: min(1200px, calc(100% - 48px)); padding: 32px 0 72px; margin: 0 auto; }
-.back { display: inline-block; color: var(--yq-red); text-decoration: none; font-size: 14px; margin-bottom: 16px; }
-.detail-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 64px; align-items: start; }
-.detail-media-frame { padding: 8px; background: #fff; border: 1px solid #dce7dc; border-radius: 6px; transition: border-color 0.25s ease; }
-.detail-media-frame:hover { border-color: #c9d9cc; }
-.detail-img { width: 100%; aspect-ratio: 4/3; background: var(--yq-gray-200); border-radius: 3px; }
-.detail-img.empty { background: repeating-linear-gradient(45deg, var(--yq-gray-100), var(--yq-gray-100) 10px, var(--yq-gray-200) 10px, var(--yq-gray-200) 20px); }
-.detail-info { min-width: 0; padding-right: 8px; }
-.detail-info h1 { font-size: 28px; line-height: 1.3; margin-bottom: 14px; color: var(--yq-gray-900); }
-.title-divider { width: 56px; height: 3px; background: var(--yq-red); margin-bottom: 24px; }
-.specs h3 { font-size: 18px; margin-bottom: 12px; color: var(--yq-gray-900); }
-.spec-list { border-top: 1px solid var(--yq-gray-200); margin-bottom: 28px; }
-.spec-row { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 32px; padding: 12px 0; border-bottom: 1px solid var(--yq-gray-200); font-size: 14px; white-space: nowrap; }
-.spec-label { font-weight: 600; color: var(--yq-gray-800); white-space: nowrap; }
-.spec-value { color: #555; text-align: right; white-space: nowrap; }
-.btn-primary { display: inline-block; background: var(--yq-red); color: #fff; padding: 12px 28px; border-radius: 4px; text-decoration: none; font-weight: 600; font-size: 14px; }
-.btn-primary:hover { background: var(--yq-red-light); }
+.detail-top { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.fallback-title { font-size: 24px; font-weight: 700; }
+.gallery { border: 1px solid var(--color-border); padding: 10px; background: #fff; }
+.main-img { aspect-ratio: 1 / 1; background: var(--color-bg-card); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.main-img img { width: 100%; height: 100%; object-fit: contain; }
+.img-empty { width: 100%; height: 100%; background: var(--color-bg-card); }
+.info h1 { font-size: 28px; font-weight: 700; line-height: 1.3; color: var(--color-text-heading); margin-bottom: 12px; }
+.short-desc { font-size: 16px; line-height: 1.7; color: var(--color-text-muted); margin-bottom: 16px; }
+.badges { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.badges li { font-size: 12px; color: var(--color-primary-deep); border: 1px solid var(--color-border); padding: 4px 10px; background: var(--color-bg-subtle); }
+.quote-btn { margin-bottom: 24px; }
+.quick-facts { list-style: none; border-top: 1px solid var(--color-border); }
+.quick-facts li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border); font-size: 14px; }
+.quick-facts li span { color: var(--color-text-muted); }
+.quick-facts li strong, .quick-facts li a { color: var(--color-text-heading); font-weight: 400; }
+.quick-facts li a:hover { color: var(--color-primary); }
+.spec-section { margin-top: 44px; }
+.spec-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.product-content { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
+.product-content h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.related { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 900px) {
-  .detail-grid { grid-template-columns: 1fr; gap: 32px; }
-  .detail-media-frame { width: 100%; max-width: 496px; }
-  .detail-info { padding-right: 0; }
-  .spec-row { grid-template-columns: 1fr; gap: 4px; white-space: normal; }
-  .spec-label, .spec-value { white-space: normal; }
-  .spec-value { text-align: left; }
+  .detail-top { grid-template-columns: 1fr; gap: 24px; }
+  .gallery { max-width: 420px; }
 }
 @media (max-width: 600px) {
-  .section { width: calc(100% - 32px); }
+  .info h1 { font-size: 22px; }
 }
 </style>
-
-
-
-

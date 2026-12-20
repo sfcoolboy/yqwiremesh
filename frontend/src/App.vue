@@ -1,10 +1,12 @@
 <template>
   <router-view />
+  <PublicFloating v-if="showFloating" />
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import PublicFloating from './components/PublicFloating.vue'
 import { useRouteMeta } from './composables/useMeta'
 import { reportVisit } from './utils/visit'
 
@@ -14,6 +16,7 @@ useRouteMeta()
 
 // 访问埋点：路由切换（含首屏）上报一次页面访问，管理后台路径由 reportVisit 内部过滤。
 const route = useRoute()
+const showFloating = computed(() => !route.path.startsWith('/admin'))
 watch(
   () => route.path,
   (path) => reportVisit(path),

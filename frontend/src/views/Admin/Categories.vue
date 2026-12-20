@@ -64,6 +64,7 @@
               <span class="param-order-index">{{ index + 1 }}</span>
               <span class="param-order-name">{{ param.name }}</span>
               <span class="param-order-unit">{{ param.unit || '无单位' }}</span>
+              <input v-model="param.group" class="param-order-group" maxlength="80" placeholder="规格分组（可选），如 Structure & Dimensions" />
             </div>
           </div>
           <div v-else class="param-order-empty">暂无已分配参数</div>
@@ -849,12 +850,11 @@ h1 { font-size: 22px; }
 }
 .param-order-row {
   display: grid;
-  grid-template-columns: 24px 28px minmax(0, 1fr) auto;
+  grid-template-columns: 24px 28px minmax(0, 1fr) auto minmax(140px, 1.1fr);
   align-items: center;
   gap: 8px;
   padding: 9px 10px;
   border-bottom: 1px solid var(--yq-gray-100);
-  cursor: grab;
   user-select: none;
 }
 .param-order-row:last-child { border-bottom: none; }
@@ -869,6 +869,7 @@ h1 { font-size: 22px; }
   align-items: center;
   justify-content: center;
   color: #9aa0a6;
+  cursor: grab;
 }
 .drag-icon { width: 16px; height: 16px; }
 .param-order-index {
@@ -885,6 +886,17 @@ h1 { font-size: 22px; }
   white-space: nowrap;
 }
 .param-order-unit { color: #888; font-size: 12px; }
+.param-order-group {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid var(--yq-gray-200);
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: text;
+  user-select: text;
+}
 .param-order-empty {
   padding: 14px;
   border: 1px dashed var(--yq-gray-200);

@@ -17,6 +17,7 @@ public class Product {
     private String slug;
     private String description;
     private String specs;
+    private String contentHtml;
     private String contentSections;
     private String imageUrl;
     private Long categoryId;

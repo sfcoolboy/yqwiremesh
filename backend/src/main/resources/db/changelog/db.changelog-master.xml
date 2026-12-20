@@ -773,4 +773,11 @@
         <dropColumn tableName="watermark_config" columnName="outline_enabled"/>
     </changeSet>
 
+    <!-- P5.1 产品独立编辑页：产品富文本正文（支持表格），与短描述、GEO 内容并存。 -->
+    <changeSet id="026-product-content-html" author="yqmetals">
+        <addColumn tableName="product">
+            <column name="content_html" type="MEDIUMTEXT"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

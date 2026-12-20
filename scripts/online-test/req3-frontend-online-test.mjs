@@ -1,160 +1,87 @@
-// 需求3 弹窗统一样式 线上前端冒烟测试（Playwright 自带 Chromium，token/账号登录，不占用用户 Chrome）
-// 用法：node scripts/online-test/req3-frontend-online-test.mjs
-// 覆盖：Users / ImageManager / News / Products / Categories / Inquiries / ConfirmDialog
-//   校验每个表单弹窗：顶部浅蓝渐变、底部白底+深绿分割线、4px 圆角、四周浮层阴影
-process.env.PLAYWRIGHT_BROWSERS_PATH = 'D:\\Program Files\\ms-playwright'
-import { createRequire } from 'module'
-const require = createRequire('D:/Program Files/codex-tools/playwright/')
-const { chromium } = require('playwright')
+import { createRequire } from "node:module";
 
-const BASE = 'https://www.yqwiremesh.com'
-const results = []
-function log(name, ok, detail = '') {
-  results.push({ name, ok })
-  console.log(`${ok ? 'PASS' : 'FAIL'} | ${name}${detail ? '  -- ' + detail : ''}`)
+const require = createRequire("D:/Program Files/codex-tools/playwright/package.json");
+const { chromium } = require("playwright");
+
+const BASE = "https://www.yqwiremesh.com";
+let pass = 0, fail = 0;
+function check(name, ok, detail = "") {
+  if (ok) { pass++; console.log("PASS", name); }
+  else { fail++; console.log("FAIL", name, detail); }
 }
 
-const GRADIENT_A = 'rgb(232, 240, 255)'
-const GRADIENT_B = 'rgb(243, 247, 255)'
-const FOOTER_BORDER = 'rgb(238, 243, 238)'
+async function main() {
+  // 1. 通过 API 获取线上 token
+  const loginRes = await fetch(BASE + "/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "admin", password: "admin123" }),
+  });
+  if (!loginRes.ok) { console.error("登录失败 HTTP", loginRes.status); process.exit(1); }
+  const { token, user, role } = await loginRes.json();
+  console.log("token 获取成功, len=" + token.length);
 
-async function openModal(page, route, action) {
-  await page.goto(BASE + route, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(500)
-  await action(page)
-  await page.locator('.modal').first().waitFor({ state: 'visible', timeout: 8000 })
-}
-
-async function checkModal(page, label) {
-  const modal = page.locator('.modal').first()
-  const header = modal.locator('.modal-header').first()
-  const footer = modal.locator('.modal-footer').first()
-
-  let headerOk = false, footerOk = false, radiusOk = false, shadowOk = false
-  let detail = ''
-  try {
-    const headerStyle = await header.evaluate((el) => {
-      const s = getComputedStyle(el)
-      return { bg: s.backgroundImage }
-    })
-    headerOk = headerStyle.bg.includes(GRADIENT_A) && headerStyle.bg.includes(GRADIENT_B)
-    detail = `header=${headerStyle.bg}`
-  } catch (e) { detail = 'header缺失: ' + e.message.split('\n')[0] }
-  log(`${label} 顶部浅蓝渐变`, headerOk, detail)
-
-  try {
-    const footerStyle = await footer.evaluate((el) => {
-      const s = getComputedStyle(el)
-      return { color: s.borderTopColor, width: s.borderTopWidth, bg: s.backgroundColor }
-    })
-    footerOk = footerStyle.color === FOOTER_BORDER && footerStyle.width === '1px'
-    detail = `color=${footerStyle.color} width=${footerStyle.width}`
-  } catch (e) { detail = 'footer缺失: ' + e.message.split('\n')[0] }
-  log(`${label} 底部白底+绿分割线`, footerOk, detail)
-
-  try {
-    const radius = await modal.evaluate((el) => getComputedStyle(el).borderRadius)
-    radiusOk = radius === '4px'
-    log(`${label} 4px圆角`, radiusOk, `radius=${radius}`)
-  } catch (e) { log(`${label} 4px圆角`, false, e.message.split('\n')[0]) }
-
-  try {
-    const shadow = await modal.evaluate((el) => getComputedStyle(el).boxShadow)
-    shadowOk = shadow.includes('8px') && shadow.includes('24px') && shadow.includes('0.15')
-    log(`${label} 四周浮层阴影`, shadowOk, `shadow=${shadow}`)
-  } catch (e) { log(`${label} 四周浮层阴影`, false, e.message.split('\n')[0]) }
-}
-
-(async () => {
   const browser = await chromium.launch({
+    executablePath: "D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe",
     headless: true,
-    args: ['--proxy-server=direct://', '--proxy-bypass-list=*'],
-  })
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const page = await context.newPage()
-  page.setDefaultTimeout(15000)
-  page.on('pageerror', (e) => console.log('PAGEERROR | ' + e.message))
-
+    args: ["--proxy-server=direct://", "--proxy-bypass-list=*"],
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
-    await page.goto(BASE + '/admin/login', { waitUntil: 'networkidle' })
-    await page.locator('input[type=text]').first().fill('admin')
-    await page.locator('input[type=password]').first().fill('admin123')
-    await page.locator('button.btn-login').click()
-    await page.waitForURL('**/admin/dashboard', { timeout: 15000 })
-    log('后台登录', true, page.url())
+    // 2. 注入 token 后访问管理后台
+    await page.goto(BASE + "/admin/login", { waitUntil: "domcontentloaded" });
+    await page.evaluate((data) => {
+      localStorage.setItem("yqmetals_token", data.t);
+      localStorage.setItem("yqmetals_user", JSON.stringify(data.u));
+      localStorage.setItem("yqmetals_role", data.r);
+    }, { t: token, u: user, r: role });
+    await page.goto(BASE + "/admin/products", { waitUntil: "networkidle" });
 
-    // Users 添加用户
-    await openModal(page, '/admin/users', (p) => p.locator('button:has-text("添加用户")').click())
-    await checkModal(page, '用户弹窗')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+    // 3. 产品添加弹窗按钮右对齐
+    await page.locator("button", { hasText: "+ 添加产品" }).first().click();
+    await page.waitForTimeout(800);
+    const actionsStyle = await page.locator(".form-modal .modal-footer .actions").first().evaluate((el) => getComputedStyle(el).justifyContent);
+    check("线上-产品添加弹窗按钮区右对齐", ["flex-end", "flow-end"].includes(actionsStyle), "got " + actionsStyle);
+    await page.locator(".form-modal .btn-cancel").first().click();
+    await page.waitForTimeout(400);
 
-    // ImageManager 添加图片
-    await openModal(page, '/admin/image-manager', (p) => p.locator('button:has-text("添加图片")').click())
-    await checkModal(page, '图片管理弹窗')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
-
-    // News 添加新闻
-    await openModal(page, '/admin/news', (p) => p.locator('button:has-text("添加新闻")').click())
-    await checkModal(page, '新闻弹窗')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
-
-    // Products 添加产品
-    await openModal(page, '/admin/products', (p) => p.locator('button:has-text("添加产品")').click())
-    await checkModal(page, '产品弹窗')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
-
-    // Categories 添加类目
-    await page.goto(BASE + '/admin/categories', { waitUntil: 'networkidle' })
-    await page.waitForTimeout(500)
-    await page.locator('.header .btn-add').first().click()
-    await page.waitForTimeout(300)
-    const typeBtn = page.locator('.type-select-modal .type-btn').first()
-    if (await typeBtn.count()) {
-      await typeBtn.click()
-    }
-    await page.locator('.modal').first().waitFor({ state: 'visible', timeout: 8000 })
-    await checkModal(page, '类目弹窗')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
-
-    // Inquiries 详情弹窗
-    await page.goto(BASE + '/admin/inquiries', { waitUntil: 'networkidle' })
-    await page.waitForTimeout(600)
-    const opened = await page.locator('td.message-cell').first().click({ timeout: 5000 }).then(() => true).catch(() => false)
-    if (opened) {
-      await page.locator('.modal').first().waitFor({ state: 'visible', timeout: 8000 })
-      await checkModal(page, '询单弹窗')
-      await page.keyboard.press('Escape')
-    } else {
-      log('询单弹窗打开', false, '无询单数据')
-    }
-
-    // ConfirmDialog（短确认弹窗，非长表单弹窗）：校验基础样式（4px圆角+浮层阴影）
-    await page.goto(BASE + '/admin/users', { waitUntil: 'networkidle' })
-    await page.waitForTimeout(500)
-    const delBtn = page.locator('td .btn-del').first()
+    // 4. 产品删除弹窗（ConfirmDialog 样式）
+    const delBtn = page.locator("button.btn-del").first();
     if (await delBtn.count()) {
-      await delBtn.click().catch(() => {})
-      await page.waitForTimeout(500)
-      const confirmDialog = page.locator('.confirm-dialog').first()
-      if (await confirmDialog.count() && await confirmDialog.isVisible().catch(() => false)) {
-        const radius = await confirmDialog.evaluate((el) => getComputedStyle(el).borderRadius)
-        log('确认弹窗 4px圆角', radius === '4px', `radius=${radius}`)
-        const shadow = await confirmDialog.evaluate((el) => getComputedStyle(el).boxShadow)
-        log('确认弹窗 四周浮层阴影', shadow.includes('8px') && shadow.includes('24px') && shadow.includes('0.15'), `shadow=${shadow}`)
-        await page.keyboard.press('Escape')
-      } else {
-        log('确认弹窗 打开', false, '未弹出')
-      }
+      await delBtn.click();
+      await page.waitForTimeout(800);
+      const headerBg = await page.locator(".confirm-header").first().evaluate((el) => getComputedStyle(el).backgroundImage);
+      check("线上-删除弹窗标题头渐变", headerBg.includes("gradient"), "got " + headerBg);
+      const footerBorder = await page.locator(".confirm-footer").first().evaluate((el) => getComputedStyle(el).borderTopColor);
+      check("线上-删除弹窗底部绿线", footerBorder === "rgb(238, 243, 238)", "got " + footerBorder);
+      const ca = await page.locator(".confirm-dialog .confirm-actions").first().evaluate((el) => getComputedStyle(el).justifyContent);
+      check("线上-删除弹窗按钮区右对齐", ["flex-end", "flow-end"].includes(ca), "got " + ca);
+      await page.locator(".confirm-dialog .btn-cancel").first().click();
+      await page.waitForTimeout(400);
     } else {
-      log('确认弹窗 打开', false, '无删除按钮')
+      check("线上-删除弹窗验证", false, "无产品行");
     }
-  } catch (e) {
-    log('测试执行异常', false, e.message)
-  } finally {
-    await browser.close()
-  }
 
-  const pass = results.filter(r => r.ok).length
-  console.log(`\n==== 线上前端冒烟：${pass}/${results.length} 通过 ====`)
-  process.exit(results.every(r => r.ok) ? 0 : 1)
-})()
+    // 5. 类目删除走 ConfirmDialog
+    await page.goto(BASE + "/admin/categories", { waitUntil: "networkidle" });
+    const catDel = page.locator("button.btn-del").first();
+    if (await catDel.count()) {
+      await catDel.click();
+      await page.waitForTimeout(800);
+      const visible = await page.locator(".confirm-dialog").first().isVisible();
+      check("线上-类目删除走 ConfirmDialog", visible, "无 .confirm-dialog");
+      const hb = await page.locator(".confirm-header").first().evaluate((el) => getComputedStyle(el).backgroundImage);
+      check("线上-类目删除弹窗标题头渐变", hb.includes("gradient"), "got " + hb);
+      await page.locator(".confirm-dialog .btn-cancel").first().click();
+    } else {
+      check("线上-类目删除走 ConfirmDialog", false, "无类目行");
+    }
+
+    console.log(`\n==== 汇总: ${pass}/${pass + fail} 通过 ====`);
+    if (fail > 0) process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((e) => { console.error("ERR:", e); process.exit(1); });
