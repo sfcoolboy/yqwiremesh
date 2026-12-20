@@ -52,9 +52,12 @@ for (const width of [1440, 390]) {
     await page.screenshot({ path: `${SHOT}/${name}-${width}.png`, fullPage: true })
 
     if (path === '/' && width > 900) {
-      const trigger = page.locator('.nav-drop-trigger')
-      const drop = page.locator('.nav-drop')
+      const navLinks = page.locator('.main-nav .nav-link')
+      const trigger = page.locator('.nav-item', { hasText: 'Cable' }).locator('.nav-link')
+      const drop = page.locator('.mega-panel')
       const triggerCount = await trigger.count()
+      const navCount = await navLinks.count()
+      if (navCount !== 4) { failures += 1; console.log('FAIL primary nav item count=' + navCount) }
       if (triggerCount === 0) {
         failures += 1
         console.log('FAIL desktop nav dropdown trigger missing')

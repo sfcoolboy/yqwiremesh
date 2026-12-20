@@ -68,7 +68,7 @@
             <h2>{{ s('productDetail.related', 'Related Products') }}</h2>
             <RouterLink to="/products" class="yq-more">{{ s('global.header.nav.products', 'Products') }} ›</RouterLink>
           </div>
-          <div class="yq-grid-3">
+          <div class="yq-grid-4">
             <RouterLink
               v-for="p in related"
               :key="p.id"

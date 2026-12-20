@@ -6,6 +6,7 @@ const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
   { prefix: "/admin/dashboard", permission: "dashboard.view" },
   { prefix: "/admin/inquiries", permission: "inquiry.view" },
   { prefix: "/admin/categories", permission: "category.view" },
+  { prefix: "/admin/navigation", permission: "navigation.view" },
   { prefix: "/admin/products", permission: "product.view" },
   { prefix: "/admin/news", permission: "news.view" },
   { prefix: "/admin/image-manager", permission: "image.view" },
@@ -30,8 +31,7 @@ export const routes: RouteRecordRaw[] = [
   { path: "/news", name: "News", component: () => import("../views/Public/News.vue") },
   { path: "/news/:newsSlug", name: "NewsDetail", component: () => import("../views/Public/NewsDetail.vue") },
   { path: "/about", name: "About", component: () => import("../views/Public/About.vue") },
-  { path: "/admin/login", name: "AdminLogin", component: () => import("../views/Admin/Login.vue") },
-  {
+  { path: "/admin/login", name: "AdminLogin", component: () => import("../views/Admin/Login.vue") },  {
     path: "/admin",
     component: () => import("../layouts/AdminLayout.vue"),
     meta: { public: false },
@@ -40,6 +40,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "dashboard", name: "Dashboard", component: () => import("../views/Admin/Dashboard.vue") },
       { path: "inquiries", name: "Inquiries", component: () => import("../views/Admin/Inquiries.vue") },
       { path: "categories", name: "Categories", component: () => import("../views/Admin/Categories.vue") },
+      { path: "navigation", name: "AdminNavigation", component: () => import("../views/Admin/Navigation.vue") },
       { path: "products", name: "AdminProducts", component: () => import("../views/Admin/Products.vue") },
       { path: "products/new", name: "AdminProductNew", component: () => import("../views/Admin/ProductEdit.vue") },
       { path: "products/:id", name: "AdminProductEdit", component: () => import("../views/Admin/ProductEdit.vue") },
@@ -54,6 +55,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "audit-logs", name: "AdminAuditLogs", component: () => import("../views/Admin/AuditLogs.vue") },
     ],
   },
+  { path: "/:groupSlug", name: "GroupLanding", component: () => import("../views/Public/GroupLanding.vue") },
 ];
 
 // 工厂化：CSR 用 createWebHistory，SSR（构建期预渲染）传 createMemoryHistory，

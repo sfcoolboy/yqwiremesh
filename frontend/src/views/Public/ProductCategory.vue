@@ -20,7 +20,7 @@
           >{{ cat.nameEn }}</RouterLink>
         </div>
 
-        <div v-if="pagedProducts.length" class="yq-grid-3">
+        <div v-if="pagedProducts.length" class="yq-grid-4">
           <RouterLink
             v-for="p in pagedProducts"
             :key="p.id"
@@ -40,7 +40,7 @@
 
         <div v-if="category.children?.length" class="subcats">
           <h2>{{ s('products.subcategories.title', 'Subcategories') }}</h2>
-          <div class="yq-grid-3">
+          <div class="yq-grid-4">
             <RouterLink v-for="sc in category.children" :key="sc.id" :to="`/products/${sc.slug}`" class="subcat-card">
               <div class="sc-img">
                 <img v-if="sc.imageUrl" :src="sc.imageUrl" :alt="sc.nameEn" loading="lazy" />

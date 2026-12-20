@@ -34,7 +34,7 @@
           <h2>{{ s('home.products.title', 'Featured Products') }}</h2>
           <RouterLink to="/products" class="yq-more">{{ s('home.products.cta', 'View All Products') }} ›</RouterLink>
         </div>
-        <div v-if="homeProducts.length" class="yq-grid-3">
+        <div v-if="homeProducts.length" class="yq-grid-4">
           <RouterLink
             v-for="p in homeProducts"
             :key="p.id"
@@ -283,7 +283,7 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { year
 .media-placeholder { width: 100%; height: 100%; background: var(--color-bg-card); }
 
 /* Hero */
-.hero { position: relative; min-height: 440px; display: flex; align-items: center; overflow: hidden; background: var(--color-primary-deep); color: #fff; }
+.hero { position: relative; min-height: 480px; display: flex; align-items: center; overflow: hidden; background: var(--color-primary-deep); color: #fff; }
 .hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 40, 86, 0.86) 0%, rgba(0, 40, 86, 0.5) 52%, rgba(0, 40, 86, 0.12) 100%); }
 .hero-inner { position: relative; z-index: 2; padding: 80px 24px; }

@@ -4,11 +4,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.yqmetals.entity.Category;
 import com.yqmetals.entity.ContentStatus;
+import com.yqmetals.entity.NavGroup;
 import com.yqmetals.mapper.CategoryMapper;
 import com.yqmetals.service.CategoryService;
+import com.yqmetals.service.NavGroupService;
 import com.yqmetals.service.RebuildService;
 import com.yqmetals.util.SlugUtil;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,9 +21,11 @@ import java.util.List;
 public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> implements CategoryService {
 
     private final RebuildService rebuildService;
+    private final NavGroupService navGroupService;
 
-    public CategoryServiceImpl(RebuildService rebuildService) {
+    public CategoryServiceImpl(RebuildService rebuildService, NavGroupService navGroupService) {
         this.rebuildService = rebuildService;
+        this.navGroupService = navGroupService;
     }
 
     @Override
@@ -72,7 +78,9 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
 
     @Override
     public boolean save(Category c) {
+        if (c.getType() == null || c.getType().isBlank()) c.setType("PRODUCT");
         normalizeStatus(c, null);
+        validateNavGroup(c, null);
         if (c.getSlug() == null || c.getSlug().isBlank()) {
             c.setSlug(generateUniqueSlug(c.getNameEn(), null));
         }
@@ -99,6 +107,7 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
             c.setSlug(generateUniqueSlug(c.getNameEn(), c.getId()));
         }
         normalizeStatus(c, existing);
+        validateNavGroup(c, existing);
         boolean updated = super.updateById(c);
         if (updated && shouldRebuild(existing, c)) {
             rebuildService.enqueue("CATEGORY", "更新类目 " + c.getNameEn(), null);
@@ -106,6 +115,22 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         return updated;
     }
 
+    private void validateNavGroup(Category c, Category existing) {
+        String type = c.getType() != null ? c.getType() : existing != null ? existing.getType() : "PRODUCT";
+        if (!"PRODUCT".equals(type)) return;
+        String status = c.getStatus() != null ? ContentStatus.normalize(c.getStatus())
+                : existing != null ? ContentStatus.normalize(existing.getStatus()) : ContentStatus.PUBLISHED;
+        if (!ContentStatus.PUBLISHED.equals(status)) return;
+        Long groupId = c.getNavGroupId() != null ? c.getNavGroupId()
+                : existing != null ? existing.getNavGroupId() : null;
+        if (groupId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product category must belong to a navigation group");
+        }
+        NavGroup group = navGroupService.getById(groupId);
+        if (group == null || Boolean.TRUE.equals(group.getDeleted())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Navigation group not found");
+        }
+    }
     private void normalizeStatus(Category c, Category existing) {
         if (c.getStatus() == null || c.getStatus().isBlank()) {
             c.setStatus(existing != null ? ContentStatus.normalize(existing.getStatus()) : ContentStatus.PUBLISHED);

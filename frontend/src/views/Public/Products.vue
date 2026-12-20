@@ -20,7 +20,7 @@
           >{{ cat.nameEn }}</button>
         </div>
 
-        <div v-if="pagedProducts.length" class="yq-grid-3">
+        <div v-if="pagedProducts.length" class="yq-grid-4">
           <RouterLink
             v-for="p in pagedProducts"
             :key="p.id"

@@ -250,6 +250,25 @@ export const api = {
       request('/admin/roles/' + id, { method: 'PUT', body: JSON.stringify(data) }),
     delete: (id: number) => request('/admin/roles/' + id, { method: 'DELETE' }),
   },
+  navigation: {
+    tree: () => request('/public/navigation'),
+    group: (slug: string) => request('/public/nav-groups/' + encodeURIComponent(slug)),
+    adminList: () => request('/admin/navigation'),
+    create: (data: any) =>
+      request('/admin/navigation', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: number, data: any) =>
+      request('/admin/navigation/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id: number) => request('/admin/navigation/' + id, { method: 'DELETE' }),
+    groups: {
+      publicList: () => request('/public/nav-groups'),
+      list: () => request('/admin/nav-groups'),
+      create: (data: any) =>
+        request('/admin/nav-groups', { method: 'POST', body: JSON.stringify(data) }),
+      update: (id: number, data: any) =>
+        request('/admin/nav-groups/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+      delete: (id: number) => request('/admin/nav-groups/' + id, { method: 'DELETE' }),
+    },
+  },
   settings: {
     get: () => request('/admin/settings'),
     save: (data: any) =>

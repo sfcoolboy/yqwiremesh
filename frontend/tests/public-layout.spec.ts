@@ -92,6 +92,28 @@ async function mockPublicApi(page: Page) {
       return
     }
 
+    if (path === '/api/public/navigation') {
+      await route.fulfill({
+        json: [
+          { id: 1, label: 'Cable', itemType: 'GROUP', path: '/cable', groupSlug: 'cable', panelNote: 'Cable note', categories: [{ id: 2, name: 'Galvanized Steel Wire', slug: 'galvanized-steel-wire', products: [{ id: 1, name: 'Hot-dip Galvanized Steel Wire', slug: 'hot-dip-galvanized-steel-wire', categorySlug: 'galvanized-steel-wire', imageUrl: '/uploads/test.png' }] }] },
+          { id: 2, label: 'Steel Member', itemType: 'GROUP', path: '/steel-member', groupSlug: 'steel-member', categories: [{ id: 1, name: 'Steel Grating', slug: 'steel-grating', products: [{ id: 2, name: 'Welded Steel Grating', slug: 'welded-steel-grating', categorySlug: 'steel-grating', imageUrl: '/uploads/test.png' }] }] },
+          { id: 3, label: 'Accessories', itemType: 'GROUP', path: '/accessories', groupSlug: 'accessories', categories: [] },
+          { id: 4, label: 'About Us', itemType: 'LINK', path: '/about', children: [{ id: 41, label: 'Company Environment', path: '/factory', icon: 'company' }, { id: 42, label: 'News', path: '/news', icon: 'news' }, { id: 43, label: 'Contact', path: '/about', icon: 'contact' }] },
+        ],
+      })
+      return
+    }
+
+    if (path === '/api/public/nav-groups/cable') {
+      await route.fulfill({
+        json: {
+          group: { id: 1, name: 'Cable', slug: 'cable', description: 'Cable collection', seoTitle: null, seoDescription: null },
+          categories: [{ id: 2, name: 'Galvanized Steel Wire', slug: 'galvanized-steel-wire', products: [{ id: 1, name: 'Hot-dip Galvanized Steel Wire', slug: 'hot-dip-galvanized-steel-wire', categorySlug: 'galvanized-steel-wire', imageUrl: '/uploads/test.png' }] }],
+        },
+      })
+      return
+    }
+
     if (path === '/api/settings/public') {
       await route.fulfill({ json: {} })
       return
@@ -175,7 +197,7 @@ test('home page follows the public design tokens', async ({ page }) => {
   })
 
   expect(result.h1Count).toBe(1)
-  expect(result.containerWidth).toBe(929)
+  expect(result.containerWidth).toBe(Math.min(1440, result.viewportWidth))
   expect(result.fontFamily).toContain('Montserrat')
   expect(result.bodyText).toBe('18px')
   expect(result.stats).toBe(4)
@@ -190,10 +212,12 @@ test('desktop navigation opens a hover dropdown', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
 
-  const trigger = page.locator('.nav-drop-trigger')
+  const trigger = page.locator('.nav-item', { hasText: 'Steel Member' }).locator('.nav-link')
   await trigger.hover()
-  await expect(page.locator('.nav-drop')).toBeVisible()
-  await expect(page.locator('.nav-drop').getByRole('link', { name: 'Steel Grating' })).toBeVisible()
+  await expect(page.locator('.mega-panel')).toBeVisible()
+  await expect(page.locator('.mega-panel').getByRole('link', { name: 'Welded Steel Grating' })).toBeVisible()
+  await expect(page.locator('.main-nav .nav-link')).toHaveCount(4)
+  await expect(page.locator('.main-nav .nav-link').first()).toHaveText(/Cable/)
 })
 
 test('product detail uses two columns, grouped specs and related products', async ({ page }) => {
@@ -250,4 +274,33 @@ test('mobile has no horizontal scroll and the drawer navigation works', async ({
 
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   expect(scroll).toBeLessThanOrEqual(1)
+})
+
+test('1440 viewport uses the wide container and 330px product cards', async ({ page }) => {
+  await mockPublicApi(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.locator('.yq-product-card').first().waitFor()
+
+  const layout = await page.evaluate(() => ({
+    container: Math.round(document.querySelector('.yq-container')!.getBoundingClientRect().width),
+    card: Math.round(document.querySelector('.yq-product-card')!.getBoundingClientRect().width),
+    columns: getComputedStyle(document.querySelector('.yq-grid-4')!).gridTemplateColumns.split(' ').length,
+    scroll: document.documentElement.scrollWidth - innerWidth,
+  }))
+
+  expect(layout.container).toBe(1440)
+  expect(layout.columns).toBe(4)
+  expect(Math.abs(layout.card - 333)).toBeLessThanOrEqual(8)
+  expect(layout.scroll).toBe(0)
+})
+test('collection page groups products under the navigation group', async ({ page }) => {
+  await mockPublicApi(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/cable')
+  await expect(page.getByRole('heading', { level: 1, name: 'Cable' })).toBeVisible()
+  await expect(page.locator('.yq-product-card')).toHaveCount(1)
+  await expect(page.locator('.group-head h2')).toHaveText('Galvanized Steel Wire')
+  const scroll = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  expect(scroll).toBe(0)
 })

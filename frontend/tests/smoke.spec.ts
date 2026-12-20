@@ -22,16 +22,16 @@ test('admin login page renders', async ({ page }) => {
   await expect(page.getByRole('button', { name: '登录' })).toBeVisible()
 })
 
-test('primary navigation opens the products page', async ({ page }) => {
+test('primary navigation opens the about page', async ({ page }) => {
   await page.goto('/')
 
   await page
     .getByRole('navigation', { name: 'Primary' })
-    .getByRole('link', { name: 'Products' })
+    .getByRole('link', { name: 'About Us' })
     .click()
 
-  await expect(page).toHaveURL(/\/products$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible()
+  await expect(page).toHaveURL(/\/about$/)
+  await expect(page.getByRole('heading', { level: 1, name: /About YQ Wire Mesh/i })).toBeVisible()
 })
 
 test('desktop and mobile screenshots render', async ({ page }, testInfo) => {

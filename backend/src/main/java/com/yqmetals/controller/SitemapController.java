@@ -6,6 +6,8 @@ import com.yqmetals.entity.Category;
 import com.yqmetals.service.NewsService;
 import com.yqmetals.service.ProductService;
 import com.yqmetals.service.CategoryService;
+import com.yqmetals.service.NavGroupService;
+import com.yqmetals.entity.NavGroup;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -29,11 +31,14 @@ public class SitemapController {
     private final NewsService newsService;
     private final ProductService productService;
     private final CategoryService categoryService;
+    private final NavGroupService navGroupService;
 
-    public SitemapController(NewsService newsService, ProductService productService, CategoryService categoryService) {
+    public SitemapController(NewsService newsService, ProductService productService,
+                             CategoryService categoryService, NavGroupService navGroupService) {
         this.newsService = newsService;
         this.productService = productService;
         this.categoryService = categoryService;
+        this.navGroupService = navGroupService;
     }
 
     private static String escapeXml(String value) {
@@ -61,6 +66,11 @@ public class SitemapController {
         sb.append("  <url><loc>").append(baseUrl).append("/about</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/factory</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/news</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n");
+
+        for (NavGroup group : navGroupService.listActive()) {
+            if (group.getSlug() == null || group.getSlug().isBlank()) continue;
+            sb.append(String.format("  <url><loc>%s/%s</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n", baseUrl, group.getSlug()));
+        }
 
         // Category landing pages (added in phase 6.2)
         List<Category> categoryList = categoryService.findByType("PRODUCT");

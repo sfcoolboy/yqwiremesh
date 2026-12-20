@@ -11,6 +11,7 @@ public class Category {
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long parentId;
+    private Long navGroupId;
     private String type;
     private String nameEn;
     private String slug;

@@ -50,7 +50,7 @@
 
   --font-sans: 'Montserrat', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-display: 'Montserrat', 'Inter', system-ui, Arial, sans-serif;
-  --yq-container: 929px;
+  --yq-container: 1440px;
 }
 
 * {
@@ -342,6 +342,10 @@ h4 {
 
 /* ===== 3 列网格 ===== */
 .yq-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.yq-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+@media (max-width: 1200px) { .yq-grid-4 { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .yq-grid-4 { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+@media (max-width: 560px) { .yq-grid-4 { grid-template-columns: 1fr; } }
 @media (max-width: 992px) { .yq-grid-3 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 768px) { .yq-grid-3 { grid-template-columns: 1fr; gap: 16px; } }
 

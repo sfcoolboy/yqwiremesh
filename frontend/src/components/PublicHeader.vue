@@ -12,9 +12,6 @@
           <a v-if="phone" :href="'tel:' + phone.replace(/\s+/g, '')" class="util-ic" aria-label="Call us">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c0-1 1-2 2-1l3 2-2 3a12 12 0 006 6l3-2 2 3c1 1 0 2-1 2A16 16 0 014 5z" /></svg>
           </a>
-          <RouterLink to="/products" class="util-ic" aria-label="Search products">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
-          </RouterLink>
           <RouterLink to="/" class="util-ic" aria-label="Home">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
           </RouterLink>
@@ -22,36 +19,80 @@
       </div>
     </div>
 
-    <div class="logo-row">
+    <div class="logo-row" @mouseleave="scheduleClose">
       <div class="logo-row-inner">
-        <RouterLink to="/" class="logo" @click="drawerOpen = false">
+        <RouterLink to="/" class="logo" aria-label="YQ Wire Mesh home" @click="closePanels">
           <img v-if="logoUrl" :src="logoUrl" alt="YQ Wire Mesh" class="logo-img" />
           <span v-else class="logo-mark">YQ<span class="logo-sub">Wire Mesh</span></span>
         </RouterLink>
 
         <nav class="main-nav" aria-label="Primary">
-          <RouterLink to="/">{{ s('global.header.nav.home', 'Home') }}</RouterLink>
-          <div class="nav-item has-drop">
-            <RouterLink to="/products" class="nav-drop-trigger" aria-haspopup="true">
-              {{ s('global.header.nav.products', 'Products') }}<span class="caret" aria-hidden="true"><i class="chev chev-up" /><i class="chev chev-down" /></span>
+          <div
+            v-for="menu in navMenus"
+            :key="menu.id"
+            class="nav-item"
+            :class="{ 'has-panel': !!menu.categories || (menu.children && menu.children.length) }"
+            @mouseenter="openMenu(menu)"
+            @mouseleave="scheduleClose"
+            @focusin="openMenu(menu)"
+            @focusout="scheduleClose"
+          >
+            <RouterLink
+              :to="menu.path || '/'"
+              class="nav-link"
+              :class="{ active: isActive(menu) }"
+              @click="closePanels"
+            >
+              {{ menu.label }}
+              <span v-if="menu.categories || (menu.children && menu.children.length)" class="caret" aria-hidden="true">
+                <i class="chev chev-up" /><i class="chev chev-down" />
+              </span>
             </RouterLink>
-            <div class="nav-drop">
-              <RouterLink to="/products" class="drop-all">{{ s('global.footer.allProducts', 'All Products') }}</RouterLink>
-              <div v-for="c in productCats" :key="c.id" class="drop-group">
-                <RouterLink :to="`/products/${c.slug}`" class="drop-parent">{{ c.nameEn }}</RouterLink>
+
+            <div
+              v-if="panelOpenId === menu.id && (menu.categories || (menu.children && menu.children.length))"
+              class="mega-panel"
+              :class="{ 'is-links': menu.itemType !== 'GROUP' }"
+              @mouseenter="cancelClose"
+              @mouseleave="scheduleClose"
+            >
+              <div
+                v-if="menu.itemType === 'GROUP'"
+                class="mega-inner mega-inner--products"
+              >
+                <div v-if="menu.categories && menu.categories.length" class="mega-grid">
+                  <div v-for="category in menu.categories" :key="category.id" class="mega-col">
+                    <RouterLink :to="`/products/${category.slug}`" class="mega-cat" @click="closePanels">
+                      <NavIcon :name="groupIcon(menu.groupSlug)" class="mega-icon" />
+                      <span>{{ category.name }}</span>
+                    </RouterLink>
+                    <RouterLink
+                      v-for="product in category.products"
+                      :key="product.id"
+                      :to="`/products/${product.categorySlug || category.slug}/${product.slug}`"
+                      class="mega-product"
+                      @click="closePanels"
+                    >{{ product.name }}</RouterLink>
+                  </div>
+                </div>
+                <div v-else class="mega-empty">{{ s('navigation.empty', 'Products coming soon.') }}</div>
+                <p v-if="menu.panelNote" class="mega-note">{{ menu.panelNote }}</p>
+              </div>
+
+              <div v-else class="mega-inner mega-inner--links">
                 <RouterLink
-                  v-for="child in (c.children || [])"
+                  v-for="child in menu.children"
                   :key="child.id"
-                  :to="`/products/${child.slug}`"
-                  class="drop-child"
-                >{{ child.nameEn }}</RouterLink>
+                  :to="child.path || '/'"
+                  class="mega-link"
+                  @click="closePanels"
+                >
+                  <NavIcon :name="child.icon" class="mega-link-icon" />
+                  <span>{{ child.label }}</span>
+                </RouterLink>
               </div>
             </div>
           </div>
-          <RouterLink to="/factory">{{ s('global.header.nav.factory', 'Factory') }}</RouterLink>
-          <RouterLink to="/news">{{ s('global.header.nav.news', 'News') }}</RouterLink>
-          <RouterLink to="/about">{{ s('global.header.nav.about', 'About') }}</RouterLink>
-          <RouterLink to="/about#contact">{{ s('global.header.nav.contact', 'Contact') }}</RouterLink>
         </nav>
 
         <button class="yq-btn yq-btn-primary head-cta" @click="openInquiry">{{ s('global.header.leaveMessage', 'Leave Your Message') }}</button>
@@ -66,15 +107,30 @@
       <button class="drawer-close" aria-label="Close menu" @click="closeDrawer">×</button>
     </div>
     <nav class="drawer-nav">
-      <RouterLink to="/" @click="closeDrawer">{{ s('global.header.nav.home', 'Home') }}</RouterLink>
-      <RouterLink to="/products" @click="closeDrawer">{{ s('global.header.nav.products', 'Products') }}</RouterLink>
-      <div v-if="productCats.length" class="drawer-sub">
-        <RouterLink v-for="c in productCats" :key="c.id" :to="`/products/${c.slug}`" @click="closeDrawer">{{ c.nameEn }}</RouterLink>
+      <div v-for="menu in navMenus" :key="menu.id" class="drawer-group">
+        <RouterLink :to="menu.path || '/'" class="drawer-top" @click="closeDrawer">{{ menu.label }}</RouterLink>
+        <div v-if="menu.categories && menu.categories.length" class="drawer-sub">
+          <div v-for="category in menu.categories" :key="category.id" class="drawer-cat">
+            <RouterLink :to="`/products/${category.slug}`" class="drawer-cat-title" @click="closeDrawer">{{ category.name }}</RouterLink>
+            <RouterLink
+              v-for="product in category.products"
+              :key="product.id"
+              :to="`/products/${product.categorySlug || category.slug}/${product.slug}`"
+              class="drawer-product"
+              @click="closeDrawer"
+            >{{ product.name }}</RouterLink>
+          </div>
+        </div>
+        <div v-else-if="menu.children && menu.children.length" class="drawer-sub">
+          <RouterLink
+            v-for="child in menu.children"
+            :key="child.id"
+            :to="child.path || '/'"
+            class="drawer-child"
+            @click="closeDrawer"
+          >{{ child.label }}</RouterLink>
+        </div>
       </div>
-      <RouterLink to="/factory" @click="closeDrawer">{{ s('global.header.nav.factory', 'Factory') }}</RouterLink>
-      <RouterLink to="/news" @click="closeDrawer">{{ s('global.header.nav.news', 'News') }}</RouterLink>
-      <RouterLink to="/about" @click="closeDrawer">{{ s('global.header.nav.about', 'About') }}</RouterLink>
-      <RouterLink to="/about#contact" @click="closeDrawer">{{ s('global.header.nav.contact', 'Contact') }}</RouterLink>
     </nav>
     <div class="drawer-foot">
       <button class="yq-btn yq-btn-primary drawer-cta" @click="openInquiryInDrawer">{{ s('global.header.leaveMessage', 'Leave Your Message') }}</button>
@@ -85,22 +141,81 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { api } from '../api'
 import { useInquiry } from '../composables/useInquiry'
+import { useSsrData } from '../composables/useSsrData'
+import NavIcon from './NavIcon.vue'
 
+const route = useRoute()
 const drawerOpen = ref(false)
 const logoUrl = ref('')
 const scrolled = ref(false)
 const settings = ref<Record<string, string>>({})
-const productCats = ref<any[]>([])
+const panelOpenId = ref<number | null>(null)
+let closeTimer: ReturnType<typeof setTimeout> | null = null
 const { openInquiry } = useInquiry()
 
-const email = computed(() => settings.value['company.email'] || settings.value['global.footer.email'] || 'sales@yqwiremesh.com')
-const phone = computed(() => settings.value['company.phone'] || '')
+const fallbackMenus = [
+  { id: 1, label: 'Cable', itemType: 'GROUP', path: '/cable', groupSlug: 'cable', categories: [] },
+  { id: 2, label: 'Steel Member', itemType: 'GROUP', path: '/steel-member', groupSlug: 'steel-member', categories: [] },
+  { id: 3, label: 'Accessories', itemType: 'GROUP', path: '/accessories', groupSlug: 'accessories', categories: [] },
+  { id: 4, label: 'About Us', itemType: 'LINK', path: '/about', children: [
+    { id: 41, label: 'Company Environment', path: '/factory', icon: 'company' },
+    { id: 42, label: 'News', path: '/news', icon: 'news' },
+    { id: 43, label: 'Contact', path: '/about', icon: 'contact' },
+  ] },
+]
+
+const { data: remoteMenus } = useSsrData<any[]>(
+  'public.navigation',
+  async () => {
+    try {
+      const list = await api.navigation.tree()
+      return Array.isArray(list) ? list : []
+    } catch {
+      return []
+    }
+  },
+  [],
+)
+const navMenus = ref<any[]>(fallbackMenus)
+watch(remoteMenus, (value) => {
+  if (Array.isArray(value) && value.length) navMenus.value = value
+}, { immediate: true })
+
+const email = ref('sales@yqwiremesh.com')
+const phone = ref('')
 const s = (key: string, fallback: string) => settings.value[key] || fallback
 
+function openMenu(menu: any) {
+  cancelClose()
+  if (menu.categories || (menu.children && menu.children.length)) panelOpenId.value = menu.id
+}
+function scheduleClose() {
+  cancelClose()
+  closeTimer = setTimeout(() => { panelOpenId.value = null }, 150)
+}
+function cancelClose() {
+  if (closeTimer) { clearTimeout(closeTimer); closeTimer = null }
+}
+function closePanels() {
+  panelOpenId.value = null
+}
+function isActive(menu: any): boolean {
+  if (!menu.path) return false
+  if (menu.children && menu.children.length) {
+    return menu.children.some((child: any) => route.path === child.path || route.path.startsWith((child.path || '') + '/'))
+  }
+  return route.path === menu.path || route.path.startsWith(menu.path + '/')
+}
+function groupIcon(slug?: string): string {
+  if (slug === 'cable') return 'cable'
+  if (slug === 'steel-member') return 'member'
+  if (slug === 'accessories') return 'accessory'
+  return 'default'
+}
 function toggleDrawer() {
   drawerOpen.value = !drawerOpen.value
 }
@@ -115,7 +230,7 @@ function onScroll() {
   scrolled.value = window.scrollY > 10
 }
 function onKeyDown(e: KeyboardEvent) {
-  if (e.key === 'Escape') closeDrawer()
+  if (e.key === 'Escape') { closeDrawer(); closePanels() }
 }
 
 watch(drawerOpen, (v) => {
@@ -128,18 +243,20 @@ onMounted(() => {
   document.addEventListener('keydown', onKeyDown)
 })
 onMounted(async () => {
-  try { settings.value = await api.settings.publicGet() } catch { settings.value = {} }
+  try {
+    settings.value = await api.settings.publicGet()
+    email.value = settings.value['company.email'] || settings.value['global.footer.email'] || 'sales@yqwiremesh.com'
+    phone.value = settings.value['company.phone'] || ''
+  } catch { settings.value = {} }
 })
 onMounted(async () => {
   try { const l = await api.factoryImages.listByType('logo'); if (l.length) logoUrl.value = l[0].imageUrl } catch {}
-})
-onMounted(async () => {
-  try { const t = await api.categories.tree(); productCats.value = (t || []).filter((c: any) => !c.parentId) } catch { productCats.value = [] }
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('keydown', onKeyDown)
+  if (closeTimer) clearTimeout(closeTimer)
   if (typeof document !== 'undefined') document.body.style.overflow = ''
 })
 </script>
@@ -155,7 +272,7 @@ onUnmounted(() => {
 .util-ic { width: 20px; height: 20px; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 .util-ic svg { width: 18px; height: 18px; }
 .util-ic:hover { color: var(--color-primary-light); }
-.logo-row { background: #fff; border-bottom: 1px solid var(--color-border); }
+.logo-row { position: relative; background: #fff; border-bottom: 1px solid var(--color-border); }
 .logo-row-inner { max-width: var(--yq-container); margin: 0 auto; padding: 0 24px; min-height: 80px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; justify-self: start; text-decoration: none; }
 .logo-img { height: 48px; width: auto; object-fit: contain; }
@@ -163,25 +280,38 @@ onUnmounted(() => {
 .logo-mark .logo-sub { font-size: 15px; color: var(--color-text-heading); font-weight: 600; }
 .head-cta { justify-self: end; padding: 10px 18px; font-size: 12px; white-space: nowrap; }
 
-/* 桌面主导航 + 悬停下拉 */
-.main-nav { display: flex; align-items: center; justify-content: center; gap: 26px; }
-.main-nav > a, .nav-drop-trigger { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 16px; color: var(--color-text-heading); text-decoration: none; padding: 29px 0; }
-.main-nav > a:hover, .nav-drop-trigger:hover { color: var(--color-primary); }
-.nav-item.has-drop { position: relative; }
-.caret { position: relative; width: 10px; height: 14px; display: inline-block; margin-left: 2px; transition: transform 0.28s ease; }
+.main-nav { display: flex; align-items: center; justify-content: center; gap: 32px; }
+.nav-item { position: static; }
+.nav-link { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 80px; font-size: 16px; color: var(--color-text-heading); text-decoration: none; white-space: nowrap; }
+.nav-link:hover, .nav-link.active { color: var(--color-primary); }
+.nav-link.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--color-primary); }
+.caret { position: relative; width: 10px; height: 14px; display: inline-block; transition: transform 0.28s ease; }
 .chev { position: absolute; left: 50%; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
 .chev-up { top: 1px; transform: translateX(-50%) rotate(-135deg); }
 .chev-down { bottom: 1px; transform: translateX(-50%) rotate(45deg); }
-.nav-drop-trigger:hover .caret, .has-drop:hover .caret, .has-drop:focus-within .caret { transform: rotate(180deg); }
-.nav-drop { position: absolute; top: 100%; left: 50%; transform: translateX(-50%) translateY(10px); min-width: 230px; max-width: 320px; background: #fff; border: 1px solid var(--color-border); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1); padding: 10px 0; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0.26s; z-index: 120; }
-.has-drop:hover .nav-drop, .has-drop:focus-within .nav-drop { opacity: 1; visibility: visible; pointer-events: auto; transform: translateX(-50%) translateY(0); }
-.nav-drop a { display: block; padding: 7px 18px; font-size: 14px; color: var(--color-text); text-decoration: none; }
-.nav-drop a:hover { color: var(--color-primary); background: var(--color-bg-subtle); }
-.nav-drop .drop-all { font-weight: 700; color: var(--color-primary-deep); }
-.drop-group { border-top: 1px solid var(--color-bg-subtle); margin-top: 4px; padding-top: 4px; }
-.drop-parent { font-weight: 700; }
-.drop-child { padding-left: 30px !important; font-size: 13px !important; color: var(--color-text-muted) !important; }
+.nav-item.has-panel:hover .caret, .nav-item.has-panel:focus-within .caret { transform: rotate(180deg); }
 
+.mega-panel { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border-top: 1px solid var(--color-border); box-shadow: 0 12px 22px rgba(0, 0, 0, 0.1); z-index: 120; }
+.mega-inner { max-width: var(--yq-container); margin: 0 auto; padding: 38px 24px 30px; }
+.mega-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 48px; }
+.mega-col { min-width: 0; }
+.mega-cat { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; color: var(--color-text-heading); text-decoration: none; margin-bottom: 16px; }
+.mega-cat:hover { color: var(--color-primary); }
+.mega-icon { width: 28px; height: 28px; color: var(--color-primary); flex: 0 0 28px; }
+.mega-product { display: block; padding: 7px 0 7px 40px; font-size: 14px; line-height: 22px; color: var(--color-text); text-decoration: none; }
+.mega-product:hover { color: var(--color-primary); }
+.mega-empty { padding: 10px 0 10px 4px; font-size: 16px; color: var(--color-text-muted); }
+.mega-note { margin: 42px auto 0; max-width: 940px; text-align: center; font-size: 16px; line-height: 26px; color: var(--color-text); }
+.mega-inner--links { display: flex; align-items: center; justify-content: center; gap: 72px; padding-top: 32px; padding-bottom: 32px; }
+.mega-link { display: inline-flex; align-items: center; gap: 12px; font-size: 16px; color: var(--color-text-heading); text-decoration: none; white-space: nowrap; }
+.mega-link:hover { color: var(--color-primary); }
+.mega-link-icon { width: 26px; height: 26px; color: var(--color-primary); }
+
+@media (max-width: 1100px) {
+  .main-nav { gap: 20px; }
+  .nav-link { font-size: 15px; }
+  .mega-inner--links { gap: 36px; }
+}
 @media (max-width: 900px) {
   .burger { display: flex; }
   .main-nav { display: none; }
@@ -189,18 +319,20 @@ onUnmounted(() => {
   .logo { justify-self: start; }
 }
 @media (max-width: 560px) { .head-cta { padding: 8px 12px; font-size: 11px; } .logo-mark { font-size: 20px; } }
+
 .drawer-mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 1090; }
-.drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 84vw; background: #fff; z-index: 1100; transform: translateX(-100%); transition: transform 0.25s ease; display: flex; flex-direction: column; }
+.drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 320px; max-width: 86vw; background: #fff; z-index: 1100; transform: translateX(-100%); transition: transform 0.25s ease; display: flex; flex-direction: column; }
 .drawer.open { transform: translateX(0); }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--color-border); }
 .drawer-title { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-muted); }
 .drawer-close { border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #333; }
 .drawer-nav { display: flex; flex-direction: column; padding: 8px 0; overflow-y: auto; flex: 1; }
-.drawer-nav > a { padding: 14px 20px; font-size: 15px; color: var(--color-text); text-decoration: none; border-bottom: 1px solid var(--color-bg-subtle); }
-.drawer-nav > a:hover { color: var(--color-primary); }
-.drawer-sub { display: flex; flex-direction: column; padding: 4px 0 4px 20px; background: var(--color-bg-subtle); }
-.drawer-sub a { padding: 8px 16px; font-size: 14px; color: var(--color-text-muted); text-decoration: none; }
-.drawer-sub a:hover { color: var(--color-primary); }
+.drawer-top { display: block; padding: 14px 20px; font-size: 16px; color: var(--color-text-heading); text-decoration: none; border-bottom: 1px solid var(--color-bg-subtle); }
+.drawer-top:hover { color: var(--color-primary); }
+.drawer-sub { padding: 6px 0 10px 20px; background: var(--color-bg-subtle); }
+.drawer-cat-title { display: block; padding: 7px 16px; font-size: 14px; font-weight: 700; color: var(--color-text-heading); text-decoration: none; }
+.drawer-product, .drawer-child { display: block; padding: 7px 16px 7px 26px; font-size: 14px; color: var(--color-text-muted); text-decoration: none; }
+.drawer-product:hover, .drawer-child:hover, .drawer-cat-title:hover { color: var(--color-primary); }
 .drawer-foot { padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 10px; }
 .drawer-cta { width: 100%; text-transform: none; letter-spacing: 0; }
 .drawer-foot a { font-size: 13px; color: var(--color-text-muted); text-decoration: none; }

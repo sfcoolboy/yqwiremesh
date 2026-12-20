@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="page">
     <div class="page-header">
       <div class="header">
@@ -20,7 +20,7 @@
         <span v-else class="thumb empty" />
         <span class="name">{{ cat.nameEn }}</span>
         <span :class="['status-badge', cat.status === 'DRAFT' ? 'draft' : 'published']">{{ cat.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
-        <span class="meta">排序: {{ cat.sort }}</span>
+        <span v-if="cat.navGroupId" class="meta nav-group-tag">{{ navGroupName(cat.navGroupId) }}</span>`r`n        <span class="meta">排序: {{ cat.sort }}</span>
         <button v-if="canViewCategory" @click="openView(cat)" class="btn-edit">查看</button>
         <button v-if="canEditCategory" @click="openModal(cat)" class="btn-edit">编辑</button>
         <button v-if="canEditCategory" @click="toggleStatus(cat)" class="btn-edit">{{ cat.status === 'DRAFT' ? '发布' : '下线' }}</button>
@@ -38,6 +38,13 @@
         </div>
         <div class="modal-body">
         <div class="field"><label>名称（英文）*</label><input v-model="form.nameEn" /></div>
+        <div v-if="type === 'PRODUCT'" class="field">
+          <label>归属导航 *</label>
+          <select v-model.number="form.navGroupId">
+            <option :value="null">请选择导航分组</option>
+            <option v-for="group in navGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
+          </select>
+        </div>
         <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
         <div class="field"><label>描述</label><textarea v-model="form.description" rows="3" /></div>
         <GeoContentEditor v-if="type === 'PRODUCT'" v-model="form.contentSections" />
@@ -258,6 +265,7 @@ const canDeleteCategory = computed(() => hasPermission('category.delete'))
 const canParams = computed(() => hasPermission('params.manage'))
 
 const categories = ref<any[]>([])
+const navGroups = ref<any[]>([])
 const statusFilter = ref('ALL')
 const filteredCategories = computed(() =>
   statusFilter.value === 'ALL'
@@ -296,7 +304,7 @@ const saveError = ref('')
 const saveSuccess = ref('')
 const pickerVisible = ref(false)
 const imageUrlLoading = ref(false)
-const form = ref({ nameEn: '', status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' })
+const form = ref<any>({ nameEn: '', navGroupId: null, status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' })
 const categoryParams = ref<any[]>([])
 const draggedParamIndex = ref<number | null>(null)
 const dragOverParamIndex = ref<number | null>(null)
@@ -327,6 +335,9 @@ const allAssigned = computed(
 
 async function load() {
   categories.value = await api.categories.adminList(type.value)
+  if (type.value === 'PRODUCT') {
+    try { navGroups.value = await api.navigation.groups.publicList() } catch { navGroups.value = [] }
+  }
   resetPage()
 }
 
@@ -349,13 +360,14 @@ async function openModal(cat?: any) {
   form.value = currentCat
     ? {
         nameEn: currentCat.nameEn,
+        navGroupId: currentCat.navGroupId ?? null,
         status: currentCat.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
         sort: currentCat.sort ?? 0,
         description: currentCat.description ?? '',
         imageUrl: currentCat.imageUrl ?? '',
         contentSections: currentCat.contentSections ?? '',
       }
-    : { nameEn: '', status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' }
+    : { nameEn: '', navGroupId: null, status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' }
   categoryParams.value = currentCat && type.value === 'PRODUCT' ? parseCategoryParams(currentCat.specs) : []
   endParamDrag()
   saveError.value = ''
@@ -368,6 +380,10 @@ function selectType(nextType: 'PRODUCT' | 'NEWS') {
   load()
   typeSelectOpen.value = false
   modalOpen.value = true
+}
+
+function navGroupName(id: number): string {
+  return navGroups.value.find((item: any) => item.id === id)?.name || ''
 }
 
 function closeModal() {
@@ -420,6 +436,10 @@ function endParamDrag() {
 }
 
 async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
+  if (type.value === 'PRODUCT' && status === 'PUBLISHED' && !form.value.navGroupId) {
+    saveError.value = '产品类目发布前必须选择归属导航'
+    return
+  }
   saving.value = true
   saveError.value = ''
   saveSuccess.value = ''

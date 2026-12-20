@@ -780,4 +780,131 @@
         </addColumn>
     </changeSet>
 
+    <!-- REQ-29 Phase A: navigation groups, dynamic menu, category ownership. -->
+    <changeSet id="027-nav-group-page-content" author="yqmetals">
+        <createTable tableName="nav_group">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="name" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="slug" type="VARCHAR(120)"><constraints nullable="false" unique="true"/></column>
+            <column name="description" type="TEXT"/>
+            <column name="panel_note" type="VARCHAR(500)"/>
+            <column name="image_url" type="VARCHAR(500)"/>
+            <column name="seo_title" type="VARCHAR(200)"/>
+            <column name="seo_description" type="VARCHAR(500)"/>
+            <column name="sort" type="INT" defaultValueNumeric="0"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="PUBLISHED"/>
+            <column name="deleted" type="TINYINT" defaultValueNumeric="0"/>
+            <column name="create_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="update_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <createTable tableName="nav_menu">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="parent_id" type="BIGINT"/>
+            <column name="label" type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="item_type" type="VARCHAR(16)" defaultValue="LINK"/>
+            <column name="group_id" type="BIGINT"/>
+            <column name="link_url" type="VARCHAR(500)"/>
+            <column name="icon" type="VARCHAR(50)"/>
+            <column name="panel_note" type="VARCHAR(500)"/>
+            <column name="sort" type="INT" defaultValueNumeric="0"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="PUBLISHED"/>
+            <column name="deleted" type="TINYINT" defaultValueNumeric="0"/>
+            <column name="create_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="update_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <addColumn tableName="category">
+            <column name="nav_group_id" type="BIGINT"/>
+        </addColumn>
+        <sql>
+            CREATE INDEX idx_nav_menu_parent ON nav_menu (parent_id);
+            CREATE INDEX idx_nav_menu_group ON nav_menu (group_id);
+            CREATE INDEX idx_category_nav_group ON category (nav_group_id);
+        </sql>
+        <sql>
+            INSERT INTO nav_group (name, slug, description, panel_note, sort, status, deleted, create_time, update_time)
+            VALUES
+                ('Cable', 'cable', 'Galvanized steel wire and cable products for construction and industrial applications.', 'Manufacturing steel grating and galvanized steel wire since 2005. Our team supports specification review, samples and export documentation.', 1, 'PUBLISHED', 0, NOW(), NOW()),
+                ('Steel Member', 'steel-member', 'Steel grating and structural steel members for platforms, walkways and industrial projects.', 'Load-bearing steel grating solutions for platforms, walkways, drainage and industrial projects.', 2, 'PUBLISHED', 0, NOW(), NOW()),
+                ('Accessories', 'accessories', 'Accessories and complementary products for steel grating and wire mesh systems.', 'Accessories and complementary products. New items can be assigned from the admin category manager.', 3, 'PUBLISHED', 0, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE name = VALUES(name), update_time = NOW()
+        </sql>
+        <sql>
+            UPDATE category c
+            JOIN nav_group g ON g.slug = 'cable'
+            SET c.nav_group_id = g.id
+            WHERE c.slug = 'galvanized-steel-wire' AND c.type = 'PRODUCT' AND c.deleted = 0
+        </sql>
+        <sql>
+            UPDATE category c
+            JOIN nav_group g ON g.slug = 'steel-member'
+            SET c.nav_group_id = g.id
+            WHERE c.slug = 'steel-grating' AND c.type = 'PRODUCT' AND c.deleted = 0
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, panel_note, sort, status, deleted, create_time, update_time)
+            SELECT NULL, 'Cable', 'GROUP', g.id, NULL, NULL, NULL, 1, 'PUBLISHED', 0, NOW(), NOW()
+            FROM nav_group g
+            WHERE g.slug = 'cable'
+              AND NOT EXISTS (SELECT 1 FROM nav_menu m WHERE m.parent_id IS NULL AND m.label = 'Cable' AND m.deleted = 0)
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, panel_note, sort, status, deleted, create_time, update_time)
+            SELECT NULL, 'Steel Member', 'GROUP', g.id, NULL, NULL, NULL, 2, 'PUBLISHED', 0, NOW(), NOW()
+            FROM nav_group g
+            WHERE g.slug = 'steel-member'
+              AND NOT EXISTS (SELECT 1 FROM nav_menu m WHERE m.parent_id IS NULL AND m.label = 'Steel Member' AND m.deleted = 0)
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, panel_note, sort, status, deleted, create_time, update_time)
+            SELECT NULL, 'Accessories', 'GROUP', g.id, NULL, NULL, NULL, 3, 'PUBLISHED', 0, NOW(), NOW()
+            FROM nav_group g
+            WHERE g.slug = 'accessories'
+              AND NOT EXISTS (SELECT 1 FROM nav_menu m WHERE m.parent_id IS NULL AND m.label = 'Accessories' AND m.deleted = 0)
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, panel_note, sort, status, deleted, create_time, update_time)
+            SELECT NULL, 'About Us', 'LINK', NULL, '/about', NULL, NULL, 4, 'PUBLISHED', 0, NOW(), NOW()
+            WHERE NOT EXISTS (SELECT 1 FROM nav_menu m WHERE m.parent_id IS NULL AND m.label = 'About Us' AND m.deleted = 0)
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, sort, status, deleted, create_time, update_time)
+            SELECT p.id, 'Company Environment', 'LINK', NULL, '/factory', 'company', 1, 'PUBLISHED', 0, NOW(), NOW()
+            FROM nav_menu p
+            WHERE p.label = 'About Us' AND p.parent_id IS NULL AND p.deleted = 0
+              AND NOT EXISTS (SELECT 1 FROM nav_menu c WHERE c.parent_id = p.id AND c.label = 'Company Environment' AND c.deleted = 0)
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, sort, status, deleted, create_time, update_time)
+            SELECT p.id, 'News', 'LINK', NULL, '/news', 'news', 2, 'PUBLISHED', 0, NOW(), NOW()
+            FROM nav_menu p
+            WHERE p.label = 'About Us' AND p.parent_id IS NULL AND p.deleted = 0
+              AND NOT EXISTS (SELECT 1 FROM nav_menu c WHERE c.parent_id = p.id AND c.label = 'News' AND c.deleted = 0)
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, sort, status, deleted, create_time, update_time)
+            SELECT p.id, 'Contact', 'LINK', NULL, '/about', 'contact', 3, 'PUBLISHED', 0, NOW(), NOW()
+            FROM nav_menu p
+            WHERE p.label = 'About Us' AND p.parent_id IS NULL AND p.deleted = 0
+              AND NOT EXISTS (SELECT 1 FROM nav_menu c WHERE c.parent_id = p.id AND c.label = 'Contact' AND c.deleted = 0)
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('navigation.view', '导航管理', 'MENU', NULL, '/admin/navigation', 35, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('navigation.manage', '管理导航', 'ACTION', 'navigation.view', NULL, 36, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW() FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code IN ('navigation.view', 'navigation.manage')
+        </sql>
+    </changeSet>
 </databaseChangeLog>

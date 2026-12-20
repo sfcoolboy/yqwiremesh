@@ -60,6 +60,7 @@ try {
   let products
   let news
   let categories
+  let navigation = []
   try {
     products = await api.products.list()
     news = await api.news.list()
@@ -68,6 +69,11 @@ try {
     console.error('[prerender] 拉取线上后端数据失败，构建中止：')
     console.error(err)
     process.exit(1)
+  }
+  try {
+    navigation = await api.navigation.tree()
+  } catch {
+    navigation = []
   }
 
   if (!Array.isArray(products) || !Array.isArray(news) || !Array.isArray(categories)) {
@@ -116,6 +122,12 @@ try {
       process.exit(1)
     }
     routes.push({ path: `/news/${item.slug}`, check: item.title })
+  }
+
+  for (const menu of Array.isArray(navigation) ? navigation : []) {
+    if (menu?.itemType === 'GROUP' && menu?.groupSlug) {
+      routes.push({ path: `/${menu.groupSlug}`, check: menu.label })
+    }
   }
 
   // ---------- 5. 逐路由渲染、健全检查、写盘 ----------
