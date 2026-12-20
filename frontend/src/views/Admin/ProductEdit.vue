@@ -141,7 +141,8 @@
       :visible="leaveConfirmVisible"
       title="离开当前页面"
       message="有未保存的修改，确定离开吗？"
-      @cancel="leaveConfirmVisible = false"
+      confirm-text="确认离开"
+      @cancel="cancelLeave"
       @confirm="confirmLeave"
     />
   </div>
@@ -475,6 +476,11 @@ function goBack() {
     return
   }
   router.push('/admin/products')
+}
+
+function cancelLeave() {
+  leaveConfirmVisible.value = false
+  pendingLeave.value = null
 }
 
 function confirmLeave() {
