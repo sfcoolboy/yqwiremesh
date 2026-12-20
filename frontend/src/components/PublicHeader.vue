@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <header class="yq-header" :class="{ 'is-scrolled': scrolled }">
     <div class="util-bar">
       <div class="util-inner">
@@ -40,13 +40,14 @@
             <RouterLink
               :to="menu.path || '/'"
               class="nav-link"
-              :class="{ active: isActive(menu) }"
-              @click="closePanels"
+              :class="{ active: isActive(menu), 'is-open': panelOpenId === menu.id, 'is-clicking': clickingId === menu.id }"
+              :aria-expanded="hasPanel(menu) ? panelOpenId === menu.id : undefined"
+              @click="handleNavClick($event, menu)"
             >
               {{ menu.label }}
-              <span v-if="menu.categories || (menu.children && menu.children.length)" class="caret" aria-hidden="true">
-                <i class="chev chev-up" /><i class="chev chev-down" />
-              </span>
+              <svg v-if="hasPanel(menu)" class="nav-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4.5 7.5 10 13l5.5-5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </RouterLink>
 
             <div
@@ -142,19 +143,22 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useInquiry } from '../composables/useInquiry'
 import { useSsrData } from '../composables/useSsrData'
 import NavIcon from './NavIcon.vue'
 
 const route = useRoute()
+const router = useRouter()
 const drawerOpen = ref(false)
 const logoUrl = ref('')
 const scrolled = ref(false)
 const settings = ref<Record<string, string>>({})
 const panelOpenId = ref<number | null>(null)
+const clickingId = ref<number | null>(null)
 let closeTimer: ReturnType<typeof setTimeout> | null = null
+let clickTimer: ReturnType<typeof setTimeout> | null = null
 const { openInquiry } = useInquiry()
 
 const fallbackMenus = [
@@ -189,6 +193,30 @@ const email = ref('sales@yqwiremesh.com')
 const phone = ref('')
 const s = (key: string, fallback: string) => settings.value[key] || fallback
 
+function hasPanel(menu: any): boolean {
+  return !!(menu.categories || (menu.children && menu.children.length))
+}
+function handleNavClick(event: MouseEvent, menu: any) {
+  if (!hasPanel(menu)) return
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  if (clickingId.value !== null) return
+  const target = menu.path || '/'
+  const reduceMotion = typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduceMotion || target === route.path) {
+    closePanels()
+    if (target !== route.path) router.push(target)
+    return
+  }
+  clickingId.value = menu.id
+  clickTimer = setTimeout(() => {
+    clickingId.value = null
+    clickTimer = null
+    router.push(target)
+  }, 200)
+}
 function openMenu(menu: any) {
   cancelClose()
   if (menu.categories || (menu.children && menu.children.length)) panelOpenId.value = menu.id
@@ -263,6 +291,7 @@ onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('keydown', onKeyDown)
   if (closeTimer) clearTimeout(closeTimer)
+  if (clickTimer) clearTimeout(clickTimer)
   if (typeof document !== 'undefined') document.body.style.overflow = ''
 })
 </script>
@@ -291,11 +320,19 @@ onUnmounted(() => {
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 80px; font-size: 16px; color: var(--color-text-heading); text-decoration: none; white-space: nowrap; }
 .nav-link:hover, .nav-link.active { color: var(--color-primary); }
 .nav-link.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--color-primary); }
-.caret { position: relative; width: 10px; height: 14px; display: inline-block; transition: transform 0.28s ease; }
-.chev { position: absolute; left: 50%; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
-.chev-up { top: 1px; transform: translateX(-50%) rotate(-135deg); }
-.chev-down { bottom: 1px; transform: translateX(-50%) rotate(45deg); }
-.nav-item.has-panel:hover .caret, .nav-item.has-panel:focus-within .caret { transform: rotate(180deg); }
+.nav-chevron { width: 19px; height: 19px; flex: 0 0 19px; margin-left: 2px; transition: transform 0.3s ease; }
+.nav-link:hover .nav-chevron,
+.nav-link:focus-visible .nav-chevron,
+.nav-link.is-open .nav-chevron { transform: rotate(180deg); }
+.nav-link.is-clicking .nav-chevron { animation: nav-chevron-click 0.2s ease; }
+@keyframes nav-chevron-click {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-chevron { transition: none; }
+  .nav-link.is-clicking .nav-chevron { animation: none; }
+}
 
 .mega-panel { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border-top: 1px solid var(--color-border); box-shadow: 0 12px 22px rgba(0, 0, 0, 0.1); z-index: 120; }
 .mega-inner { max-width: var(--yq-container); margin: 0 auto; padding: 38px 24px 30px; }

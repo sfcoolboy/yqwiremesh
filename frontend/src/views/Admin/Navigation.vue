@@ -63,7 +63,7 @@
       <div class="modal">
         <div class="modal-header"><h2>{{ menuEditing?.id ? '编辑导航' : '新增导航' }}</h2></div>
         <div class="modal-body">
-          <div class="field"><label>显示文字 *</label><input v-model="menuForm.label" maxlength="60" placeholder="如 Cable" /></div>
+          <div class="field"><label>显示文字 *</label><input ref="menuLabelRef" v-model="menuForm.label" maxlength="60" placeholder="如 Cable" /></div>
           <div class="field">
             <label>类型 *</label>
             <select v-model="menuForm.itemType" :disabled="!!menuParent">
@@ -82,13 +82,18 @@
             <label>链接地址 *</label>
             <input v-model="menuForm.linkUrl" placeholder="/factory 或 https://..." />
           </div>
-          <div v-if="menuForm.itemType === 'LINK' && !menuParent" class="field">
+          <div v-if="menuForm.itemType === 'LINK'" class="field">
             <label>图标（可选）</label>
             <select v-model="menuForm.icon">
               <option value="">无</option>
               <option value="company">Company</option>
               <option value="news">News</option>
               <option value="contact">Contact</option>
+              <option value="faq">FAQ</option>
+              <option value="certification">Certification</option>
+              <option value="datasheet">Datasheet</option>
+              <option value="exhibition">Exhibition</option>
+              <option value="page">Page</option>
               <option value="cable">Cable</option>
               <option value="member">Steel Member</option>
               <option value="accessory">Accessory</option>
@@ -102,7 +107,7 @@
               <select v-model="menuForm.status"><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select>
             </div>
           </div>
-          <div v-if="menuError" class="save-error">{{ menuError }}</div>
+          <div v-if="menuError" ref="menuErrorRef" class="save-error">{{ menuError }}</div>
         </div>
         <div class="modal-footer">
           <button class="btn-cancel" @click="closeMenuForm">取消</button>
@@ -147,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ImagePicker from '../../components/ImagePicker.vue'
@@ -162,6 +167,8 @@ const menuModalOpen = ref(false)
 const menuEditing = ref<any>(null)
 const menuParent = ref<any>(null)
 const menuError = ref('')
+const menuLabelRef = ref<HTMLInputElement | null>(null)
+const menuErrorRef = ref<HTMLElement | null>(null)
 const groupModalOpen = ref(false)
 const groupEditing = ref<any>(null)
 const groupError = ref('')
@@ -183,6 +190,12 @@ async function load() {
   }
 }
 
+function showMenuError(message: string) {
+  menuError.value = message
+  nextTick(() => {
+    menuErrorRef.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  })
+}
 function openMenuForm(menu?: any, parent?: any) {
   menuError.value = ''
   menuEditing.value = menu || null
@@ -191,13 +204,14 @@ function openMenuForm(menu?: any, parent?: any) {
     ? { label: menu.label, itemType: menu.itemType, groupId: menu.groupId, linkUrl: menu.linkUrl || '', icon: menu.icon || '', panelNote: menu.panelNote || '', sort: menu.sort || 0, status: menu.status || 'PUBLISHED' }
     : { label: '', itemType: parent ? 'LINK' : 'GROUP', groupId: null, linkUrl: '', icon: '', panelNote: '', sort: 0, status: 'PUBLISHED' }
   menuModalOpen.value = true
+  nextTick(() => menuLabelRef.value?.focus())
 }
 function closeMenuForm() { menuModalOpen.value = false }
 async function saveMenu() {
   menuError.value = ''
-  if (!menuForm.value.label.trim()) { menuError.value = '请填写显示文字'; return }
-  if (menuForm.value.itemType === 'GROUP' && !menuForm.value.groupId) { menuError.value = '请选择导航分组'; return }
-  if (menuForm.value.itemType === 'LINK' && !menuForm.value.linkUrl.trim()) { menuError.value = '请填写链接地址'; return }
+  if (!menuForm.value.label.trim()) { showMenuError('请填写显示文字'); return }
+  if (menuForm.value.itemType === 'GROUP' && !menuForm.value.groupId) { showMenuError('请选择导航分组'); return }
+  if (menuForm.value.itemType === 'LINK' && !menuForm.value.linkUrl.trim()) { showMenuError('请填写链接地址'); return }
   saving.value = true
   try {
     const payload = { ...menuForm.value, parentId: menuParent.value?.id || menuEditing.value?.parentId || null }

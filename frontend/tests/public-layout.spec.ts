@@ -304,3 +304,33 @@ test('collection page groups products under the navigation group', async ({ page
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   expect(scroll).toBe(0)
 })
+test('navigation uses one chevron, rotates on hover and animates before navigating', async ({ page }) => {
+  await mockPublicApi(page)
+  await page.goto('/')
+
+  const links = page.locator('.main-nav .nav-link')
+  await expect(links).toHaveCount(4)
+  await expect(page.locator('.main-nav .nav-chevron')).toHaveCount(4)
+  await expect(page.locator('.main-nav .chev')).toHaveCount(0)
+
+  const cable = page.locator('.nav-item', { hasText: 'Cable' }).locator('.nav-link')
+  const chevron = cable.locator('.nav-chevron')
+  const initial = await chevron.evaluate((el) => ({
+    transform: getComputedStyle(el).transform,
+    color: getComputedStyle(el).color,
+  }))
+  expect(initial.transform).toBe('none')
+
+  await cable.hover()
+  await expect(page.locator('.mega-panel')).toBeVisible()
+  await page.waitForTimeout(350)
+  const hovered = await chevron.evaluate((el) => ({
+    transform: getComputedStyle(el).transform,
+    color: getComputedStyle(el).color,
+  }))
+  expect(hovered.transform).not.toBe('none')
+  expect(hovered.color).toBe('rgb(0, 162, 233)')
+
+  await cable.click()
+  await page.waitForURL('**/cable')
+})
