@@ -252,6 +252,12 @@ onMounted(async () => {
 onMounted(async () => {
   try { const l = await api.factoryImages.listByType('logo'); if (l.length) logoUrl.value = l[0].imageUrl } catch {}
 })
+onMounted(async () => {
+  try {
+    const list = await api.navigation.tree()
+    if (Array.isArray(list) && list.length) navMenus.value = list
+  } catch {}
+})
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
