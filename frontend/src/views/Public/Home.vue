@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="yq-main">
     <PublicHeader />
 
@@ -288,7 +288,7 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { year
 .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 40, 86, 0.86) 0%, rgba(0, 40, 86, 0.5) 52%, rgba(0, 40, 86, 0.12) 100%); }
 .hero-inner { position: relative; z-index: 2; padding: 80px 24px; }
 .hero-kicker { display: inline-block; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-primary-light); margin-bottom: 14px; }
-.hero h1 { font-size: 48px; font-weight: 700; line-height: 1.2; color: #fff; max-width: 720px; margin-bottom: 16px; }
+.hero h1 { font-size: 48px; font-weight: 700; line-height: 1.5; color: #fff; max-width: 720px; margin-bottom: 16px; }
 .hero p { font-size: 18px; line-height: 27px; color: rgba(255, 255, 255, 0.8); max-width: 560px; margin-bottom: 28px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .hero-ghost { border-color: rgba(255, 255, 255, 0.7); color: #fff; }
@@ -314,8 +314,8 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { year
 .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
 .about-media { aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-bg-card); }
 .about-media img { width: 100%; height: 100%; object-fit: cover; }
-.about-copy h2 { font-size: 24px; font-weight: 700; margin: 10px 0 14px; }
-.about-copy p { font-size: 16px; line-height: 1.75; color: var(--color-text-muted); margin-bottom: 14px; }
+.about-copy h2 { font-size: 20px; font-weight: 700; margin: 10px 0 14px; }
+.about-copy p { font-size: 18px; line-height: 27px; color: var(--color-text-muted); margin-bottom: 14px; }
 .about-copy .yq-btn { margin-top: 8px; }
 
 /* Quality */
@@ -324,8 +324,8 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { year
 .quality-overlay { position: absolute; inset: 0; background: rgba(0, 40, 86, 0.82); }
 .quality-inner { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 60px 24px; }
 .quality-kicker { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-primary-light); }
-.quality-inner h2 { color: #fff; font-size: 24px; font-weight: 700; margin: 10px 0 12px; }
-.quality-inner p { color: rgba(255, 255, 255, 0.8); font-size: 16px; line-height: 1.7; max-width: 620px; }
+.quality-inner h2 { color: #fff; font-size: 20px; font-weight: 700; margin: 10px 0 12px; }
+.quality-inner p { color: rgba(255, 255, 255, 0.8); font-size: 18px; line-height: 27px; max-width: 620px; }
 .quality-btn { background: #fff; color: var(--color-primary-deep); flex-shrink: 0; }
 .quality-btn:hover { background: var(--color-primary); color: #fff; }
 
@@ -340,7 +340,7 @@ const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { year
 
 /* FAQ */
 .faq-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 48px; align-items: start; }
-.faq-title { font-size: 24px; font-weight: 700; margin-top: 10px; }
+.faq-title { font-size: 20px; font-weight: 700; margin-top: 10px; }
 .faq-list { border-top: 1px solid var(--color-border); }
 .faq-item { border-bottom: 1px solid var(--color-border); }
 .faq-item summary { cursor: pointer; padding: 16px 28px 16px 0; font-size: 16px; color: var(--color-text-heading); list-style: none; position: relative; }

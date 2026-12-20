@@ -26,7 +26,7 @@ test('primary navigation opens the products page', async ({ page }) => {
   await page.goto('/')
 
   await page
-    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('navigation', { name: 'Primary' })
     .getByRole('link', { name: 'Products' })
     .click()
 

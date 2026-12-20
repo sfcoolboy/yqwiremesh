@@ -165,7 +165,7 @@ onUnmounted(() => {
 
 /* 桌面主导航 + 悬停下拉 */
 .main-nav { display: flex; align-items: center; justify-content: center; gap: 26px; }
-.main-nav > a, .nav-drop-trigger { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 15px; color: var(--color-text-heading); text-decoration: none; padding: 29px 0; }
+.main-nav > a, .nav-drop-trigger { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 16px; color: var(--color-text-heading); text-decoration: none; padding: 29px 0; }
 .main-nav > a:hover, .nav-drop-trigger:hover { color: var(--color-primary); }
 .nav-item.has-drop { position: relative; }
 .caret { position: relative; width: 10px; height: 14px; display: inline-block; margin-left: 2px; transition: transform 0.28s ease; }

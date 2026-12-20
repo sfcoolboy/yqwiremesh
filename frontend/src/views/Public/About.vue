@@ -73,7 +73,7 @@
     </section>
 
     <!-- Contact form -->
-    <section id="contact" class="yq-band-lg">
+    <section id="contact" class="yq-band-lg contact-section">
       <div class="yq-container contact-wrap">
         <div class="contact-head">
           <h2>{{ s('about.contact.title', 'Contact Us') }}</h2>
@@ -225,8 +225,8 @@ async function submit() {
 .intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
 .intro-media { aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-bg-card); }
 .intro-media img { width: 100%; height: 100%; object-fit: cover; }
-.intro-copy h2 { font-size: 24px; font-weight: 700; margin: 10px 0 14px; }
-.intro-copy p { font-size: 16px; line-height: 1.75; color: var(--color-text-muted); margin-bottom: 14px; }
+.intro-copy h2 { font-size: 20px; font-weight: 700; margin: 10px 0 14px; }
+.intro-copy p { font-size: 18px; line-height: 27px; color: var(--color-text-muted); margin-bottom: 14px; }
 .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .why-card { background: #fff; border: 1px solid var(--color-border); padding: 24px 20px; text-align: center; }
 .why-icon { width: 44px; height: 44px; margin: 0 auto 14px; border: 1px solid var(--color-border); color: var(--color-primary); display: flex; align-items: center; justify-content: center; }
@@ -244,13 +244,13 @@ async function submit() {
 .factory-inner p { color: rgba(255, 255, 255, 0.78); font-size: 15px; max-width: 640px; }
 .factory-btn { background: #fff; color: var(--color-primary-deep); flex-shrink: 0; }
 .factory-btn:hover { background: var(--color-primary); color: #fff; }
-.contact-wrap { max-width: 720px; }
+.contact-wrap { max-width: 720px; }\n.contact-section { background: var(--color-bg-subtle); }
 .contact-head { text-align: center; margin-bottom: 24px; }
-.contact-head h2 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
-.contact-head p { color: var(--color-text-muted); font-size: 15px; }
+.contact-head h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.contact-head p { color: var(--color-text-muted); font-size: 16px; }
 .contact-form { display: flex; flex-direction: column; gap: 14px; }
 .field label { display: block; font-size: 13px; color: var(--color-text-muted); margin-bottom: 4px; }
-.field input, .field select, .field textarea { width: 100%; padding: 10px 12px; background: var(--color-bg-card); border: 1px solid transparent; border-radius: 0; font-size: 15px; font-family: inherit; color: var(--color-text); }
+.field input, .field select, .field textarea { width: 100%; padding: 10px 12px; background: #fff; border: 1px solid transparent; border-radius: 0; font-size: 15px; font-family: inherit; color: var(--color-text); }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--color-primary); }
 .field select { border-color: var(--color-border); }
 .submit-btn { width: 100%; margin-top: 4px; }

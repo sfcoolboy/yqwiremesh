@@ -369,7 +369,7 @@ useHead({
 .main-img { aspect-ratio: 1 / 1; background: var(--color-bg-card); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .main-img img { width: 100%; height: 100%; object-fit: contain; }
 .img-empty { width: 100%; height: 100%; background: var(--color-bg-card); }
-.info h1 { font-size: 28px; font-weight: 700; line-height: 1.3; color: var(--color-text-heading); margin-bottom: 12px; }
+.info h1 { font-size: 32px; font-weight: 700; line-height: 1.3; color: var(--color-text-heading); margin-bottom: 12px; }
 .short-desc { font-size: 16px; line-height: 1.7; color: var(--color-text-muted); margin-bottom: 16px; }
 .badges { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .badges li { font-size: 12px; color: var(--color-primary-deep); border: 1px solid var(--color-border); padding: 4px 10px; background: var(--color-bg-subtle); }
@@ -390,6 +390,6 @@ useHead({
   .gallery { max-width: 420px; }
 }
 @media (max-width: 600px) {
-  .info h1 { font-size: 22px; }
+  .info h1 { font-size: 24px; }
 }
 </style>

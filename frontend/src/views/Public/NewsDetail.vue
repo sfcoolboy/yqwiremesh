@@ -179,7 +179,7 @@ useHead({
 .article { min-width: 0; }
 .cover { aspect-ratio: 16 / 9; overflow: hidden; background: var(--color-bg-card); margin-bottom: 20px; }
 .cover img { width: 100%; height: 100%; object-fit: cover; }
-.article h1 { font-size: 24px; font-weight: 700; line-height: 1.35; color: var(--color-accent); margin-bottom: 10px; }
+.article h1 { font-size: 24px; font-weight: 400; line-height: 1.35; color: var(--color-accent); margin-bottom: 10px; }
 .meta { font-size: 13px; color: var(--color-text-muted); margin-bottom: 20px; }
 .body :deep(img) { max-width: 100%; height: auto; }
 .back { display: inline-block; margin-top: 28px; font-size: 14px; color: var(--color-primary); }

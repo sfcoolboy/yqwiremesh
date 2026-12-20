@@ -157,7 +157,7 @@ useHead({
 .cap-card { border: 1px solid var(--color-border); padding: 24px 20px; background: #fff; }
 .cap-icon { width: 44px; height: 44px; border: 1px solid var(--color-border); color: var(--color-primary); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
 .cap-icon svg { width: 24px; height: 24px; }
-.cap-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; color: var(--color-text-heading); }
+.cap-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; color: var(--color-text-heading); }
 .cap-card p { font-size: 14px; line-height: 1.65; color: var(--color-text-muted); }
 .gallery { gap: 20px; }
 .gallery-item { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-bg-card); cursor: pointer; }
