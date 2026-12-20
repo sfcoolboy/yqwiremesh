@@ -114,6 +114,13 @@ async function mockPublicApi(page: Page) {
       return
     }
 
+    if (path === '/api/public/faq') {
+      await route.fulfill({
+        json: [{ id: 1, name: 'Service & Support', slug: 'service-support', sort: 1, items: [{ id: 1, question: 'How do I request a quote?', answer: '<p>Send your specification through the contact form.</p>', sort: 1 }] }],
+      })
+      return
+    }
+
     if (path === '/api/settings/public') {
       await route.fulfill({ json: {} })
       return
@@ -333,4 +340,17 @@ test('navigation uses one chevron, rotates on hover and animates before navigati
 
   await cable.click()
   await page.waitForURL('**/cable')
+})
+test('FAQ page groups questions and starts collapsed', async ({ page }) => {
+  await mockPublicApi(page)
+  await page.goto('/about/faq')
+  await expect(page.getByRole('heading', { level: 1, name: 'FAQ' })).toBeVisible()
+  await expect(page.locator('.faq-group h2')).toHaveText('Service & Support')
+  const item = page.locator('.faq-item').first()
+  await expect(item).not.toHaveAttribute('open', '')
+  await item.locator('summary').click()
+  await expect(item).toHaveAttribute('open', '')
+  await expect(item.locator('.faq-answer')).toBeVisible()
+  const scroll = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  expect(scroll).toBe(0)
 })

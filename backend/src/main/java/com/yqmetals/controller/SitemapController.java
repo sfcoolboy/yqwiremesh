@@ -66,6 +66,7 @@ public class SitemapController {
         sb.append("  <url><loc>").append(baseUrl).append("/about</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/factory</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/news</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n");
+        sb.append("  <url><loc>").append(baseUrl).append("/about/faq</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
 
         for (NavGroup group : navGroupService.listActive()) {
             if (group.getSlug() == null || group.getSlug().isBlank()) continue;

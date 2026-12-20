@@ -106,6 +106,7 @@ public class AuditLogInterceptor implements HandlerInterceptor {
             case "roles" -> "角色";
             case "navigation" -> "导航";
             case "nav-groups" -> "导航分组";
+            case "faq" -> "FAQ";
             default -> resource;
         };
         return switch (method) {

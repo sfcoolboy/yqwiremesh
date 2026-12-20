@@ -88,6 +88,7 @@ try {
     { path: '/factory', check: null },
     { path: '/news', check: null },
     { path: '/about', check: null },
+    { path: '/about/faq', check: 'FAQ' },
   ]
 
   for (const product of products) {

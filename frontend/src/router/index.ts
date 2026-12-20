@@ -7,6 +7,7 @@ const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
   { prefix: "/admin/inquiries", permission: "inquiry.view" },
   { prefix: "/admin/categories", permission: "category.view" },
   { prefix: "/admin/navigation", permission: "navigation.view" },
+  { prefix: "/admin/faq", permission: "faq.view" },
   { prefix: "/admin/products", permission: "product.view" },
   { prefix: "/admin/news", permission: "news.view" },
   { prefix: "/admin/image-manager", permission: "image.view" },
@@ -31,6 +32,7 @@ export const routes: RouteRecordRaw[] = [
   { path: "/news", name: "News", component: () => import("../views/Public/News.vue") },
   { path: "/news/:newsSlug", name: "NewsDetail", component: () => import("../views/Public/NewsDetail.vue") },
   { path: "/about", name: "About", component: () => import("../views/Public/About.vue") },
+  { path: "/about/faq", name: "Faq", component: () => import("../views/Public/Faq.vue") },
   { path: "/admin/login", name: "AdminLogin", component: () => import("../views/Admin/Login.vue") },  {
     path: "/admin",
     component: () => import("../layouts/AdminLayout.vue"),
@@ -41,6 +43,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "inquiries", name: "Inquiries", component: () => import("../views/Admin/Inquiries.vue") },
       { path: "categories", name: "Categories", component: () => import("../views/Admin/Categories.vue") },
       { path: "navigation", name: "AdminNavigation", component: () => import("../views/Admin/Navigation.vue") },
+      { path: "faq", name: "AdminFaq", component: () => import("../views/Admin/Faq.vue") },
       { path: "products", name: "AdminProducts", component: () => import("../views/Admin/Products.vue") },
       { path: "products/new", name: "AdminProductNew", component: () => import("../views/Admin/ProductEdit.vue") },
       { path: "products/:id", name: "AdminProductEdit", component: () => import("../views/Admin/ProductEdit.vue") },

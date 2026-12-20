@@ -63,6 +63,7 @@ export const ADMIN_MENUS: Array<{ path: string; label: string; permission: strin
   { path: '/admin/inquiries', label: '询单管理', permission: 'inquiry.view', icon: '/icons/02_inquiry.svg' },
   { path: '/admin/categories', label: '类目管理', permission: 'category.view', icon: '/icons/03_category.svg' },
   { path: '/admin/navigation', label: '导航管理', permission: 'navigation.view', icon: '/icons/03_category.svg' },
+  { path: '/admin/faq', label: 'FAQ 管理', permission: 'faq.view', icon: '/icons/05_news.svg' },
   { path: '/admin/products', label: '产品管理', permission: 'product.view', icon: '/icons/04_product.svg' },
   { path: '/admin/news', label: '新闻管理', permission: 'news.view', icon: '/icons/05_news.svg' },
   { path: '/admin/image-manager', label: '图片管理', permission: 'image.view', icon: '/icons/06_image.svg' },

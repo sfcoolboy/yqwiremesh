@@ -907,4 +907,59 @@
             WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code IN ('navigation.view', 'navigation.manage')
         </sql>
     </changeSet>
+    <!-- REQ-30 B2: FAQ categories, questions and About navigation entry. -->
+    <changeSet id="028-faq-module" author="yqmetals">
+        <createTable tableName="faq_category">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="name" type="VARCHAR(120)"><constraints nullable="false"/></column>
+            <column name="slug" type="VARCHAR(120)"><constraints nullable="false" unique="true"/></column>
+            <column name="sort" type="INT" defaultValueNumeric="0"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="PUBLISHED"/>
+            <column name="deleted" type="TINYINT" defaultValueNumeric="0"/>
+            <column name="create_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="update_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <createTable tableName="faq_item">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="category_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="question" type="VARCHAR(500)"><constraints nullable="false"/></column>
+            <column name="answer" type="MEDIUMTEXT"/>
+            <column name="sort" type="INT" defaultValueNumeric="0"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="PUBLISHED"/>
+            <column name="deleted" type="TINYINT" defaultValueNumeric="0"/>
+            <column name="create_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="update_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <sql>
+            CREATE INDEX idx_faq_item_category ON faq_item (category_id);
+            CREATE INDEX idx_faq_item_status_deleted ON faq_item (status, deleted);
+            CREATE INDEX idx_faq_category_status_deleted ON faq_category (status, deleted);
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('faq.view', 'FAQ管理', 'MENU', NULL, '/admin/faq', 37, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('faq.manage', '管理FAQ', 'ACTION', 'faq.view', NULL, 38, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW() FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code IN ('faq.view', 'faq.manage')
+        </sql>
+        <sql>
+            INSERT INTO nav_menu (parent_id, label, item_type, group_id, link_url, icon, sort, status, deleted, create_time, update_time)
+            SELECT p.id, 'FAQ', 'LINK', NULL, '/about/faq', 'faq', 5, 'PUBLISHED', 0, NOW(), NOW()
+            FROM nav_menu p
+            WHERE p.label = 'About Us' AND p.parent_id IS NULL AND p.deleted = 0
+              AND NOT EXISTS (SELECT 1 FROM nav_menu c WHERE c.parent_id = p.id AND c.label = 'FAQ' AND c.deleted = 0)
+        </sql>
+    </changeSet>
 </databaseChangeLog>

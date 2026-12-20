@@ -250,6 +250,22 @@ export const api = {
       request('/admin/roles/' + id, { method: 'PUT', body: JSON.stringify(data) }),
     delete: (id: number) => request('/admin/roles/' + id, { method: 'DELETE' }),
   },
+  faq: {
+    publicTree: () => request('/public/faq'),
+    categories: () => request('/admin/faq/categories'),
+    createCategory: (data: any) =>
+      request('/admin/faq/categories', { method: 'POST', body: JSON.stringify(data) }),
+    updateCategory: (id: number, data: any) =>
+      request('/admin/faq/categories/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteCategory: (id: number) => request('/admin/faq/categories/' + id, { method: 'DELETE' }),
+    items: (categoryId?: number) =>
+      request('/admin/faq/items' + (categoryId ? '?categoryId=' + categoryId : '')),
+    createItem: (data: any) =>
+      request('/admin/faq/items', { method: 'POST', body: JSON.stringify(data) }),
+    updateItem: (id: number, data: any) =>
+      request('/admin/faq/items/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteItem: (id: number) => request('/admin/faq/items/' + id, { method: 'DELETE' }),
+  },
   navigation: {
     tree: () => request('/public/navigation'),
     group: (slug: string) => request('/public/nav-groups/' + encodeURIComponent(slug)),
