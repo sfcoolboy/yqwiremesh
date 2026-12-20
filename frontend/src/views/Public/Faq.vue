@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import DOMPurify from 'dompurify'
 import { useHead } from '@unhead/vue'
 import PublicHeader from '../../components/PublicHeader.vue'
@@ -51,6 +51,13 @@ const { data: categories, loading } = useSsrData<any[]>(
   },
   [],
 )
+
+onMounted(async () => {
+  try {
+    const list = await api.faq.publicTree()
+    if (Array.isArray(list)) categories.value = list
+  } catch {}
+})
 
 const crumbs = [
   { label: 'Home', to: '/' },
