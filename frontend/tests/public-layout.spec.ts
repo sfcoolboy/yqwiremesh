@@ -98,7 +98,7 @@ async function mockPublicApi(page: Page) {
           { id: 1, label: 'Cable', itemType: 'GROUP', path: '/cable', groupSlug: 'cable', panelNote: 'Cable note', categories: [{ id: 2, name: 'Galvanized Steel Wire', slug: 'galvanized-steel-wire', products: [{ id: 1, name: 'Hot-dip Galvanized Steel Wire', slug: 'hot-dip-galvanized-steel-wire', categorySlug: 'galvanized-steel-wire', imageUrl: '/uploads/test.png' }] }] },
           { id: 2, label: 'Steel Member', itemType: 'GROUP', path: '/steel-member', groupSlug: 'steel-member', categories: [{ id: 1, name: 'Steel Grating', slug: 'steel-grating', products: [{ id: 2, name: 'Welded Steel Grating', slug: 'welded-steel-grating', categorySlug: 'steel-grating', imageUrl: '/uploads/test.png' }] }] },
           { id: 3, label: 'Accessories', itemType: 'GROUP', path: '/accessories', groupSlug: 'accessories', categories: [] },
-          { id: 4, label: 'About Us', itemType: 'LINK', path: '/about', children: [{ id: 41, label: 'Company Environment', path: '/factory', icon: 'company' }, { id: 42, label: 'News', path: '/news', icon: 'news' }, { id: 43, label: 'Contact', path: '/about', icon: 'contact' }] },
+          { id: 4, label: 'About Us', itemType: 'LINK', path: '/about', children: [{ id: 41, label: 'Company Environment', path: '/factory', icon: 'company' }, { id: 42, label: 'News', path: '/news', icon: 'news' }, { id: 43, label: 'Contact', path: '/contact', icon: 'contact' }] },
         ],
       })
       return
@@ -110,6 +110,58 @@ async function mockPublicApi(page: Page) {
           group: { id: 1, name: 'Cable', slug: 'cable', description: 'Cable collection', seoTitle: null, seoDescription: null },
           categories: [{ id: 2, name: 'Galvanized Steel Wire', slug: 'galvanized-steel-wire', products: [{ id: 1, name: 'Hot-dip Galvanized Steel Wire', slug: 'hot-dip-galvanized-steel-wire', categorySlug: 'galvanized-steel-wire', imageUrl: '/uploads/test.png' }] }],
         },
+      })
+      return
+    }
+
+    if (path === '/api/factory-images/for-factory') {
+      await route.fulfill({
+        json: [
+          { id: 51, imageUrl: '/uploads/test.png', caption: 'Factory gallery 1', type: 'factory', showOnFactory: true, enabled: true, sort: 1 },
+          { id: 52, imageUrl: '/uploads/test.png', caption: 'Factory gallery 2', type: 'factory', showOnFactory: true, enabled: true, sort: 2 },
+        ],
+      })
+      return
+    }
+
+    if (path === '/api/public/home-news') {
+      await route.fulfill({
+        json: [
+          {
+            newsId: 1,
+            title: 'Factory update',
+            slug: 'factory-update',
+            sort: 1,
+            images: [
+              { id: 11, url: '/uploads/test.png', alt: 'Factory 1', sort: 1 },
+              { id: 12, url: '/uploads/test.png', alt: 'Factory 2', sort: 2 },
+              { id: 13, url: '/uploads/test.png', alt: 'Factory 3', sort: 3 },
+            ],
+          },
+          {
+            newsId: 2,
+            title: 'Export update',
+            slug: 'export-update',
+            sort: 2,
+            images: [
+              { id: 21, url: '/uploads/test.png', alt: 'Export 1', sort: 1 },
+              { id: 22, url: '/uploads/test.png', alt: 'Export 2', sort: 2 },
+              { id: 23, url: '/uploads/test.png', alt: 'Export 3', sort: 3 },
+              { id: 24, url: '/uploads/test.png', alt: 'Export 4', sort: 4 },
+            ],
+          },
+          {
+            newsId: 3,
+            title: 'Production update',
+            slug: 'yq-new-galvanizing-line',
+            sort: 3,
+            images: [
+              { id: 31, url: '/uploads/test.png', alt: 'Production 1', sort: 1 },
+              { id: 32, url: '/uploads/test.png', alt: 'Production 2', sort: 2 },
+              { id: 33, url: '/uploads/test.png', alt: 'Production 3', sort: 3 },
+            ],
+          },
+        ],
       })
       return
     }
@@ -185,7 +237,8 @@ async function mockPublicApi(page: Page) {
 test('home page follows the public design tokens', async ({ page }) => {
   await mockPublicApi(page)
   await page.goto('/')
-  await page.locator('.yq-product-card').first().waitFor()
+  await page.locator('.featured-card').first().waitFor()
+  await page.locator('.home-news-tabs .tab-button').first().waitFor()
 
   const result = await page.evaluate(() => {
     const container = document.querySelector('.yq-container')!.getBoundingClientRect()
@@ -195,8 +248,11 @@ test('home page follows the public design tokens', async ({ page }) => {
       fontFamily: getComputedStyle(document.body).fontFamily,
       bodyText: getComputedStyle(document.querySelector('.yq-main')!).fontSize,
       stats: document.querySelectorAll('.stat-card').length,
-      products: document.querySelectorAll('.yq-product-card').length,
-      apps: document.querySelectorAll('.app-card').length,
+      featured: document.querySelectorAll('.featured-card').length,
+      apps: document.querySelectorAll('.application-card').length,
+      newsTabs: document.querySelectorAll('.home-news-tabs .tab-button').length,
+      factoryCards: document.querySelectorAll('.factory-card').length,
+      subscribe: document.querySelectorAll('.subscribe-band').length,
       footerCols: document.querySelectorAll('.footer-col').length,
       scrollWidth: document.documentElement.scrollWidth,
       viewportWidth: innerWidth,
@@ -208,8 +264,11 @@ test('home page follows the public design tokens', async ({ page }) => {
   expect(result.fontFamily).toContain('Montserrat')
   expect(result.bodyText).toBe('18px')
   expect(result.stats).toBe(4)
-  expect(result.products).toBe(2)
-  expect(result.apps).toBe(3)
+  expect(result.featured).toBe(3)
+  expect(result.apps).toBe(5)
+  expect(result.newsTabs).toBe(3)
+  expect(result.factoryCards).toBeGreaterThanOrEqual(1)
+  expect(result.subscribe).toBe(1)
   expect(result.footerCols).toBe(4)
   expect(result.scrollWidth).toBe(result.viewportWidth)
 })
@@ -283,23 +342,53 @@ test('mobile has no horizontal scroll and the drawer navigation works', async ({
   expect(scroll).toBeLessThanOrEqual(1)
 })
 
-test('1440 viewport uses the wide container and 330px product cards', async ({ page }) => {
+test('1440 viewport uses the wide container and three featured cards', async ({ page }) => {
   await mockPublicApi(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await page.locator('.yq-product-card').first().waitFor()
+  await page.locator('.featured-card').first().waitFor()
 
   const layout = await page.evaluate(() => ({
     container: Math.round(document.querySelector('.yq-container')!.getBoundingClientRect().width),
-    card: Math.round(document.querySelector('.yq-product-card')!.getBoundingClientRect().width),
-    columns: getComputedStyle(document.querySelector('.yq-grid-4')!).gridTemplateColumns.split(' ').length,
+    card: Math.round(document.querySelector('.featured-card')!.getBoundingClientRect().width),
+    columns: getComputedStyle(document.querySelector('.featured-grid')!).gridTemplateColumns.split(' ').length,
     scroll: document.documentElement.scrollWidth - innerWidth,
   }))
 
   expect(layout.container).toBe(1440)
-  expect(layout.columns).toBe(4)
-  expect(Math.abs(layout.card - 333)).toBeLessThanOrEqual(8)
+  expect(layout.columns).toBe(3)
+  expect(Math.abs(layout.card - 449)).toBeLessThanOrEqual(10)
   expect(layout.scroll).toBe(0)
+})
+
+test('contact page renders channels, map block and inquiry form', async ({ page }) => {
+  await mockPublicApi(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/contact')
+  await page.locator('.contact-form').waitFor()
+
+  const result = await page.evaluate(() => ({
+    h1Count: document.querySelectorAll('h1').length,
+    h1: document.querySelector('h1')!.textContent!.trim(),
+    fields: document.querySelectorAll('.contact-form .field').length,
+    labels: Array.from(document.querySelectorAll('.contact-form label')).map((node) => node.textContent!.trim()),
+    mapBlock: document.querySelectorAll('.map-block').length,
+    subscribe: document.querySelectorAll('.subscribe-band').length,
+    canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
+    scroll: document.documentElement.scrollWidth - innerWidth,
+  }))
+
+  expect(result.h1Count).toBe(1)
+  expect(result.h1).toBe('Contact Us')
+  expect(result.fields).toBe(8)
+  expect(result.labels).toContain('Phone')
+  expect(result.labels).toContain('WhatsApp')
+  expect(result.labels).toContain('WeChat')
+  expect(result.labels.join('|')).not.toContain('Interested Product')
+  expect(result.mapBlock).toBe(1)
+  expect(result.subscribe).toBe(1)
+  expect(result.canonical).toContain('/contact')
+  expect(result.scroll).toBe(0)
 })
 test('collection page groups products under the navigation group', async ({ page }) => {
   await mockPublicApi(page)
