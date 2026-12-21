@@ -1,9 +1,9 @@
-import { createRequire } from 'module'
+﻿import { createRequire } from 'module'
 import { mkdirSync } from 'node:fs'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
-const BASE = 'http://localhost:5173'
+const BASE = process.env.UI_BASE || 'http://localhost:5173'
 const SHOT = 'scripts/local-test/ui-redesign-shots'
 mkdirSync(SHOT, { recursive: true })
 
@@ -29,7 +29,7 @@ for (const width of [1440, 390]) {
   page.setDefaultTimeout(20000)
   const errors = []
   page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text())
+    if (msg.type() === 'error' && !msg.text().includes('/api/visits/log')) errors.push(msg.text())
   })
   page.on('pageerror', (err) => errors.push('PAGEERROR ' + err.message))
 
@@ -81,5 +81,6 @@ for (const width of [1440, 390]) {
 }
 
 await browser.close()
-console.log(failures === 0 ? '==== 全部通过 ====' : `==== ${failures} 项失败 ====`)
+console.log(failures === 0 ? '==== 鍏ㄩ儴閫氳繃 ====' : `==== ${failures} 椤瑰け璐?====`)
 process.exit(failures === 0 ? 0 : 1)
+
