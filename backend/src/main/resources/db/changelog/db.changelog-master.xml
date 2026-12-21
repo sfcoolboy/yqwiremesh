@@ -962,4 +962,47 @@
               AND NOT EXISTS (SELECT 1 FROM nav_menu c WHERE c.parent_id = p.id AND c.label = 'FAQ' AND c.deleted = 0)
         </sql>
     </changeSet>
+    <!-- REQ-30 B3: custom About pages and automatic navigation entries. -->
+    <changeSet id="029-custom-pages" author="yqmetals">
+        <createTable tableName="custom_page">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="title" type="VARCHAR(200)"><constraints nullable="false"/></column>
+            <column name="slug" type="VARCHAR(120)"><constraints nullable="false" unique="true"/></column>
+            <column name="icon" type="VARCHAR(50)"/>
+            <column name="summary" type="VARCHAR(500)"/>
+            <column name="content_html" type="MEDIUMTEXT"/>
+            <column name="seo_title" type="VARCHAR(200)"/>
+            <column name="seo_description" type="VARCHAR(500)"/>
+            <column name="sort" type="INT" defaultValueNumeric="0"/>
+            <column name="show_in_about_nav" type="TINYINT" defaultValueNumeric="1"/>
+            <column name="status" type="VARCHAR(16)" defaultValue="DRAFT"/>
+            <column name="deleted" type="TINYINT" defaultValueNumeric="0"/>
+            <column name="nav_menu_id" type="BIGINT"/>
+            <column name="create_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="update_time" type="DATETIME" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <sql>
+            CREATE INDEX idx_custom_page_status_deleted ON custom_page (status, deleted);
+            CREATE INDEX idx_custom_page_sort ON custom_page (sort);
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('page.view', '页面管理', 'MENU', NULL, '/admin/pages', 39, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('page.manage', '管理页面', 'ACTION', 'page.view', NULL, 40, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW() FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code IN ('page.view', 'page.manage')
+        </sql>
+    </changeSet>
 </databaseChangeLog>

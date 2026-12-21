@@ -1,4 +1,4 @@
-﻿const BASE = '/api'
+const BASE = '/api'
 // 构建期 SSR 预渲染在 Node 环境取数，fetch 需要绝对地址；浏览器运行时用相对 /api。
 // 可通过 .env 的 VITE_SSR_API_BASE 覆盖，默认指向线上后端。
 const SSR_API_BASE = import.meta.env.VITE_SSR_API_BASE || 'https://www.yqwiremesh.com/api'
@@ -250,7 +250,14 @@ export const api = {
       request('/admin/roles/' + id, { method: 'PUT', body: JSON.stringify(data) }),
     delete: (id: number) => request('/admin/roles/' + id, { method: 'DELETE' }),
   },
-  faq: {
+  pages: {
+    publicList: () => request('/public/pages'),
+    publicGet: (slug: string) => request('/public/pages/' + encodeURIComponent(slug)),
+    adminList: () => request('/admin/pages'),
+    create: (data: any) => request('/admin/pages', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: number, data: any) => request('/admin/pages/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id: number) => request('/admin/pages/' + id, { method: 'DELETE' }),
+  },  faq: {
     publicTree: () => request('/public/faq'),
     categories: () => request('/admin/faq/categories'),
     createCategory: (data: any) =>

@@ -61,6 +61,7 @@ try {
   let news
   let categories
   let navigation = []
+  let customPages = []
   try {
     products = await api.products.list()
     news = await api.news.list()
@@ -74,6 +75,11 @@ try {
     navigation = await api.navigation.tree()
   } catch {
     navigation = []
+  }
+  try {
+    customPages = await api.pages.publicList()
+  } catch {
+    customPages = []
   }
 
   if (!Array.isArray(products) || !Array.isArray(news) || !Array.isArray(categories)) {
@@ -123,6 +129,12 @@ try {
       process.exit(1)
     }
     routes.push({ path: `/news/${item.slug}`, check: item.title })
+  }
+
+  for (const page of Array.isArray(customPages) ? customPages : []) {
+    if (page?.slug && page.slug !== 'faq') {
+      routes.push({ path: `/about/${page.slug}`, check: page.title })
+    }
   }
 
   for (const menu of Array.isArray(navigation) ? navigation : []) {

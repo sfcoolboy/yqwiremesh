@@ -7,6 +7,7 @@ import com.yqmetals.service.NewsService;
 import com.yqmetals.service.ProductService;
 import com.yqmetals.service.CategoryService;
 import com.yqmetals.service.NavGroupService;
+import com.yqmetals.service.CustomPageService;
 import com.yqmetals.entity.NavGroup;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -32,13 +33,16 @@ public class SitemapController {
     private final ProductService productService;
     private final CategoryService categoryService;
     private final NavGroupService navGroupService;
+    private final CustomPageService customPageService;
 
     public SitemapController(NewsService newsService, ProductService productService,
-                             CategoryService categoryService, NavGroupService navGroupService) {
+                             CategoryService categoryService, NavGroupService navGroupService,
+                             CustomPageService customPageService) {
         this.newsService = newsService;
         this.productService = productService;
         this.categoryService = categoryService;
         this.navGroupService = navGroupService;
+        this.customPageService = customPageService;
     }
 
     private static String escapeXml(String value) {
@@ -67,6 +71,10 @@ public class SitemapController {
         sb.append("  <url><loc>").append(baseUrl).append("/factory</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/news</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/about/faq</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
+        for (com.yqmetals.entity.CustomPage page : customPageService.publicList()) {
+            if (page.getSlug() == null || page.getSlug().isBlank()) continue;
+            sb.append(String.format("  <url><loc>%s/about/%s</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n", baseUrl, page.getSlug()));
+        }
 
         for (NavGroup group : navGroupService.listActive()) {
             if (group.getSlug() == null || group.getSlug().isBlank()) continue;

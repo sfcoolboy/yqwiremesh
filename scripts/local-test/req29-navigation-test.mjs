@@ -31,7 +31,8 @@ try {
   check('navigation order Cable/Steel Member/Accessories/About Us',
     nav.map(n => n.label).join('|') === 'Cable|Steel Member|Accessories|About Us')
   const about = nav.find(n => n.label === 'About Us')
-  check('About Us has three children', about?.children?.length === 3, JSON.stringify(about?.children?.map?.(c => c.label)))
+  check('About Us has four children', about?.children?.length === 4, JSON.stringify(about?.children?.map?.(c => c.label)))
+  check('About Us includes FAQ', about?.children?.some?.(c => c.label === 'FAQ' && c.path === '/about/faq'))
   const accessories = nav.find(n => n.label === 'Accessories')
   check('Accessories empty state data', Array.isArray(accessories?.categories) && accessories.categories.length === 0)
   const cable = nav.find(n => n.label === 'Cable')
