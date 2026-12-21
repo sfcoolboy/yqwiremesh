@@ -25,7 +25,6 @@
 
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
-import DOMPurify from 'dompurify'
 import { useHead } from '@unhead/vue'
 import { RouterLink, useRoute } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
@@ -33,6 +32,7 @@ import PublicFooter from '../../components/PublicFooter.vue'
 import SubHead from '../../components/SubHead.vue'
 import { api } from '../../api'
 import { useSsrData } from '../../composables/useSsrData'
+import { sanitizeHtml } from '../../utils/sanitize'
 
 const route = useRoute()
 const slug = String(route.params.pageSlug || '')
@@ -60,7 +60,7 @@ const crumbs = computed(() => [
   { label: 'About Us', to: '/about' },
   { label: page.value?.title || '' },
 ])
-const safeContent = computed(() => DOMPurify.sanitize(page.value?.contentHtml || ''))
+const safeContent = computed(() => sanitizeHtml(page.value?.contentHtml))
 
 useHead({
   title: () => page.value?.seoTitle || (page.value ? `${page.value.title} | YQ Wire Mesh` : 'Page - YQ Wire Mesh'),

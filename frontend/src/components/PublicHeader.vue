@@ -167,8 +167,9 @@ const fallbackMenus = [
   { id: 3, label: 'Accessories', itemType: 'GROUP', path: '/accessories', groupSlug: 'accessories', categories: [] },
   { id: 4, label: 'About Us', itemType: 'LINK', path: '/about', children: [
     { id: 41, label: 'Company Environment', path: '/factory', icon: 'company' },
-    { id: 42, label: 'News', path: '/news', icon: 'news' },
-    { id: 43, label: 'Contact', path: '/about', icon: 'contact' },
+    { id: 42, label: 'FAQ', path: '/about/faq', icon: 'faq' },
+    { id: 43, label: 'News', path: '/news', icon: 'news' },
+    { id: 44, label: 'Contact', path: '/about', icon: 'contact' },
   ] },
 ]
 

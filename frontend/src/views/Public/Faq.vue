@@ -31,13 +31,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import DOMPurify from 'dompurify'
 import { useHead } from '@unhead/vue'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import SubHead from '../../components/SubHead.vue'
 import { api } from '../../api'
 import { useSsrData } from '../../composables/useSsrData'
+import { sanitizeHtml } from '../../utils/sanitize'
 
 const { data: categories, loading } = useSsrData<any[]>(
   'faq.tree',
@@ -66,7 +66,7 @@ const crumbs = [
 ]
 
 function answerHtml(html: string | null | undefined): string {
-  return DOMPurify.sanitize(html || '')
+  return sanitizeHtml(html)
 }
 
 const faqSchema = computed(() => {
