@@ -9,6 +9,7 @@
       <button :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
       <button :class="{ active: tab === 'logo' }" @click="tab = 'logo'">导航 Logo</button>
       <button :class="{ active: tab === 'home-img' }" @click="tab = 'home-img'">首页配图</button>
+      <button :class="{ active: tab === 'home-block' }" @click="tab = 'home-block'">首页模块图</button>
       <button :class="{ active: tab === 'page-hero' }" @click="tab = 'page-hero'">页面背景图</button>
       <button :class="{ active: tab === 'all' }" @click="tab = 'all'">所有图片</button>
       </div>
@@ -115,6 +116,26 @@
           <div v-if="!homeQualityImages.length" class="empty-row">暂无配图</div>
         </div>
         <PaginationBar :page="homeQualityPage" :pages="homeQualityPages" :total="homeQualityImages.length" @prev="homeQualityPrev" @next="homeQualityNext" />
+      </div>
+    </div>
+
+    <!-- 首页模块图 -->
+    <div v-if="tab === 'home-block'" class="section">
+      <div class="section-header">
+        <h2>首页模块图</h2>
+        <button v-if="canCreate" @click="openModal('home-block')" class="btn-add">+ 添加模块图</button>
+      </div>
+      <p class="hint">用于 Hero 轮播、3 张精选、5 张行业应用、合作伙伴 Logo；图片尺寸按页面提示，单张不超过 3MB。</p>
+      <div class="list">
+        <div v-for="img in homeBlockImages" :key="img.id" class="row">
+          <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
+          <span v-else class="thumb empty">未上传</span>
+          <span class="caption">{{ img.title || img.caption || homeBlockTypeLabel(img.type) }}</span>
+          <span class="meta">{{ homeBlockTypeLabel(img.type) }} · 排序 {{ img.sort }}<template v-if="img.enabled === false"> · 已停用</template></span>
+          <button v-if="canEdit" @click="openModal('home-block', img)" class="btn-edit">编辑</button>
+          <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
+        </div>
+        <div v-if="!homeBlockImages.length" class="empty-row">暂无首页模块图</div>
       </div>
     </div>
 
@@ -240,6 +261,36 @@
           <label class="checkbox-row">
             <span class="checkbox-label">在工厂实景页面展示</span>
             <input v-model="form.showOnFactory" type="checkbox" class="checkbox-input" />
+          </label>
+        </template>
+
+        <!-- 首页模块图 -->
+        <template v-if="modalType === 'home-block'">
+          <div class="field">
+            <label>模块图片</label>
+            <input type="file" accept="image/*" @change="onFileSelect" />
+            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
+            <div v-if="form.imageUrl" class="preview-wrap">
+              <img :src="form.imageUrl" class="preview" />
+            </div>
+          </div>
+          <div class="field">
+            <label>模块类型</label>
+            <select v-model="form.type">
+              <option value="home-slide">Hero 轮播（1920×640，2:1）</option>
+              <option value="home-featured">3 张精选（4:3）</option>
+              <option value="home-application">5 张行业应用（4:3）</option>
+              <option value="home-partner">合作伙伴 Logo（透明 PNG/WebP）</option>
+              <option value="contact-map">Contact 地图（4:3，建议 1200×900）</option>
+            </select>
+          </div>
+          <div class="field"><label>标题</label><input v-model="form.title" maxlength="200" placeholder="可选" /></div>
+          <div class="field"><label>副标题 / 描述</label><input v-model="form.subtitle" maxlength="300" placeholder="可选" /></div>
+          <div class="field"><label>链接 URL</label><input v-model="form.linkUrl" maxlength="500" placeholder="如 /products 或 https://..." /></div>
+          <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
+          <label class="checkbox-row">
+            <span class="checkbox-label">启用</span>
+            <input v-model="form.enabled" type="checkbox" class="checkbox-input" />
           </label>
         </template>
 
@@ -462,6 +513,7 @@ const logoImages = ref<any[]>([])
 const homeAboutImages = ref<any[]>([])
 const homeFaqImages = ref<any[]>([])
 const homeQualityImages = ref<any[]>([])
+const homeBlockImages = ref<any[]>([])
 const pageHeroImages = ref<any[]>([])
 
 const allImages = ref<any[]>([])
@@ -488,12 +540,19 @@ const deleting = ref(false)
 type ImageForm = {
   imageUrl: string
   caption: string
+  title: string
+  subtitle: string
+  linkUrl: string
+  enabled: boolean
   sort: number
   page: string
   type: string
   showOnFactory: boolean
 }
-const form = ref<ImageForm>({ imageUrl: '', caption: '', sort: 0, page: 'home', type: '', showOnFactory: false })
+const form = ref<ImageForm>({
+  imageUrl: '', caption: '', title: '', subtitle: '', linkUrl: '', enabled: true,
+  sort: 0, page: 'home', type: '', showOnFactory: false,
+})
 const previewImg = ref<string | null>(null)
 const pickerVisible = ref(false)
 
@@ -536,6 +595,7 @@ const modalTitle = computed(() => {
     'factory': editing.value?.id ? '编辑工厂图片' : '添加工厂图片',
     'logo': editing.value?.id ? '编辑 Logo' : '上传 Logo',
     'home-img': editing.value?.id ? '编辑配图' : '添加配图',
+    'home-block': editing.value?.id ? '编辑首页模块图' : '添加首页模块图',
     'page-hero': editing.value?.id ? '编辑背景图' : '添加背景图'
   }
   return titles[modalType.value] || ''
@@ -550,6 +610,17 @@ const getPageLabel = (page: string) => {
     'factory': 'Factory'
   }
   return labels[page] || page
+}
+
+const homeBlockTypeLabel = (type: string) => {
+  const labels: Record<string, string> = {
+    'home-slide': 'Hero 轮播',
+    'home-featured': '3 张精选',
+    'home-application': '5 张行业应用',
+    'home-partner': '合作伙伴 Logo',
+    'contact-map': 'Contact 地图',
+  }
+  return labels[type] || type
 }
 
 const filteredAllImages = computed(() => {
@@ -582,6 +653,7 @@ async function load() {
     homeAboutImages.value = all.filter((i: any) => i.type === 'home-img' && i.page === "about")
     homeFaqImages.value = all.filter((i: any) => i.type === 'home-img' && i.page === "faq")
     homeQualityImages.value = all.filter((i: any) => i.type === 'home-img' && i.page === "quality")
+    homeBlockImages.value = all.filter((i: any) => ['home-slide', 'home-featured', 'home-application', 'home-partner', 'contact-map'].includes(i.type))
     pageHeroImages.value = all.filter((i: any) => i.type === 'page-hero')
     factoryReset()
     logoReset()
@@ -697,6 +769,10 @@ function openModal(type: string, img?: any) {
     form.value = {
       imageUrl: img.imageUrl ?? '',
       caption: img.caption ?? '',
+      title: img.title ?? '',
+      subtitle: img.subtitle ?? '',
+      linkUrl: img.linkUrl ?? '',
+      enabled: img.enabled !== false,
       sort: img.sort ?? 0,
       page: img.page ?? (modalType.value === 'home-img' ? 'about' : 'home'),
       type: img.type ?? type, showOnFactory: img.showOnFactory ?? false
@@ -705,9 +781,14 @@ function openModal(type: string, img?: any) {
     form.value = {
       imageUrl: '',
       caption: '',
+      title: '',
+      subtitle: '',
+      linkUrl: '',
+      enabled: true,
       sort: 1,
       page: modalType.value === 'home-img' ? 'about' : 'home',
-      type, showOnFactory: false
+      type: modalType.value === 'home-block' ? 'home-featured' : type,
+      showOnFactory: false
     }
   }
   saveError.value = ''
@@ -741,6 +822,7 @@ function modalModuleCode(modalType: string): string | undefined {
     'factory': 'factory',
     'logo': 'logo',
     'home-img': 'home',
+    'home-block': 'home',
     'page-hero': 'background',
   }
   return map[modalType]
@@ -925,7 +1007,9 @@ async function save() {
       saving.value = false
       return
     }
-    form.value.type = modalType.value
+    if (modalType.value !== 'home-block') {
+      form.value.type = modalType.value
+    }
     if (editing.value?.id) {
       await api.factoryImages.update(editing.value.id, form.value)
     } else {

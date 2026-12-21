@@ -93,6 +93,18 @@
             <input v-model="form.email" type="email" required :placeholder="s('about.form.email.placeholder', 'your@email.com')" />
           </div>
           <div class="field">
+            <label>Phone</label>
+            <input v-model="form.phone" type="text" placeholder="+86 000 0000 0000" />
+          </div>
+          <div class="field">
+            <label>WhatsApp</label>
+            <input v-model="form.whatsapp" type="text" placeholder="WhatsApp number" />
+          </div>
+          <div class="field">
+            <label>WeChat</label>
+            <input v-model="form.wechat" type="text" placeholder="WeChat ID" />
+          </div>
+          <div class="field">
             <label>{{ s('about.form.country', 'Country / Region') }}</label>
             <select v-model="form.country">
               <option value="">{{ s('about.form.country.placeholder', 'Select a country / region...') }}</option>
@@ -100,10 +112,6 @@
                 <option v-for="c in group.countries" :key="c">{{ c }}</option>
               </optgroup>
             </select>
-          </div>
-          <div class="field">
-            <label>{{ s('about.form.product', 'Interested Product') }}</label>
-            <input v-model="form.interestedProduct" type="text" :placeholder="s('about.form.product.placeholder', 'e.g. Steel Grating 25x25, Galvanized Wire')" />
           </div>
           <div class="field">
             <label>{{ s('about.form.message', 'Inquiry Message *') }}</label>
@@ -175,7 +183,7 @@ const whyItems = computed(() => [
 ])
 
 const prefilled = typeof route.query.product === 'string' ? route.query.product : ''
-const form = ref({ name: '', company: '', email: '', country: '', interestedProduct: prefilled, message: '' })
+const form = ref({ name: '', company: '', email: '', phone: '', whatsapp: '', wechat: '', country: '', message: prefilled })
 const submitting = ref(false)
 const success = ref(false)
 const error = ref('')
@@ -211,7 +219,7 @@ async function submit() {
   try {
     await api.inquiries.publicSubmit({ ...form.value, source: getDeviceSource() })
     success.value = true
-    form.value = { name: '', company: '', email: '', country: '', interestedProduct: '', message: '' }
+    form.value = { name: '', company: '', email: '', phone: '', whatsapp: '', wechat: '', country: '', message: '' }
   } catch (e: any) {
     error.value = e.message || s('global.inquiry.error', 'Failed to submit. Please try again.')
   } finally {

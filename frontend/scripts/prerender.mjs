@@ -94,6 +94,7 @@ try {
     { path: '/factory', check: null },
     { path: '/news', check: null },
     { path: '/about', check: null },
+    { path: '/contact', check: null },
     { path: '/about/faq', check: 'FAQ' },
   ]
 

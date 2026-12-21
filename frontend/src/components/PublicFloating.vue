@@ -26,7 +26,9 @@
           <input v-model="form.name" type="text" :placeholder="s('global.inquiry.name.ph', 'Your name *')" required />
           <input v-model="form.company" type="text" :placeholder="s('global.inquiry.company.ph', 'Company')" />
           <input v-model="form.email" type="email" :placeholder="s('global.inquiry.email.ph', 'Email *')" required />
-          <input v-model="form.interestedProduct" type="text" :placeholder="s('global.inquiry.product.ph', 'Product of interest')" />
+          <input v-model="form.phone" type="text" :placeholder="s('global.inquiry.phone.ph', 'Phone')" />
+          <input v-model="form.whatsapp" type="text" :placeholder="s('global.inquiry.whatsapp.ph', 'WhatsApp')" />
+          <input v-model="form.wechat" type="text" :placeholder="s('global.inquiry.wechat.ph', 'WeChat')" />
           <textarea v-model="form.message" rows="4" :placeholder="s('global.inquiry.message.ph', 'Specifications, quantity, standard, lead time *')" required></textarea>
           <p v-if="success" class="inq-ok">{{ s('global.inquiry.success', 'Thank you! We will contact you shortly.') }}</p>
           <p v-if="error" class="inq-err">{{ error }}</p>
@@ -56,7 +58,7 @@ const wa = computed(() => {
   return digits ? 'https://wa.me/' + digits : ''
 })
 
-const form = reactive({ name: '', company: '', email: '', interestedProduct: '', message: '' })
+const form = reactive({ name: '', company: '', email: '', phone: '', whatsapp: '', wechat: '', message: '' })
 const submitting = ref(false)
 const success = ref(false)
 const error = ref('')
@@ -65,7 +67,9 @@ function resetForm() {
   form.name = ''
   form.company = ''
   form.email = ''
-  form.interestedProduct = ''
+  form.phone = ''
+  form.whatsapp = ''
+  form.wechat = ''
   form.message = ''
 }
 
@@ -122,8 +126,7 @@ onUnmounted(() => {
 .float-cta { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 900; pointer-events: auto; background: var(--color-primary); color: #fff; border: 0; border-radius: 30px; padding: 12px 20px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); }
 .float-cta:hover { background: var(--color-primary-deep); }
 .inq-mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 1000; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: auto; }
-@media (min-width: 768px) { .inq-mask { align-items: center; padding: 24px; } }
-.inq-panel { background: #fff; width: 100%; max-width: 400px; max-height: 100%; overflow: auto; padding: 24px; position: relative; }
+.inq-panel { background: #fff; width: 100%; max-width: 420px; max-height: 100%; overflow: auto; padding: 24px; position: relative; border-radius: 0; }
 @media (max-width: 767px) { .inq-panel { max-width: 100%; padding-bottom: calc(24px + env(safe-area-inset-bottom)); } }
 .inq-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: #666; }
 .inq-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; color: var(--color-text-heading); }

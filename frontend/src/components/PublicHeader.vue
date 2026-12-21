@@ -22,8 +22,9 @@
     <div class="logo-row" @mouseleave="scheduleClose">
       <div class="logo-row-inner">
         <RouterLink to="/" class="logo" aria-label="YQ Wire Mesh home" @click="closePanels">
-          <img v-if="logoUrl" :src="logoUrl" alt="YQ Wire Mesh" class="logo-img" />
-          <span v-else class="logo-mark">YQ<span class="logo-sub">Wire Mesh</span></span>
+          <img v-if="logoUrl" :src="logoUrl" :alt="brandText" class="logo-img" />
+          <span v-if="logoUrl" class="brand-text">{{ brandText }}</span>
+          <span v-else class="logo-mark">{{ brandText }}</span>
         </RouterLink>
 
         <nav class="main-nav" aria-label="Primary">
@@ -96,7 +97,7 @@
           </div>
         </nav>
 
-        <button class="yq-btn yq-btn-primary head-cta" @click="openInquiry">{{ s('global.header.leaveMessage', 'Leave Your Message') }}</button>
+        <RouterLink :to="ctaUrl" class="yq-btn yq-btn-primary head-cta">{{ s('global.header.cta', 'Contact Us') }}</RouterLink>
       </div>
     </div>
   </header>
@@ -142,7 +143,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useInquiry } from '../composables/useInquiry'
@@ -169,7 +170,7 @@ const fallbackMenus = [
     { id: 41, label: 'Company Environment', path: '/factory', icon: 'company' },
     { id: 42, label: 'FAQ', path: '/about/faq', icon: 'faq' },
     { id: 43, label: 'News', path: '/news', icon: 'news' },
-    { id: 44, label: 'Contact', path: '/about', icon: 'contact' },
+    { id: 44, label: 'Contact', path: '/contact', icon: 'contact' },
   ] },
 ]
 
@@ -193,6 +194,11 @@ watch(remoteMenus, (value) => {
 const email = ref('sales@yqwiremesh.com')
 const phone = ref('')
 const s = (key: string, fallback: string) => settings.value[key] || fallback
+const brandText = computed(() => s('global.header.brandText', 'YQ Wire Mesh'))
+const ctaUrl = computed(() => {
+  const value = s('global.header.ctaUrl', '/contact')
+  return value.startsWith('/') ? value : '/contact'
+})
 
 function hasPanel(menu: any): boolean {
   return !!(menu.categories || (menu.children && menu.children.length))
@@ -314,6 +320,7 @@ onUnmounted(() => {
 .logo-img { height: 48px; width: auto; object-fit: contain; }
 .logo-mark { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--color-primary-deep); display: inline-flex; align-items: baseline; gap: 6px; }
 .logo-mark .logo-sub { font-size: 15px; color: var(--color-text-heading); font-weight: 600; }
+.brand-text { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--color-primary-deep); white-space: nowrap; }
 .head-cta { justify-self: end; padding: 10px 18px; font-size: 12px; white-space: nowrap; }
 
 .main-nav { display: flex; align-items: center; justify-content: center; gap: 32px; }

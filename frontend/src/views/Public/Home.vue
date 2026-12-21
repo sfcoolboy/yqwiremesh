@@ -3,21 +3,37 @@
     <PublicHeader />
 
     <!-- Hero -->
-    <section class="hero">
-      <div class="hero-bg" :style="heroImage ? { backgroundImage: `url(${heroImage})` } : {}"></div>
-      <div class="hero-overlay"></div>
+    <section class="hero" @mouseenter="pauseHero" @mouseleave="resumeHero">
+      <div
+        v-for="(slide, index) in slides"
+        v-show="index === currentSlide"
+        :key="slide.imageUrl + index"
+        class="hero-bg"
+        :style="{ backgroundImage: `url(${slide.imageUrl})` }"
+      />
+      <div v-if="!slides.length" class="hero-bg hero-bg-fallback" />
+      <div class="hero-overlay" />
       <div class="yq-container hero-inner">
         <span class="hero-kicker">{{ s('home.hero.kicker', 'EST. 2005 · ANPING, CHINA') }}</span>
-        <h1>{{ heroTitle }}</h1>
-        <p>{{ heroSubtitle }}</p>
-        <div class="hero-actions">
-          <RouterLink to="/products" class="yq-btn yq-btn-primary">{{ s('home.hero.primaryCta', 'Explore Products') }}</RouterLink>
-          <RouterLink to="/about#contact" class="yq-btn hero-ghost">{{ s('home.hero.secondaryCta', 'Request a Quote') }}</RouterLink>
+        <h1>{{ currentSlideData.title || heroTitle }}</h1>
+        <p>{{ currentSlideData.subtitle || heroSubtitle }}</p>
+      </div>
+      <div v-if="slides.length > 1" class="hero-controls">
+        <button aria-label="Previous slide" @click="prevSlide">‹</button>
+        <div class="hero-dots">
+          <button
+            v-for="index in slides.length"
+            :key="'dot-' + index"
+            :class="{ active: index - 1 === currentSlide }"
+            :aria-label="`Go to slide ${index}`"
+            @click="goSlide(index - 1)"
+          />
         </div>
+        <button aria-label="Next slide" @click="nextSlide">›</button>
       </div>
     </section>
 
-    <!-- Stats band -->
+    <!-- Stats -->
     <section class="stats-band">
       <div class="yq-container stats-grid">
         <div v-for="item in stats" :key="item.label" class="stat-card">
@@ -27,131 +43,122 @@
       </div>
     </section>
 
-    <!-- Products -->
-    <section class="yq-band-lg">
-      <div class="yq-container">
-        <div class="yq-section-head">
-          <h2>{{ s('home.products.title', 'Featured Products') }}</h2>
-          <RouterLink to="/products" class="yq-more">{{ s('home.products.cta', 'View All Products') }} ›</RouterLink>
+    <!-- Featured -->
+    <section class="yq-band-lg featured-band">
+      <div class="featured-inner">
+        <div class="section-heading">
+          <h2>{{ s('home.featured.title', 'Featured Solutions') }}</h2>
         </div>
-        <div v-if="homeProducts.length" class="yq-grid-4">
+        <div class="featured-grid">
           <RouterLink
-            v-for="p in homeProducts"
-            :key="p.id"
-            :to="`/products/${p.categorySlug || 'products'}/${p.slug}`"
-            class="yq-product-card"
+            v-for="item in featuredCards"
+            :key="item.key"
+            :to="item.link"
+            class="featured-card"
           >
-            <div class="thumb">
-              <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.name" loading="lazy" />
+            <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.title" loading="lazy" />
+            <div v-else class="featured-placeholder" />
+            <div class="featured-copy">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.subtitle }}</p>
+              <span>{{ s('home.featured.button', 'Learn More') }} →</span>
             </div>
-            <div class="name">{{ p.name }}</div>
-            <span class="more">{{ s('global.more', 'MORE') }}</span>
           </RouterLink>
         </div>
-        <div v-else class="yq-empty">{{ s('home.products.empty', 'Products are being updated. Please check back soon.') }}</div>
       </div>
     </section>
 
-    <!-- Applications -->
-    <section class="yq-band-lg yq-band-subtle">
+    <!-- Industry Applications -->
+    <section class="yq-band-lg applications-band">
       <div class="yq-container">
-        <div class="yq-section-head">
-          <h2>{{ s('home.apps.title', 'Industry Applications') }}</h2>
+        <div class="section-heading">
+          <h2>{{ s('home.applications.title', 'Industry Applications') }}</h2>
+          <p v-if="s('home.applications.subtitle', '')">{{ s('home.applications.subtitle', '') }}</p>
         </div>
-        <div class="app-grid">
-          <div v-for="(app, i) in applications" :key="i" class="app-card">
-            <div class="app-icon" aria-hidden="true">
-              <svg v-if="i === 0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" /></svg>
-              <svg v-else-if="i === 1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 20h20M4 20V9l4-4h8l4 4v11M8 9h8M8 13h8" /></svg>
-              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" /></svg>
-            </div>
+        <div class="application-grid">
+          <div v-for="(app, index) in applications" :key="index" class="application-card">
+            <img v-if="app.imageUrl" :src="app.imageUrl" :alt="app.title" loading="lazy" />
+            <div v-else class="application-icon">{{ String(index + 1).padStart(2, '0') }}</div>
             <h3>{{ app.title }}</h3>
             <p>{{ app.desc }}</p>
-            <RouterLink to="/products" class="yq-more">{{ s('global.readMore', 'Read more') }} ›</RouterLink>
+            <RouterLink to="/products">{{ s('global.readMore', 'Read more') }} →</RouterLink>
           </div>
         </div>
       </div>
     </section>
 
     <!-- About -->
-    <section class="yq-band-lg">
-      <div class="yq-container about-grid">
-        <div class="about-media yq-zoom-media">
-          <img v-if="aboutImage" :src="aboutImage" alt="YQ Wire Mesh production facility" loading="lazy" />
-          <div v-else class="media-placeholder"></div>
-        </div>
+    <section class="about-band">
+      <div
+        class="about-bg"
+        :style="aboutImage ? { backgroundImage: `url(${aboutImage})` } : {}"
+      />
+      <div class="about-overlay" />
+      <div class="about-inner">
         <div class="about-copy">
-          <span class="yq-kicker">{{ s('home.about.kicker', 'About YQ Wire Mesh') }}</span>
+          <span class="about-kicker">{{ s('home.about.kicker', 'About YQ Wire Mesh') }}</span>
           <h2>{{ s('home.about.title', 'Manufacturing metal solutions since 2005') }}</h2>
-          <p>{{ s('home.about.p1', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.') }}</p>
-          <p>{{ s('home.about.p2', 'Our 20,000 m² facility combines CNC cutting, automated welding and hot-dip galvanizing with in-house quality control on every batch.') }}</p>
-          <RouterLink to="/about" class="yq-btn yq-btn-outline">{{ s('home.about.cta', 'Learn More') }}</RouterLink>
+          <p>{{ s('home.about.subtitle', s('home.about.p1', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.')) }}</p>
+          <div v-if="aboutTags.length" class="about-tags">
+            <span v-for="tag in aboutTags" :key="tag">{{ tag }}</span>
+          </div>
+          <RouterLink :to="s('home.about.link', '/about')" class="yq-btn about-btn">
+            {{ s('home.about.cta', 'Learn More') }}
+          </RouterLink>
         </div>
-      </div>
-    </section>
-
-    <!-- Strength / Quality -->
-    <section class="quality-band">
-      <div class="quality-bg" :style="qualityImage ? { backgroundImage: `url(${qualityImage})` } : {}"></div>
-      <div class="quality-overlay"></div>
-      <div class="yq-container quality-inner">
-        <div>
-          <span class="quality-kicker">{{ s('home.quality.kicker', 'Quality Control') }}</span>
-          <h2>{{ s('home.quality.title', 'Quality first. Service foremost.') }}</h2>
-          <p>{{ s('home.quality.desc', 'Delivering high-quality metal products is the heart of what we do. Every batch passes dimensional, coating and load checks before shipment, backed by full traceability from raw material to delivery.') }}</p>
-        </div>
-        <RouterLink to="/factory" class="yq-btn quality-btn">{{ s('home.quality.cta', 'View Our Factory') }}</RouterLink>
       </div>
     </section>
 
     <!-- News -->
-    <section class="yq-band-lg">
-      <div class="yq-container">
-        <div class="yq-section-head">
+    <section class="yq-band-lg news-band">
+      <div class="news-inner">
+        <div class="section-heading">
           <h2>{{ s('home.news.title', 'News & Insights') }}</h2>
-          <RouterLink to="/news" class="yq-more">{{ s('home.news.cta', 'View All News') }} ›</RouterLink>
+          <p v-if="s('home.news.subtitle', '')">{{ s('home.news.subtitle', '') }}</p>
         </div>
-        <div v-if="recentNews.length" class="news-grid">
-          <RouterLink v-for="n in recentNews" :key="n.id" :to="`/news/${n.slug}`" class="home-news-card">
-            <div class="thumb yq-zoom-media">
-              <img v-if="n.coverImageUrl" :src="n.coverImageUrl" :alt="n.title" loading="lazy" />
-              <div v-else class="media-placeholder"></div>
-            </div>
-            <div class="body">
-              <span class="date">{{ formatDate(n.publishDate) }}</span>
-              <h3>{{ n.title }}</h3>
-              <span class="yq-more">{{ s('global.readMore', 'Read more') }} ›</span>
-            </div>
-          </RouterLink>
-        </div>
+        <HomeNewsTabs v-if="homeNews.length >= 3" :tabs="homeNews" />
         <div v-else class="yq-empty">{{ s('home.news.empty', 'News is being updated. Please check back soon.') }}</div>
       </div>
     </section>
 
-    <!-- FAQ -->
-    <section class="yq-band-lg yq-band-subtle">
-      <div class="yq-container faq-grid">
-        <div>
-          <span class="yq-kicker">{{ s('home.faq.kicker', 'FAQ') }}</span>
-          <h2 class="faq-title">{{ s('home.faq.title', 'Frequently Asked Questions') }}</h2>
+    <!-- Factory Display -->
+    <section class="yq-band-lg factory-band">
+      <div class="yq-container">
+        <div class="section-heading">
+          <h2>{{ s('home.factory.title', 'Factory Display') }}</h2>
         </div>
-        <div class="faq-list">
-          <details v-for="(f, i) in faqs" :key="i" class="faq-item">
-            <summary>{{ f.q }}</summary>
-            <p>{{ f.a }}</p>
-          </details>
+        <div v-if="factoryImages.length" class="factory-grid">
+          <RouterLink v-for="(image, index) in factoryImages.slice(0, 4)" :key="image.id" to="/factory" class="factory-card">
+            <img :src="image.imageUrl" :alt="image.caption || `Factory image ${index + 1}`" loading="lazy" />
+            <span v-if="image.caption">{{ image.caption }}</span>
+          </RouterLink>
+        </div>
+        <div class="factory-cta">
+          <RouterLink to="/factory" class="yq-btn yq-btn-primary">{{ s('home.factory.cta', 'More Display') }}</RouterLink>
         </div>
       </div>
     </section>
 
-    <!-- CTA -->
-    <section class="yq-cta-band">
-      <div class="yq-container yq-cta-inner">
-        <div>
-          <h2>{{ s('home.cta.title', 'Ready to work with us?') }}</h2>
-          <p>{{ s('home.cta.desc', 'Send your specification and quantity — our team replies within 24 hours.') }}</p>
+    <!-- Partners -->
+    <section v-if="partners.length" class="yq-band partners-band">
+      <div class="yq-container">
+        <div class="section-heading">
+          <h2>{{ s('home.partners.title', 'Our Partners') }}</h2>
         </div>
-        <RouterLink to="/about#contact" class="yq-btn cta-btn">{{ s('home.cta.button', 'Get a Quote') }}</RouterLink>
+        <div class="partner-grid">
+          <component
+            :is="partner.linkUrl ? 'a' : 'div'"
+            v-for="(partner, index) in partners.slice(0, 15)"
+            :key="partner.id || index"
+            :href="partner.linkUrl || undefined"
+            class="partner-card"
+            :target="partner.linkUrl ? '_blank' : undefined"
+            :rel="partner.linkUrl ? 'noopener' : undefined"
+          >
+            <img v-if="partner.imageUrl" :src="partner.imageUrl" :alt="partner.title || `Partner ${index + 1}`" loading="lazy" />
+            <span v-else>{{ partner.title || `Partner ${index + 1}` }}</span>
+          </component>
+        </div>
       </div>
     </section>
 
@@ -160,14 +167,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useHead } from '@unhead/vue'
 import { RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
-import { breadcrumb, faqPage, organization } from '../../composables/useMeta'
+import HomeNewsTabs from '../../components/HomeNewsTabs.vue'
+import { breadcrumb, organization } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
+
+interface HomeNewsTab {
+  newsId: number
+  title: string
+  slug: string
+  images: Array<{ url: string; alt?: string }>
+}
 
 const { data: settings } = useSsrData<Record<string, string>>(
   'home.settings',
@@ -180,28 +195,35 @@ const { data: settings } = useSsrData<Record<string, string>>(
   },
   {}
 )
-const { data: products } = useSsrData<any[]>(
-  'home.productsList',
+
+const { data: homeImages } = useSsrData<{
+  featured: any[]
+  applications: any[]
+  partners: any[]
+  slides: any[]
+}>(
+  'home.assets',
   async () => {
     try {
-      return await api.products.list()
+      const [featured, applications, partners, slides] = await Promise.all([
+        api.factoryImages.listByType('home-featured'),
+        api.factoryImages.listByType('home-application'),
+        api.factoryImages.listByType('home-partner'),
+        api.factoryImages.listByType('home-slide'),
+      ])
+      return {
+        featured: Array.isArray(featured) ? featured : [],
+        applications: Array.isArray(applications) ? applications : [],
+        partners: Array.isArray(partners) ? partners : [],
+        slides: Array.isArray(slides) ? slides : [],
+      }
     } catch {
-      return []
+      return { featured: [], applications: [], partners: [], slides: [] }
     }
   },
-  []
+  { featured: [], applications: [], partners: [], slides: [] }
 )
-const { data: recentNews } = useSsrData<any[]>(
-  'home.recentNews',
-  async () => {
-    try {
-      return (await api.news.list()).slice(0, 3)
-    } catch {
-      return []
-    }
-  },
-  []
-)
+
 const { data: pageHeroes } = useSsrData<any[]>(
   'home.pageHeroes',
   async () => {
@@ -216,54 +238,147 @@ const { data: pageHeroes } = useSsrData<any[]>(
   []
 )
 
+const { data: homeNews } = useSsrData<HomeNewsTab[]>(
+  'home.newsTabs',
+  async () => {
+    try {
+      const list = await api.homeNews.publicList()
+      return Array.isArray(list) ? list : []
+    } catch {
+      return []
+    }
+  },
+  []
+)
+
+const { data: factoryImages } = useSsrData<any[]>(
+  'home.factoryImages',
+  async () => {
+    try {
+      return await api.factoryImages.forFactory()
+    } catch {
+      return []
+    }
+  },
+  []
+)
+
 const s = (key: string, fallback: string) => settings.value[key] || fallback
 
-const heroImage = computed(() => {
-  const h = pageHeroes.value.find((p: any) => p.page === 'home')
-  return h?.imageUrl || ''
+const aboutImage = computed(() => {
+  const configured = pageHeroes.value.find((p: any) => p.type === 'home-img' && p.page === 'about')
+  return configured?.imageUrl || ''
 })
+
+const aboutTags = computed(() =>
+  s('home.about.tags', '')
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+)
+
+const slides = computed(() => {
+  const configured = (homeImages.value.slides || []).filter((item: any) => item.imageUrl)
+  if (configured.length) {
+    return configured.map((item: any) => ({
+      imageUrl: item.imageUrl,
+      title: item.title || '',
+      subtitle: item.subtitle || '',
+      linkUrl: item.linkUrl || '',
+    }))
+  }
+  const fallback = pageHeroes.value.find((p: any) => p.page === 'home')
+  return fallback?.imageUrl
+    ? [{ imageUrl: fallback.imageUrl, title: '', subtitle: '', linkUrl: '' }]
+    : []
+})
+
+const activeSlide = ref(0)
+const currentSlide = computed(() => {
+  if (!slides.value.length) return 0
+  return Math.min(activeSlide.value, slides.value.length - 1)
+})
+const currentSlideData = computed(() => slides.value[currentSlide.value] || { title: '', subtitle: '' })
 const heroTitle = computed(() => settings.value['hero.title'] || 'Professional Metal Grating & Wire Mesh Solutions')
 const heroSubtitle = computed(() => settings.value['hero.subtitle'] || 'Trusted by builders and contractors worldwide since 2005.')
 
-const homeProducts = computed(() => products.value.filter((p: any) => p.imageUrl).slice(0, 6))
+let heroTimer: ReturnType<typeof setInterval> | null = null
+let heroPaused = false
 
-const applications = computed(() => [
-  {
-    title: s('home.apps.1.title', 'Construction & Infrastructure'),
-    desc: s('home.apps.1.desc', 'Steel grating and galvanized wire for platforms, walkways and structural reinforcement.'),
-  },
-  {
-    title: s('home.apps.2.title', 'Industrial Platforms'),
-    desc: s('home.apps.2.desc', 'Durable grating solutions for factories, power plants and processing facilities.'),
-  },
-  {
-    title: s('home.apps.3.title', 'Fencing & Security'),
-    desc: s('home.apps.3.desc', 'Welded mesh and wire products for perimeter protection and enclosure systems.'),
-  },
-])
+function goSlide(index: number) {
+  if (!slides.value.length) return
+  activeSlide.value = (index + slides.value.length) % slides.value.length
+}
+function prevSlide() {
+  goSlide(currentSlide.value - 1)
+}
+function nextSlide() {
+  goSlide(currentSlide.value + 1)
+}
+function pauseHero() {
+  heroPaused = true
+}
+function resumeHero() {
+  heroPaused = false
+}
+function startHeroTimer() {
+  if (heroTimer) clearInterval(heroTimer)
+  if (slides.value.length < 2) return
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const seconds = Math.max(3, Number(settings.value['home.hero.autoplaySeconds'] || 5))
+  heroTimer = setInterval(() => {
+    if (!heroPaused) nextSlide()
+  }, seconds * 1000)
+}
 
-const aboutImage = computed(() => {
-  const h = pageHeroes.value.find((p: any) => p.type === 'home-img' && p.page === 'about')
-  return h?.imageUrl || ''
-})
-const qualityImage = computed(() => {
-  const configured = pageHeroes.value.find((p: any) => p.type === 'home-img' && p.page === 'quality')
-  return configured?.imageUrl || settings.value['home.quality.image'] || ''
+onMounted(startHeroTimer)
+onUnmounted(() => {
+  if (heroTimer) clearInterval(heroTimer)
 })
 
 const stats = computed(() => [
-  { value: s('home.stats.years', '18+'), label: s('home.stats.years_label', 'Years of Experience') },
-  { value: s('home.stats.area', '20K m²'), label: s('home.stats.area_label', 'Production Area') },
-  { value: s('home.stats.countries', '50+'), label: s('home.stats.countries_label', 'Export Countries') },
-  { value: s('home.stats.cert', 'ISO'), label: s('home.stats.cert_label', 'Quality System') },
+  { value: s('home.stats.years', '19+'), label: s('home.stats.years_label', 'Years of Experience') },
+  { value: s('home.stats.area', '12h'), label: s('home.stats.area_label', 'Response Time') },
+  { value: s('home.stats.countries', '150+'), label: s('home.stats.countries_label', 'Export Countries') },
+  { value: s('home.stats.cert', '50GW'), label: s('home.stats.cert_label', 'Annual Capacity') },
 ])
 
-const faqs = computed(() => [
-  { q: s('home.faq.1.q', 'Where is your factory located?'), a: s('home.faq.1.a', 'Our factory is in No. 229, Chengnan Industrial Park, Anping County, Hebei, China — the hometown of wire mesh.') },
-  { q: s('home.faq.2.q', 'What products do you manufacture?'), a: s('home.faq.2.a', 'We manufacture steel grating and galvanized steel wire, plus custom sizes on request.') },
-  { q: s('home.faq.3.q', 'How do you control quality?'), a: s('home.faq.3.a', 'Every batch goes through dimensional, coating and load inspection before packing and shipment.') },
-  { q: s('home.faq.4.q', 'Can you support custom specifications?'), a: s('home.faq.4.a', 'Yes. Send drawings or samples and we will confirm material, finish, tolerance and lead time.') },
-])
+const featuredCards = computed(() => {
+  const images = homeImages.value.featured || []
+  const fallback = [
+    { title: 'Steel Grating', subtitle: 'Platforms, walkways and industrial flooring.', link: '/products/steel-grating' },
+    { title: 'Galvanized Steel Wire', subtitle: 'Reliable wire for construction and energy projects.', link: '/products/galvanized-steel-wire' },
+    { title: 'Accessories', subtitle: 'Supporting components for complete installations.', link: '/accessories' },
+  ]
+  return fallback.map((item, index) => {
+    const image = images[index]
+    return {
+      key: image?.id || item.title,
+      title: image?.title || item.title,
+      subtitle: image?.subtitle || item.subtitle,
+      imageUrl: image?.imageUrl || '',
+      link: image?.linkUrl || item.link,
+    }
+  })
+})
+
+const applications = computed(() => {
+  const images = homeImages.value.applications || []
+  const fallback = [
+    { title: 'Construction & Infrastructure', desc: 'Steel grating and galvanized wire for platforms, walkways and structural reinforcement.' },
+    { title: 'Industrial Platforms', desc: 'Durable grating solutions for factories, power plants and processing facilities.' },
+    { title: 'Fencing & Security', desc: 'Welded mesh and wire products for perimeter protection and enclosure systems.' },
+    { title: 'Energy & Utility', desc: 'Corrosion-resistant metal products for demanding outdoor environments.' },
+    { title: 'Transport & Municipal', desc: 'Custom fabricated solutions for public infrastructure and transport projects.' },
+  ]
+  return fallback.map((item, index) => ({
+    title: s(`home.applications.${index + 1}.title`, item.title),
+    desc: s(`home.applications.${index + 1}.desc`, item.desc),
+    imageUrl: images[index]?.imageUrl || '',
+  }))
+})
+
+const partners = computed(() => homeImages.value.partners || [])
 
 useHead({
   title: () => s('seo.home.title', "Anping Yuanquan Metals Int'l Co., Ltd. | Steel Grating & Galvanized Wire"),
@@ -271,101 +386,126 @@ useHead({
   script: () => [
     {
       type: 'application/ld+json',
-      innerHTML: JSON.stringify([organization(settings.value), faqPage(faqs.value), breadcrumb(['Home'], '/')]),
+      innerHTML: JSON.stringify([organization(settings.value), breadcrumb(['Home'], '/')]),
     },
   ],
 })
-
-const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 </script>
 
 <style scoped>
 .media-placeholder { width: 100%; height: 100%; background: var(--color-bg-card); }
 
 /* Hero */
-.hero { position: relative; min-height: 480px; display: flex; align-items: center; overflow: hidden; background: var(--color-primary-deep); color: #fff; }
+.hero { position: relative; height: 640px; min-height: 520px; display: flex; align-items: center; overflow: hidden; background: var(--color-primary-deep); color: #fff; }
 .hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
-.hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 40, 86, 0.86) 0%, rgba(0, 40, 86, 0.5) 52%, rgba(0, 40, 86, 0.12) 100%); }
+.hero-bg-fallback { background: linear-gradient(120deg, #002856, #005b9f 55%, #00a2e9); }
+.hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 40, 86, .88) 0%, rgba(0, 40, 86, .52) 52%, rgba(0, 40, 86, .12) 100%); }
 .hero-inner { position: relative; z-index: 2; padding: 80px 24px; }
-.hero-kicker { display: inline-block; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-primary-light); margin-bottom: 14px; }
-.hero h1 { font-size: 48px; font-weight: 700; line-height: 1.5; color: #fff; max-width: 720px; margin-bottom: 16px; }
-.hero p { font-size: 18px; line-height: 27px; color: rgba(255, 255, 255, 0.8); max-width: 560px; margin-bottom: 28px; }
-.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.hero-ghost { border-color: rgba(255, 255, 255, 0.7); color: #fff; }
-.hero-ghost:hover { background: #fff; color: var(--color-primary-deep); }
+.hero-kicker { display: inline-block; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--color-primary-light); margin-bottom: 14px; }
+.hero h1 { font-size: 48px; font-weight: 700; line-height: 1.25; color: #fff; max-width: 760px; margin-bottom: 16px; }
+.hero p { font-size: 18px; line-height: 1.6; color: rgba(255, 255, 255, .84); max-width: 620px; margin: 0; }
+.hero-controls { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; z-index: 3; }
+.hero-controls > button { width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, .65); background: rgba(0, 0, 0, .16); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.hero-dots { display: flex; align-items: center; gap: 8px; }
+.hero-dots button { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; background: transparent; padding: 0; cursor: pointer; }
+.hero-dots button.active { background: #fff; width: 24px; border-radius: 5px; }
+
+/* Section heading */
+.section-heading { text-align: center; margin-bottom: 34px; }
+.section-heading h2 { position: relative; display: inline-block; padding-bottom: 14px; font-size: 32px; line-height: 1.25; font-weight: 700; color: #002856; }
+.section-heading h2::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 58px; height: 3px; background: var(--color-primary); transform: translateX(-50%); }
+.section-heading p { margin: 12px auto 0; max-width: 760px; color: var(--color-text-muted); font-size: 15px; line-height: 1.65; }
 
 /* Stats */
 .stats-band { background: #fff; border-bottom: 1px solid var(--color-border); padding: 30px 0; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
-.stat-card { text-align: center; padding: 6px 12px; border-left: 1px solid var(--color-border); }
-.stat-card:first-child { border-left: 0; }
-.stat-card strong { display: block; font-size: 30px; font-weight: 700; color: var(--color-primary-deep); line-height: 1.2; }
+.stat-card { text-align: center; padding: 6px 12px; }
+.stat-card strong { display: block; font-size: 34px; font-weight: 700; color: var(--color-primary-deep); line-height: 1.2; }
 .stat-card span { display: block; margin-top: 4px; font-size: 13px; color: var(--color-text-muted); }
 
+/* Featured */
+.featured-band { padding-left: 0; padding-right: 0; }
+.featured-inner { max-width: 1920px; margin: 0 auto; padding: 0 24px; }
+.featured-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.featured-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #e9eef2; text-decoration: none; }
+.featured-card img, .featured-placeholder { width: 100%; height: 100%; object-fit: cover; display: block; }
+.featured-placeholder { background: linear-gradient(135deg, #1d4b70, #002856); }
+.featured-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 40, 86, .06) 30%, rgba(0, 40, 86, .82) 100%); }
+.featured-copy { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 22px; text-align: left; color: #fff; }
+.featured-copy h3 { font-size: 24px; line-height: 1.25; color: #fff; margin-bottom: 8px; }
+.featured-copy p { font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .86); margin-bottom: 12px; }
+.featured-copy span { font-size: 13px; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .7); padding-bottom: 2px; }
+
 /* Applications */
-.app-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.app-card { background: #fff; padding: 26px 24px; border: 1px solid var(--color-border); display: flex; flex-direction: column; align-items: flex-start; }
-.app-icon { width: 42px; height: 42px; border: 1px solid var(--color-border); color: var(--color-primary); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
-.app-icon svg { width: 24px; height: 24px; }
-.app-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--color-text-heading); }
-.app-card p { font-size: 14px; line-height: 1.65; color: var(--color-text-muted); margin-bottom: 14px; flex: 1; }
+.applications-band { background: linear-gradient(180deg, #f7f9fa 0%, #eef2f4 100%); }
+.application-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+.application-card { background: #fff; padding: 20px 18px 24px; min-height: 250px; display: flex; flex-direction: column; }
+.application-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 14px; }
+.application-icon { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #cfe5ef; color: var(--color-primary); font-weight: 700; margin-bottom: 16px; }
+.application-card h3 { font-size: 18px; color: #002856; margin-bottom: 8px; }
+.application-card p { font-size: 13px; line-height: 1.6; color: #6d7780; flex: 1; margin-bottom: 14px; }
+.application-card a { font-size: 13px; color: var(--color-primary); text-decoration: none; }
 
 /* About */
-.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
-.about-media { aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-bg-card); }
-.about-media img { width: 100%; height: 100%; object-fit: cover; }
-.about-copy h2 { font-size: 20px; font-weight: 700; margin: 10px 0 14px; }
-.about-copy p { font-size: 18px; line-height: 27px; color: var(--color-text-muted); margin-bottom: 14px; }
-.about-copy .yq-btn { margin-top: 8px; }
-
-/* Quality */
-.quality-band { position: relative; min-height: 320px; display: flex; align-items: center; overflow: hidden; background: var(--color-primary-deep); color: #fff; }
-.quality-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
-.quality-overlay { position: absolute; inset: 0; background: rgba(0, 40, 86, 0.82); }
-.quality-inner { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 60px 24px; }
-.quality-kicker { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-primary-light); }
-.quality-inner h2 { color: #fff; font-size: 20px; font-weight: 700; margin: 10px 0 12px; }
-.quality-inner p { color: rgba(255, 255, 255, 0.8); font-size: 18px; line-height: 27px; max-width: 620px; }
-.quality-btn { background: #fff; color: var(--color-primary-deep); flex-shrink: 0; }
-.quality-btn:hover { background: var(--color-primary); color: #fff; }
+.about-band { position: relative; min-height: 480px; display: flex; align-items: center; overflow: hidden; background: #002856; color: #fff; }
+.about-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.about-overlay { position: absolute; inset: 0; background: rgba(0, 40, 86, .78); }
+.about-inner { position: relative; z-index: 2; width: 100%; max-width: 1440px; margin: 0 auto; padding: 64px 24px; }
+.about-copy { max-width: 660px; }
+.about-kicker { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #8ed8ff; }
+.about-copy h2 { font-size: 34px; line-height: 1.3; color: #fff; margin: 12px 0 18px; }
+.about-copy p { font-size: 17px; line-height: 1.7; color: rgba(255, 255, 255, .84); margin-bottom: 18px; }
+.about-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.about-tags span { border: 1px solid rgba(255, 255, 255, .4); padding: 6px 10px; font-size: 12px; color: #fff; }
+.about-btn { background: #fff; color: #002856; }
+.about-btn:hover { background: var(--color-primary); color: #fff; }
 
 /* News */
-.news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.home-news-card { display: flex; flex-direction: column; background: #fff; }
-.home-news-card .thumb { aspect-ratio: 16 / 10; background: var(--color-bg-card); overflow: hidden; }
-.home-news-card .thumb img { width: 100%; height: 100%; object-fit: cover; }
-.home-news-card .body { padding: 14px 0 0; }
-.home-news-card .date { font-size: 12px; color: var(--color-text-muted); }
-.home-news-card h3 { font-size: 16px; font-weight: 400; line-height: 1.4; color: var(--color-text-heading); margin: 6px 0 8px; }
+.news-band { padding-left: 0; padding-right: 0; background: #fff; }
+.news-inner { max-width: 1800px; margin: 0 auto; padding: 0 24px; }
 
-/* FAQ */
-.faq-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 48px; align-items: start; }
-.faq-title { font-size: 20px; font-weight: 700; margin-top: 10px; }
-.faq-list { border-top: 1px solid var(--color-border); }
-.faq-item { border-bottom: 1px solid var(--color-border); }
-.faq-item summary { cursor: pointer; padding: 16px 28px 16px 0; font-size: 16px; color: var(--color-text-heading); list-style: none; position: relative; }
-.faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after { content: '+'; position: absolute; right: 0; top: 14px; color: var(--color-primary); font-size: 18px; }
-.faq-item[open] summary::after { content: '\2212'; }
-.faq-item p { padding: 0 0 16px; font-size: 14px; line-height: 1.7; color: var(--color-text-muted); }
+/* Factory */
+.factory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.factory-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #eef2f4; text-decoration: none; }
+.factory-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s ease; }
+.factory-card:hover img { transform: scale(1.04); }
+.factory-card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px; color: #fff; font-size: 13px; background: linear-gradient(0deg, rgba(0, 40, 86, .78), transparent); }
+.factory-cta { text-align: center; margin-top: 28px; }
 
-/* CTA */
-.cta-btn { background: #fff; color: var(--color-primary-deep); flex-shrink: 0; }
-.cta-btn:hover { background: var(--color-primary); color: #fff; }
+/* Partners */
+.partners-band { background: #f7f9fa; }
+.partner-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.partner-card { min-height: 100px; border: 1px solid #e2e7ea; background: #fff; display: flex; align-items: center; justify-content: center; padding: 18px; text-decoration: none; color: #002856; font-size: 14px; text-align: center; }
+.partner-card img { max-width: 100%; max-height: 58px; object-fit: contain; }
 
+@media (max-width: 1200px) {
+  .application-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .partner-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .featured-copy h3 { font-size: 20px; }
+}
 @media (max-width: 992px) {
-  .app-grid, .news-grid { grid-template-columns: repeat(2, 1fr); }
-  .about-grid, .faq-grid { grid-template-columns: 1fr; gap: 32px; }
+  .hero { height: 540px; }
+  .hero h1 { font-size: 38px; }
+  .featured-grid { grid-template-columns: 1fr; }
+  .featured-card { aspect-ratio: 16 / 9; }
+  .application-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .factory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .partner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
-  .hero { min-height: 0; }
-  .hero-inner { padding: 56px 16px; }
+  .hero { height: auto; min-height: 480px; }
+  .hero-inner { padding: 72px 16px 110px; }
   .hero h1 { font-size: 30px; }
-  .hero p { font-size: 16px; line-height: 24px; }
+  .hero p { font-size: 16px; }
   .stats-grid { grid-template-columns: 1fr 1fr; row-gap: 18px; }
-  .stat-card:nth-child(3) { border-left: 0; }
-  .app-grid, .news-grid { grid-template-columns: 1fr; }
-  .quality-inner { flex-direction: column; align-items: flex-start; padding: 40px 16px; }
-  .about-copy h2, .faq-title, .quality-inner h2 { font-size: 21px; }
+  .section-heading h2 { font-size: 24px; }
+  .featured-inner, .news-inner { padding: 0 16px; }
+  .featured-card { aspect-ratio: 4 / 5; }
+  .featured-copy { left: 20px; top: auto; bottom: 20px; text-align: left; }
+  .application-grid, .factory-grid { grid-template-columns: 1fr; }
+  .partner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-copy h2 { font-size: 26px; }
+  .about-copy p { font-size: 15px; }
+  .about-inner { padding: 48px 16px; }
 }
 </style>

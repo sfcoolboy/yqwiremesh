@@ -50,7 +50,7 @@
             <th>客户所在公司</th>
             <th>客户邮箱</th>
             <th>客户所在国家/地区</th>
-            <th>客户感兴趣产品</th>
+            <th>电话 / WhatsApp / WeChat</th>
             <th>询单内容</th>
             <th>来源</th>
             <th>IP地址</th>
@@ -67,7 +67,7 @@
             <td>{{ q.company || '—' }}</td>
             <td><a :href="`mailto:${q.email}`">{{ q.email }}</a></td>
             <td>{{ q.country || '—' }}</td>
-            <td>{{ q.interestedProduct || q.categoryId || '—' }}</td>
+            <td>{{ contactChannels(q) }}</td>
             <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
             <td><span class="badge source" :class="q.source || 'other'">{{ sourceLabel(q.source) }}</span></td>
             <td class="ip-cell">{{ q.ip || '—' }}</td>
@@ -99,7 +99,9 @@
           <div><label>客户所在公司</label><span>{{ detailTarget?.company || '—' }}</span></div>
           <div><label>客户邮箱</label><span><a :href="`mailto:${detailTarget?.email}`">{{ detailTarget?.email }}</a></span></div>
           <div><label>客户所在国家/地区</label><span>{{ detailTarget?.country || '—' }}</span></div>
-          <div><label>客户感兴趣产品</label><span>{{ detailTarget?.interestedProduct || detailTarget?.categoryId || '—' }}</span></div>
+          <div><label>电话</label><span>{{ detailTarget?.phone || '—' }}</span></div>
+          <div><label>WhatsApp</label><span>{{ detailTarget?.whatsapp || '—' }}</span></div>
+          <div><label>WeChat</label><span>{{ detailTarget?.wechat || '—' }}</span></div>
           <div><label>来源</label><span>{{ sourceLabel(detailTarget?.source) }}</span></div>
           <div><label>IP地址</label><span>{{ detailTarget?.ip || '—' }}</span></div>
           <div><label>状态</label><span>{{ statusLabel(detailTarget?.status) }}</span></div>
@@ -173,6 +175,11 @@ const detailOpen = ref(false)
 const detailTarget = ref<any>(null)
 
 const salesUsers = computed(() => users.value)
+
+function contactChannels(item: any): string {
+  const values = [item?.phone, item?.whatsapp, item?.wechat].filter(Boolean)
+  return values.length ? values.join(' / ') : '—'
+}
 
 async function load() {
   const [pageData, sourceData] = await Promise.all([

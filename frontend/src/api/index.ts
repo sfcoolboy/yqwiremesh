@@ -318,6 +318,12 @@ export const api = {
       return request('/admin/audit-logs?' + query.toString())
     },
   },
+  homeNews: {
+    adminList: () => request('/admin/home-news'),
+    save: (data: any) =>
+      request('/admin/home-news', { method: 'PUT', body: JSON.stringify(data) }),
+    publicList: () => request('/public/home-news'),
+  },
   factoryImages: {
     forFactory: () => request('/factory-images/for-factory'),
     list: () => request('/factory-images'),

@@ -1,5 +1,6 @@
 <template>
   <footer class="yq-footer">
+    <PublicSubscribe />
     <div class="footer-inner">
       <div class="footer-col">
         <h4>{{ s('global.footer.products.title', 'Products') }}</h4>
@@ -21,7 +22,7 @@
         <RouterLink to="/factory">{{ s('global.footer.services.quality', 'Quality Control') }}</RouterLink>
         <RouterLink to="/about">{{ s('global.footer.services.oem', 'OEM / ODM Support') }}</RouterLink>
         <RouterLink to="/factory">{{ s('global.footer.services.cert', 'Certifications') }}</RouterLink>
-        <RouterLink to="/about#contact">{{ s('global.footer.services.contact', 'Contact Us') }}</RouterLink>
+        <RouterLink to="/contact">{{ s('global.footer.services.contact', 'Contact Us') }}</RouterLink>
       </div>
 
       <div class="footer-col">
@@ -39,6 +40,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../api'
+import PublicSubscribe from './PublicSubscribe.vue'
 
 const settings = ref<Record<string, string>>({})
 const categories = ref<any[]>([])
