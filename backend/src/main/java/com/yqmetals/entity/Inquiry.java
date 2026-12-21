@@ -19,6 +19,8 @@ public class Inquiry {
     private String country;
     private String email;
     private String phone;
+    private String whatsapp;
+    private String wechat;
     private Long categoryId;
     private String interestedProduct;
     private String message;

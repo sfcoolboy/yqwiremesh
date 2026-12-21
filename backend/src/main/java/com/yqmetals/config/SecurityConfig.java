@@ -99,6 +99,7 @@ public class SecurityConfig implements WebMvcConfigurer {
                 .requestMatchers("/api/public/navigation").permitAll()
                 .requestMatchers("/api/public/nav-groups/**").permitAll()
                 .requestMatchers("/api/public/faq").permitAll()
+                .requestMatchers("/api/public/home-news").permitAll()
                 .requestMatchers("/api/public/pages", "/api/public/pages/**").permitAll()
                 .requestMatchers("/api/sitemap.xml").permitAll()
                 .requestMatchers("/sitemap.xml").permitAll()

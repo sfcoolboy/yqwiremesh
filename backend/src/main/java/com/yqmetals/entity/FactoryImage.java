@@ -16,10 +16,14 @@ public class FactoryImage {
     private Long id;
     private String imageUrl;
     private String caption;
+    private String title;
+    private String subtitle;
+    private String linkUrl;
     private Integer sort;
     private String type;
     private String page;
     private Boolean showOnFactory;
+    private Boolean enabled;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     @TableField(fill = FieldFill.UPDATE)

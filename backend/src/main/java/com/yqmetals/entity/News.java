@@ -31,6 +31,8 @@ public class News {
     private Boolean deleted;
     private String status;
     private LocalDateTime publishedAt;
+    private Boolean homeFeatured;
+    private Integer homeSort;
 }
 
 

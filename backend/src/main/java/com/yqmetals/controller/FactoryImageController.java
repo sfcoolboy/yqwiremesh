@@ -71,9 +71,12 @@ public class FactoryImageController {
         if (type != null) {
             return factoryImageService.findAll().stream()
                     .filter(img -> type.equals(img.getType()))
+                    .filter(this::isPubliclyEnabled)
                     .collect(Collectors.toList());
         }
-        return factoryImageService.findAll();
+        return factoryImageService.findAll().stream()
+                .filter(this::isPubliclyEnabled)
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/api/admin/factory-images")
@@ -102,6 +105,7 @@ public class FactoryImageController {
                     .collect(Collectors.toList());
         }
         return all.stream().filter(img -> "home-img".equals(img.getType()))
+                .filter(this::isPubliclyEnabled)
                 .collect(Collectors.toList());
     }
 
@@ -135,7 +139,12 @@ public class FactoryImageController {
         return factoryImageService.findAll().stream()
                 .filter(img -> "factory".equals(img.getType()))
                 .filter(img -> Boolean.TRUE.equals(img.getShowOnFactory()))
+                .filter(this::isPubliclyEnabled)
                 .collect(Collectors.toList());
+    }
+
+    private boolean isPubliclyEnabled(FactoryImage image) {
+        return image != null && !Boolean.FALSE.equals(image.getEnabled());
     }
 
     @DeleteMapping("/api/admin/factory-images/{id}")

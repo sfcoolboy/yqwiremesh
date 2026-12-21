@@ -55,6 +55,8 @@ public class InquiryController {
         inquiry.setCountry(req.country());
         inquiry.setEmail(req.email());
         inquiry.setPhone(req.phone());
+        inquiry.setWhatsapp(req.whatsapp());
+        inquiry.setWechat(req.wechat());
         inquiry.setCategoryId(req.categoryId());
         inquiry.setInterestedProduct(req.interestedProduct());
         inquiry.setMessage(req.message());
@@ -243,6 +245,8 @@ public class InquiryController {
                 + "\n客户所在公司：" + value(inquiry.getCompany())
                 + "\n客户邮箱：" + value(inquiry.getEmail())
                 + "\n客户电话：" + value(inquiry.getPhone())
+                + "\nWhatsApp：" + value(inquiry.getWhatsapp())
+                + "\nWeChat：" + value(inquiry.getWechat())
                 + "\n客户所在国家/地区：" + value(inquiry.getCountry())
                 + "\n客户感兴趣产品：" + value(inquiry.getInterestedProduct())
                 + "\n询单内容：" + value(inquiry.getMessage());
@@ -277,6 +281,8 @@ public class InquiryController {
             String country,
             @NotBlank @Email String email,
             String phone,
+            String whatsapp,
+            String wechat,
             Long categoryId,
             String interestedProduct,
             @NotBlank String message,

@@ -122,7 +122,35 @@ public class PublicSettingController {
             "seo.about.title", "seo.about.description",
             // FAQ 页面
             "faq.hero.title", "faq.hero.desc", "faq.empty", "faq.breadcrumb.about",
-            "faq.seo.title", "faq.seo.description"
+            "faq.seo.title", "faq.seo.description",
+            // 首页细节优化 / Contact（REQ-31）
+            "global.header.brandText", "global.header.ctaText", "global.header.ctaUrl",
+            "home.hero.autoplaySeconds",
+            "home.featured.title", "home.featured.button",
+            "home.applications.title", "home.applications.subtitle",
+            "home.applications.1.title", "home.applications.1.desc",
+            "home.applications.2.title", "home.applications.2.desc",
+            "home.applications.3.title", "home.applications.3.desc",
+            "home.applications.4.title", "home.applications.4.desc",
+            "home.applications.5.title", "home.applications.5.desc",
+            "home.about.subtitle", "home.about.tags", "home.about.link",
+            "home.news.title", "home.news.subtitle",
+            "home.factory.title", "home.factory.cta",
+            "home.partners.title",
+            "home.subscribe.title", "home.subscribe.subtitle", "home.subscribe.ctaText", "home.subscribe.ctaUrl",
+            "home.social.facebook.enabled", "home.social.facebook.url",
+            "home.social.tiktok.enabled", "home.social.tiktok.url",
+            "home.social.youtube.enabled", "home.social.youtube.url",
+            "home.social.x.enabled", "home.social.x.url",
+            "home.social.instagram.enabled", "home.social.instagram.url",
+            "home.social.linkedin.enabled", "home.social.linkedin.url",
+            "global.inquiry.phone.ph", "global.inquiry.whatsapp.ph",
+            "global.inquiry.wechat.ph", "global.inquiry.country.ph",
+            "contact.hero.title", "contact.hero.desc", "contact.intro",
+            "contact.address", "contact.phone", "contact.email",
+            "contact.map.image", "contact.map.alt", "contact.map.link",
+            "contact.form.title", "contact.form.desc",
+            "seo.contact.title", "seo.contact.description"
     );
 
     private final SettingService settingService;

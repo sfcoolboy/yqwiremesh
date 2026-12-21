@@ -68,6 +68,7 @@ public class SitemapController {
         sb.append("  <url><loc>").append(baseUrl).append("/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/products</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/about</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>\n");
+        sb.append("  <url><loc>").append(baseUrl).append("/contact</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/factory</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/news</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n");
         sb.append("  <url><loc>").append(baseUrl).append("/about/faq</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n");
