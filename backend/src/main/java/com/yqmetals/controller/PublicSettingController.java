@@ -119,7 +119,10 @@ public class PublicSettingController {
             "seo.products.title", "seo.products.description",
             "seo.news.title", "seo.news.description",
             "seo.factory.title", "seo.factory.description",
-            "seo.about.title", "seo.about.description"
+            "seo.about.title", "seo.about.description",
+            // FAQ 页面
+            "faq.hero.title", "faq.hero.desc", "faq.empty", "faq.breadcrumb.about",
+            "faq.seo.title", "faq.seo.description"
     );
 
     private final SettingService settingService;

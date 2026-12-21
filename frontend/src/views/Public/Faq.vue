@@ -2,14 +2,14 @@
   <div class="yq-main">
     <PublicHeader />
     <SubHead
-      title="FAQ"
-      desc="Answers to common questions about our products, services and ordering."
+      :title="s('faq.hero.title', 'FAQ')"
+      :desc="s('faq.hero.desc', 'Answers to common questions about our products, services and ordering.')"
       :crumbs="crumbs"
       variant="content"
     />
 
     <div class="yq-container yq-band faq-page">
-      <div v-if="loading" class="yq-loading">Loading...</div>
+      <div v-if="loading" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
       <div v-else-if="categories.length" class="faq-groups">
         <section v-for="category in categories" :id="category.slug" :key="category.id" class="faq-group">
           <h2>{{ category.name }}</h2>
@@ -22,7 +22,7 @@
           </details>
         </section>
       </div>
-      <div v-else class="yq-empty">FAQ content is being updated. Please check back soon or contact our team.</div>
+      <div v-else class="yq-empty">{{ s('faq.empty', 'FAQ content is being updated. Please check back soon or contact our team.') }}</div>
     </div>
 
     <PublicFooter />
@@ -39,6 +39,15 @@ import { api } from '../../api'
 import { useSsrData } from '../../composables/useSsrData'
 import { sanitizeHtml } from '../../utils/sanitize'
 
+const { data: settings } = useSsrData<Record<string, string>>(
+  'faq.settings',
+  async () => {
+    try { return await api.settings.publicGet() } catch { return {} }
+  },
+  {},
+)
+const s = (key: string, fallback: string) => settings.value[key] || fallback
+
 const { data: categories, loading } = useSsrData<any[]>(
   'faq.tree',
   async () => {
@@ -53,17 +62,18 @@ const { data: categories, loading } = useSsrData<any[]>(
 )
 
 onMounted(async () => {
+  try { settings.value = await api.settings.publicGet() } catch {}
   try {
     const list = await api.faq.publicTree()
     if (Array.isArray(list)) categories.value = list
   } catch {}
 })
 
-const crumbs = [
-  { label: 'Home', to: '/' },
-  { label: 'About Us', to: '/about' },
-  { label: 'FAQ' },
-]
+const crumbs = computed(() => [
+  { label: s('global.breadcrumb.home', 'Home'), to: '/' },
+  { label: s('faq.breadcrumb.about', 'About Us'), to: '/about' },
+  { label: s('faq.hero.title', 'FAQ') },
+])
 
 function answerHtml(html: string | null | undefined): string {
   return sanitizeHtml(html)
@@ -93,11 +103,11 @@ const faqSchema = computed(() => {
 })
 
 useHead({
-  title: 'FAQ | YQ Wire Mesh',
-  meta: [
+  title: () => s('faq.seo.title', 'FAQ | YQ Wire Mesh'),
+  meta: () => [
     {
       name: 'description',
-      content: 'Frequently asked questions about YQ Wire Mesh products, specifications, services, delivery and ordering.',
+      content: s('faq.seo.description', 'Frequently asked questions about YQ Wire Mesh products, specifications, services, delivery and ordering.'),
     },
   ],
   script: () => {

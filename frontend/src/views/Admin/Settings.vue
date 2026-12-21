@@ -1,7 +1,7 @@
 ﻿<template>
   <div class="page">
     <div class="page-header">
-      <h1>前台文案管理</h1>
+      <h1>页面内容管理</h1>
       <div class="tabs">
         <button
           v-for="tab in tabs"
@@ -338,6 +338,26 @@ const tabs: CopyTab[] = [
           f('newsDetail.related', '相关新闻标题', 'Related News'),
           f('newsDetail.sourcePrefix', '来源前缀', 'Source:'),
           f('newsDetail.authorPrefix', '作者前缀', 'By'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'faq',
+    label: 'FAQ 页文案',
+    seo: [
+      f('faq.seo.title', 'SEO 标题', 'FAQ | YQ Wire Mesh'),
+      f('faq.seo.description', 'SEO 描述', 'Frequently asked questions about YQ Wire Mesh products, specifications, services, delivery and ordering.', 'textarea', '', 3),
+    ],
+    cards: [
+      {
+        title: 'FAQ 页面',
+        desc: '问答内容在“FAQ 管理”中维护；这里配置页面标题、介绍与空状态。',
+        fields: [
+          f('faq.hero.title', '页面标题', 'FAQ'),
+          f('faq.hero.desc', '页面介绍', 'Answers to common questions about our products, services and ordering.', 'textarea', '', 2),
+          f('faq.empty', '空状态文案', 'FAQ content is being updated. Please check back soon or contact our team.', 'textarea', '', 2),
+          f('faq.breadcrumb.about', '面包屑：About Us', 'About Us'),
         ],
       },
     ],
