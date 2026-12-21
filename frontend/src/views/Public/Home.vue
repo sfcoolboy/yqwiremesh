@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="yq-main">
     <PublicHeader />
 
@@ -35,20 +35,21 @@
 
     <!-- Stats -->
     <section class="stats-band">
-      <div class="yq-container stats-grid">
-        <div v-for="item in stats" :key="item.label" class="stat-card">
-          <strong>{{ item.value }}</strong>
-          <span>{{ item.label }}</span>
-        </div>
+      <div class="stats-wrap">
+        <ul class="stats-grid">
+          <li v-for="item in stats" :key="item.label" class="stat-card">
+            <div class="stat-value">
+              <strong>{{ item.number }}</strong><span class="stat-unit">{{ item.unit }}</span>
+            </div>
+            <div class="stat-label">{{ item.label }}</div>
+          </li>
+        </ul>
       </div>
     </section>
 
     <!-- Featured -->
     <section class="yq-band-lg featured-band">
       <div class="featured-inner">
-        <div class="section-heading">
-          <h2>{{ s('home.featured.title', 'Featured Solutions') }}</h2>
-        </div>
         <div class="featured-grid">
           <RouterLink
             v-for="item in featuredCards"
@@ -61,7 +62,7 @@
             <div class="featured-copy">
               <h3>{{ item.title }}</h3>
               <p>{{ item.subtitle }}</p>
-              <span>{{ s('home.featured.button', 'Learn More') }} →</span>
+              <span>{{ s('home.featured.button', 'Learn More') }}</span>
             </div>
           </RouterLink>
         </div>
@@ -75,49 +76,46 @@
           <h2>{{ s('home.applications.title', 'Industry Applications') }}</h2>
           <p v-if="s('home.applications.subtitle', '')">{{ s('home.applications.subtitle', '') }}</p>
         </div>
-        <div class="application-grid">
-          <div v-for="(app, index) in applications" :key="index" class="application-card">
-            <img v-if="app.imageUrl" :src="app.imageUrl" :alt="app.title" loading="lazy" />
-            <div v-else class="application-icon">{{ String(index + 1).padStart(2, '0') }}</div>
-            <h3>{{ app.title }}</h3>
-            <p>{{ app.desc }}</p>
-            <RouterLink to="/products">{{ s('global.readMore', 'Read more') }} →</RouterLink>
+        <div class="application-swiper">
+          <div ref="appTrack" class="application-grid">
+            <RouterLink v-for="(app, index) in applications" :key="index" :to="app.link" class="application-card">
+              <img v-if="app.imageUrl" :src="app.imageUrl" :alt="app.title" loading="lazy" />
+              <div v-else class="application-empty" />
+              <h3>{{ app.title }}</h3>
+            </RouterLink>
           </div>
+          <button class="swiper-arrow prev" aria-label="Previous applications" @click="scrollApps(-1)">‹</button>
+          <button class="swiper-arrow next" aria-label="Next applications" @click="scrollApps(1)">›</button>
         </div>
       </div>
     </section>
 
     <!-- About -->
     <section class="about-band">
-      <div
-        class="about-bg"
-        :style="aboutImage ? { backgroundImage: `url(${aboutImage})` } : {}"
-      />
-      <div class="about-overlay" />
-      <div class="about-inner">
-        <div class="about-copy">
-          <span class="about-kicker">{{ s('home.about.kicker', 'About YQ Wire Mesh') }}</span>
-          <h2>{{ s('home.about.title', 'Manufacturing metal solutions since 2005') }}</h2>
-          <p>{{ s('home.about.subtitle', s('home.about.p1', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.')) }}</p>
-          <div v-if="aboutTags.length" class="about-tags">
-            <span v-for="tag in aboutTags" :key="tag">{{ tag }}</span>
+      <div class="about-wrap">
+        <div class="about-inner" :style="aboutImage ? { backgroundImage: `url(${aboutImage})` } : {}">
+          <div class="about-copy">
+            <h2 class="about-title">{{ s('home.about.kicker', 'About Us') }}<span class="about-sub">{{ s('home.about.title', 'Protecting Every Energy Connection') }}</span></h2>
+            <p>{{ s('home.about.subtitle', s('home.about.p1', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.')) }}</p>
+            <div v-if="aboutTags.length" class="about-tags">
+              <span v-for="tag in aboutTags" :key="tag">{{ tag }}</span>
+            </div>
+            <RouterLink :to="s('home.about.link', '/about')" class="yq-btn about-btn">
+              {{ s('home.about.cta', 'Explore YQ Wire Mesh →') }}
+            </RouterLink>
           </div>
-          <RouterLink :to="s('home.about.link', '/about')" class="yq-btn about-btn">
-            {{ s('home.about.cta', 'Learn More') }}
-          </RouterLink>
         </div>
       </div>
     </section>
 
-    <!-- News -->
+    <!-- Exhibitions -->
     <section class="yq-band-lg news-band">
       <div class="news-inner">
         <div class="section-heading">
-          <h2>{{ s('home.news.title', 'News & Insights') }}</h2>
-          <p v-if="s('home.news.subtitle', '')">{{ s('home.news.subtitle', '') }}</p>
+          <h2>{{ s('home.exhibitions.title', 'Exhibitions') }}</h2>
         </div>
         <HomeNewsTabs v-if="homeNews.length >= 3" :tabs="homeNews" />
-        <div v-else class="yq-empty">{{ s('home.news.empty', 'News is being updated. Please check back soon.') }}</div>
+        <div v-else class="yq-empty">{{ s('home.exhibitions.empty', 'Exhibition updates are being prepared. Please check back soon.') }}</div>
       </div>
     </section>
 
@@ -162,6 +160,16 @@
       </div>
     </section>
 
+    <!-- News (competitor "Where are we?" grid) -->
+    <section class="yq-band-lg home-news-band">
+      <div class="home-news-inner">
+        <div class="section-heading">
+          <h2>{{ s('home.news.title', 'News & Insights') }}</h2>
+        </div>
+        <HomeNewsGrid v-if="newsCards.length" :items="newsCards" :learn-more="s('home.news.more', 'Learn More')" />
+        <div v-else class="yq-empty">{{ s('home.news.empty', 'News is being updated. Please check back soon.') }}</div>
+      </div>
+    </section>
     <PublicFooter />
   </div>
 </template>
@@ -173,6 +181,7 @@ import { RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import HomeNewsTabs from '../../components/HomeNewsTabs.vue'
+import HomeNewsGrid, { type HomeNewsCard } from '../../components/HomeNewsGrid.vue'
 import { breadcrumb, organization } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
@@ -263,6 +272,44 @@ const { data: factoryImages } = useSsrData<any[]>(
   []
 )
 
+const { data: newsGrid } = useSsrData<any[]>(
+  'home.newsGrid',
+  async () => {
+    try {
+      const list = await api.news.list()
+      return Array.isArray(list) ? list : []
+    } catch {
+      return []
+    }
+  },
+  []
+)
+
+const newsCards = computed<HomeNewsCard[]>(() => {
+  const list = [...newsGrid.value]
+  list.sort((a: any, b: any) => new Date(b.publishDate || 0).getTime() - new Date(a.publishDate || 0).getTime())
+  return list
+    .filter((n: any) => n && n.slug && n.title)
+    .slice(0, 6)
+    .map((n: any) => ({
+      id: Number(n.id) || 0,
+      slug: String(n.slug),
+      title: String(n.title),
+      cover: String(n.coverImageUrl || ''),
+      date: formatCardDate(n.publishDate),
+    }))
+})
+
+function formatCardDate(value: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const yy = String(date.getFullYear()).slice(2)
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  return `${yy}-${mm}-${dd}`
+}
+
 const s = (key: string, fallback: string) => settings.value[key] || fallback
 
 const aboutImage = computed(() => {
@@ -294,6 +341,14 @@ const slides = computed(() => {
 })
 
 const activeSlide = ref(0)
+const appTrack = ref<HTMLElement | null>(null)
+
+function scrollApps(direction: number) {
+  const track = appTrack.value
+  if (!track) return
+  const step = Math.round(track.clientWidth * 0.4)
+  track.scrollBy({ left: step * direction, behavior: 'smooth' })
+}
 const currentSlide = computed(() => {
   if (!slides.value.length) return 0
   return Math.min(activeSlide.value, slides.value.length - 1)
@@ -336,12 +391,22 @@ onUnmounted(() => {
   if (heroTimer) clearInterval(heroTimer)
 })
 
-const stats = computed(() => [
-  { value: s('home.stats.years', '19+'), label: s('home.stats.years_label', 'Years of Experience') },
-  { value: s('home.stats.area', '12h'), label: s('home.stats.area_label', 'Response Time') },
-  { value: s('home.stats.countries', '150+'), label: s('home.stats.countries_label', 'Export Countries') },
-  { value: s('home.stats.cert', '50GW'), label: s('home.stats.cert_label', 'Annual Capacity') },
-])
+function splitStat(raw: string): { number: string; unit: string } {
+  const value = (raw || '').trim()
+  const matched = value.match(/^([0-9.,]+)\s*(.*)$/)
+  if (!matched) return { number: value, unit: '' }
+  return { number: matched[1], unit: matched[2] }
+}
+
+const stats = computed(() => {
+  const rows = [
+    { value: s('home.stats.years', '19+'), label: s('home.stats.years_label', 'Years Of Manufacturing') },
+    { value: s('home.stats.area', '12h'), label: s('home.stats.area_label', 'Typical Reply Time') },
+    { value: s('home.stats.countries', '150+'), label: s('home.stats.countries_label', 'Countries Project Support') },
+    { value: s('home.stats.cert', '50GW'), label: s('home.stats.cert_label', 'Cumulative') },
+  ]
+  return rows.map((row) => ({ ...splitStat(row.value), label: row.label }))
+})
 
 const featuredCards = computed(() => {
   const images = homeImages.value.featured || []
@@ -372,9 +437,10 @@ const applications = computed(() => {
     { title: 'Transport & Municipal', desc: 'Custom fabricated solutions for public infrastructure and transport projects.' },
   ]
   return fallback.map((item, index) => ({
-    title: s(`home.applications.${index + 1}.title`, item.title),
+    title: images[index]?.title || s(`home.applications.${index + 1}.title`, item.title),
     desc: s(`home.applications.${index + 1}.desc`, item.desc),
     imageUrl: images[index]?.imageUrl || '',
+    link: images[index]?.linkUrl || '/products',
   }))
 })
 
@@ -411,101 +477,158 @@ useHead({
 .hero-dots button.active { background: #fff; width: 24px; border-radius: 5px; }
 
 /* Section heading */
-.section-heading { text-align: center; margin-bottom: 34px; }
-.section-heading h2 { position: relative; display: inline-block; padding-bottom: 14px; font-size: 32px; line-height: 1.25; font-weight: 700; color: #002856; }
-.section-heading h2::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 58px; height: 3px; background: var(--color-primary); transform: translateX(-50%); }
-.section-heading p { margin: 12px auto 0; max-width: 760px; color: var(--color-text-muted); font-size: 15px; line-height: 1.65; }
+.section-heading { text-align: center; margin-bottom: 0; }
+.section-heading h2 { position: relative; display: block; font-size: 64px; line-height: 1.1; font-weight: 400; color: #29364E; }
+.section-heading h2::after { content: ''; display: block; width: 90px; height: 2px; margin: 20px auto 0; background: #00a2e9; }
+.section-heading p { margin: 16px auto 0; max-width: 760px; color: #797979; font-size: 15px; line-height: 1.65; }
 
 /* Stats */
-.stats-band { background: #fff; border-bottom: 1px solid var(--color-border); padding: 30px 0; }
-.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
-.stat-card { text-align: center; padding: 6px 12px; }
-.stat-card strong { display: block; font-size: 34px; font-weight: 700; color: var(--color-primary-deep); line-height: 1.2; }
-.stat-card span { display: block; margin-top: 4px; font-size: 13px; color: var(--color-text-muted); }
+.stats-band { background: #fff; padding: 40px 0; }
+.stats-wrap { width: 1464px; max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
+.stats-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; }
+.stat-card { width: 24%; display: flex; align-items: flex-end; gap: 22px; padding: 35px 20px 31px; box-sizing: border-box; }
+.stat-card:not(:last-of-type) { border-right: 1px solid rgba(0, 0, 0, .29); }
+.stat-card:not(:first-of-type) { justify-content: center; }
+.stat-value { display: flex; align-items: center; font-size: 40px; line-height: 1.1; font-weight: 700; color: #36A9E1; }
+.stat-unit { font-size: 40px; line-height: 1.1; font-weight: 700; color: #36A9E1; }
+.stat-label { font-size: 18px; line-height: 1.25; font-weight: 600; color: rgba(0, 0, 0, .52); text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; }
 
 /* Featured */
-.featured-band { padding-left: 0; padding-right: 0; }
-.featured-inner { max-width: 1920px; margin: 0 auto; padding: 0 24px; }
-.featured-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.featured-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #e9eef2; text-decoration: none; }
-.featured-card img, .featured-placeholder { width: 100%; height: 100%; object-fit: cover; display: block; }
-.featured-placeholder { background: linear-gradient(135deg, #1d4b70, #002856); }
-.featured-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 40, 86, .06) 30%, rgba(0, 40, 86, .82) 100%); }
-.featured-copy { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 22px; text-align: left; color: #fff; }
-.featured-copy h3 { font-size: 24px; line-height: 1.25; color: #fff; margin-bottom: 8px; }
-.featured-copy p { font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .86); margin-bottom: 12px; }
-.featured-copy span { font-size: 13px; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .7); padding-bottom: 2px; }
+.featured-band { padding: 60px 0; }
+.featured-inner { max-width: 1800px; margin: 0 auto; padding: 0 1%; }
+.featured-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.featured-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #f2f4f5; text-decoration: none; text-align: right; }
+.featured-card img, .featured-placeholder { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+.featured-card:hover img { transform: scale(1.1); }
+.featured-placeholder { background: #eef1f3; }
+.featured-copy { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; padding: 40px 30px 20px; box-sizing: border-box; text-align: right; }
+.featured-copy h3 { font-size: 26px; line-height: 1.2; font-weight: 500; color: #000; margin-bottom: 5px; }
+.featured-copy p { font-size: 21px; line-height: 1.35; color: #000; margin: 0 0 10px; }
+.featured-copy span { width: 150px; height: 37px; line-height: 35px; font-size: 21px; color: #fff; background-color: #36A9E1; border: 1px solid #36A9E1; display: inline-block; text-align: center; box-sizing: border-box; transition: background-color .35s ease, color .35s ease; }
+.featured-card:hover .featured-copy span { background-color: transparent; color: #36A9E1; }
 
 /* Applications */
-.applications-band { background: linear-gradient(180deg, #f7f9fa 0%, #eef2f4 100%); }
-.application-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
-.application-card { background: #fff; padding: 20px 18px 24px; min-height: 250px; display: flex; flex-direction: column; }
-.application-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 14px; }
-.application-icon { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #cfe5ef; color: var(--color-primary); font-weight: 700; margin-bottom: 16px; }
-.application-card h3 { font-size: 18px; color: #002856; margin-bottom: 8px; }
-.application-card p { font-size: 13px; line-height: 1.6; color: #6d7780; flex: 1; margin-bottom: 14px; }
-.application-card a { font-size: 13px; color: var(--color-primary); text-decoration: none; }
+.applications-band { margin: 30px 0; background: #fff; }
+.application-swiper { position: relative; margin-top: 55px; }
+.application-grid { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.application-grid::-webkit-scrollbar { display: none; }
+.application-card { position: relative; flex: 0 0 31.4%; scroll-snap-align: start; display: block; overflow: hidden; background: linear-gradient(180deg, #f7f8f9 0%, #e9edef 100%); text-decoration: none; aspect-ratio: 4 / 3.6; }
+.application-card img, .application-empty { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+.application-card:hover img { transform: scale(1.1); }
+.application-empty { background: #eef1f3; }
+.application-card h3 { position: absolute; left: 0; bottom: 0; width: 100%; padding: 25px 8%; margin: 0; box-sizing: border-box; font-size: 20px; line-height: 1.3; font-weight: 500; color: #36A9E1; text-transform: capitalize; transition: bottom .35s ease; }
+.application-card:hover h3 { bottom: 10px; }
+.swiper-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; line-height: 46px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .5); color: #fff; font-size: 34px; cursor: pointer; z-index: 9; text-align: center; }
+.swiper-arrow.prev { left: 50px; }
+.swiper-arrow.next { right: 50px; }
 
 /* About */
-.about-band { position: relative; min-height: 480px; display: flex; align-items: center; overflow: hidden; background: #002856; color: #fff; }
-.about-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
-.about-overlay { position: absolute; inset: 0; background: rgba(0, 40, 86, .78); }
-.about-inner { position: relative; z-index: 2; width: 100%; max-width: 1440px; margin: 0 auto; padding: 64px 24px; }
-.about-copy { max-width: 660px; }
-.about-kicker { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #8ed8ff; }
-.about-copy h2 { font-size: 34px; line-height: 1.3; color: #fff; margin: 12px 0 18px; }
-.about-copy p { font-size: 17px; line-height: 1.7; color: rgba(255, 255, 255, .84); margin-bottom: 18px; }
-.about-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
-.about-tags span { border: 1px solid rgba(255, 255, 255, .4); padding: 6px 10px; font-size: 12px; color: #fff; }
-.about-btn { background: #fff; color: #002856; }
-.about-btn:hover { background: var(--color-primary); color: #fff; }
+.about-band { margin: 130px 0 165px; }
+.about-wrap { width: 1464px; max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
+.about-inner { background-color: #eef1f3; background-repeat: no-repeat; background-size: cover; background-position: right center; }
+.about-copy { max-width: 48%; padding: 90px 60px 80px; box-sizing: border-box; background: linear-gradient(90deg, #fff 0%, rgba(255, 255, 255, .94) 62%, rgba(255, 255, 255, 0) 100%); }
+.about-title { font-size: 64px; line-height: 1.1; font-weight: 400; color: #36A9E1; margin: 0 0 18px; }
+.about-sub { display: block; font-size: 24px; line-height: 1.3; color: #36A9E1; padding-top: 10px; }
+.about-sub::after { content: ''; display: block; width: 90px; height: 2px; background: #36A9E1; margin-top: 18px; }
+.about-copy p { font-size: 18px; line-height: 1.6; color: #333; margin: 0 0 16px; }
+.about-tags { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 24px; }
+.about-tags span { border: 1px solid #d5dbe0; padding: 6px 12px; font-size: 14px; color: #555; }
+.about-btn { background: #00a2e9; color: #fff; border: 1px solid #00a2e9; }
+.about-btn:hover { background: #0077b3; border-color: #0077b3; color: #fff; }
 
 /* News */
 .news-band { padding-left: 0; padding-right: 0; background: #fff; }
-.news-inner { max-width: 1800px; margin: 0 auto; padding: 0 24px; }
+.news-inner { width: 1464px; max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
+.home-news-band { padding-left: 0; padding-right: 0; background: #fff; margin-bottom: 120px; }
+.home-news-inner { width: 1464px; max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
+.home-news-inner :deep(.news-grid) { margin-top: 70px; }
+@media (max-width: 1680px) { .home-news-inner { width: 1300px; } }
+@media (max-width: 1200px) { .home-news-inner { padding: 0 24px; } .home-news-inner :deep(.news-grid) { margin-top: 40px; } }
 
 /* Factory */
-.factory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
-.factory-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #eef2f4; text-decoration: none; }
-.factory-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s ease; }
-.factory-card:hover img { transform: scale(1.04); }
-.factory-card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px; color: #fff; font-size: 13px; background: linear-gradient(0deg, rgba(0, 40, 86, .78), transparent); }
-.factory-cta { text-align: center; margin-top: 28px; }
+.factory-band { padding: 30px 0 50px; }
+.factory-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.factory-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #eef1f3; text-decoration: none; }
+.factory-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+.factory-card:hover img { transform: scale(1.1); }
+.factory-card span { position: absolute; left: 0; bottom: 0; width: 100%; padding: 15px 25px; color: #fff; font-size: 20px; line-height: 1.3; text-align: left; background: linear-gradient(0deg, rgba(0, 0, 0, .55), transparent); }
+.factory-cta { text-align: center; margin-top: 40px; }
+.factory-cta .yq-btn { width: 196px; height: 49px; line-height: 47px; padding: 0; font-size: 18px; text-transform: uppercase; background: #00a2e9; border: 1px solid #00a2e9; color: #fff; }
+.factory-cta .yq-btn:hover { background: transparent; color: #00a2e9; }
 
 /* Partners */
-.partners-band { background: #f7f9fa; }
-.partner-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-.partner-card { min-height: 100px; border: 1px solid #e2e7ea; background: #fff; display: flex; align-items: center; justify-content: center; padding: 18px; text-decoration: none; color: #002856; font-size: 14px; text-align: center; }
+.partners-band { background: #fff; padding: 40px 0; }
+.partner-grid { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+.partner-card { width: 20%; min-height: 110px; border-right: 1px dashed #666; margin: 30px 0; padding: 30px 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #333; font-size: 14px; text-align: center; }
+.partner-card:nth-child(5n) { border-right: 0; }
 .partner-card img { max-width: 100%; max-height: 58px; object-fit: contain; }
 
+@media (max-width: 1680px) {
+  .stats-wrap, .about-wrap { width: 1300px; }
+}
 @media (max-width: 1200px) {
-  .application-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .partner-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .featured-copy h3 { font-size: 20px; }
+  .section-heading h2 { font-size: 44px; }
+  .stat-card { width: 50%; justify-content: flex-start !important; padding: 20px 15px; }
+  .stat-card:not(:last-of-type) { border-right: 0; }
+  .application-card { flex: 0 0 45%; }
+  .partner-card { width: 25%; }
+  .partner-card:nth-child(5n) { border-right: 1px dashed #666; }
+  .partner-card:nth-child(4n) { border-right: 0; }
+  .featured-copy h3 { font-size: 22px; }
+  .featured-copy p { font-size: 17px; }
+  .about-title { font-size: 44px; }
+  .about-copy { max-width: 58%; padding: 60px 40px; }
 }
 @media (max-width: 992px) {
   .hero { height: 540px; }
   .hero h1 { font-size: 38px; }
   .featured-grid { grid-template-columns: 1fr; }
   .featured-card { aspect-ratio: 16 / 9; }
-  .application-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .application-swiper { margin-top: 32px; }
+  .application-card { flex: 0 0 58%; }
+  .swiper-arrow { width: 40px; height: 40px; line-height: 36px; font-size: 26px; }
+  .swiper-arrow.prev { left: 10px; }
+  .swiper-arrow.next { right: 10px; }
   .factory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .partner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .partner-card { width: 33.333%; }
+  .partner-card:nth-child(4n) { border-right: 1px dashed #666; }
+  .partner-card:nth-child(3n) { border-right: 0; }
+  .about-band { margin: 60px 0; }
+  .about-copy { max-width: 100%; padding: 40px 24px; }
+  .about-title { font-size: 36px; }
 }
 @media (max-width: 768px) {
   .hero { height: auto; min-height: 480px; }
   .hero-inner { padding: 72px 16px 110px; }
   .hero h1 { font-size: 30px; }
   .hero p { font-size: 16px; }
-  .stats-grid { grid-template-columns: 1fr 1fr; row-gap: 18px; }
-  .section-heading h2 { font-size: 24px; }
+  .section-heading h2 { font-size: 28px; }
+  .section-heading h2::after { margin-top: 14px; }
+  .stats-band { padding: 20px 0; }
+  .stats-wrap, .about-wrap { padding: 0 16px; }
+  .stat-card { width: 50%; gap: 10px; padding: 16px 8px; flex-wrap: wrap; }
+  .stat-value, .stat-unit { font-size: 30px; }
+  .stat-label { font-size: 13px; }
   .featured-inner, .news-inner { padding: 0 16px; }
   .featured-card { aspect-ratio: 4 / 5; }
-  .featured-copy { left: 20px; top: auto; bottom: 20px; text-align: left; }
-  .application-grid, .factory-grid { grid-template-columns: 1fr; }
-  .partner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .about-copy h2 { font-size: 26px; }
+  .featured-copy { padding: 20px; }
+  .featured-copy h3 { font-size: 20px; }
+  .featured-copy p { font-size: 15px; }
+  .factory-grid { grid-template-columns: 1fr; }
+  .application-card { flex: 0 0 84%; }
+  .application-card h3 { font-size: 17px; padding: 15px 6%; }
+  .factory-card span { font-size: 16px; padding: 10px 15px; }
+  .partner-card { width: 50%; min-height: 90px; margin: 10px 0; padding: 15px 8px; }
+  .partner-card:nth-child(3n) { border-right: 1px dashed #666; }
+  .partner-card:nth-child(2n) { border-right: 0; }
+  .about-title { font-size: 30px; }
+  .about-sub { font-size: 18px; }
   .about-copy p { font-size: 15px; }
-  .about-inner { padding: 48px 16px; }
 }
 </style>
+
+
+
+
+
+

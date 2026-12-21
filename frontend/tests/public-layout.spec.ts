@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+﻿import { expect, test, type Page } from '@playwright/test'
 
 const pixelPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=',
@@ -357,7 +357,7 @@ test('1440 viewport uses the wide container and three featured cards', async ({ 
 
   expect(layout.container).toBe(1440)
   expect(layout.columns).toBe(3)
-  expect(Math.abs(layout.card - 449)).toBeLessThanOrEqual(10)
+  expect(Math.abs(layout.card - 460)).toBeLessThanOrEqual(6)
   expect(layout.scroll).toBe(0)
 })
 
@@ -425,7 +425,7 @@ test('navigation uses one chevron, rotates on hover and animates before navigati
     color: getComputedStyle(el).color,
   }))
   expect(hovered.transform).not.toBe('none')
-  expect(hovered.color).toBe('rgb(0, 162, 233)')
+  expect(hovered.color).toBe('rgb(17, 168, 234)')
 
   await cable.click()
   await page.waitForURL('**/cable')

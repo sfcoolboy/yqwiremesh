@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="yq-float">
     <!-- 右侧竖排 rail -->
     <div class="float-rail">
@@ -123,11 +123,12 @@ onUnmounted(() => {
 .rail-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--color-primary); color: #fff; display: flex; align-items: center; justify-content: center; border: 0; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); text-decoration: none; }
 .rail-btn svg { width: 20px; height: 20px; }
 .rail-btn:hover { background: var(--color-primary-deep); }
-.float-cta { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 900; pointer-events: auto; background: var(--color-primary); color: #fff; border: 0; border-radius: 30px; padding: 12px 20px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); }
+.float-cta { position: fixed; right: 0; bottom: 0; z-index: 900; pointer-events: auto; background: var(--color-primary); color: #fff; border: 0; border-radius: 0; padding: 14px 26px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 -2px 10px rgba(0, 0, 0, .12); }
 .float-cta:hover { background: var(--color-primary-deep); }
 .inq-mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 1000; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: auto; }
-.inq-panel { background: #fff; width: 100%; max-width: 420px; max-height: 100%; overflow: auto; padding: 24px; position: relative; border-radius: 0; }
-@media (max-width: 767px) { .inq-panel { max-width: 100%; padding-bottom: calc(24px + env(safe-area-inset-bottom)); } }
+.inq-panel { background: #fff; width: 100%; max-width: 100%; max-height: 86vh; overflow: auto; padding: 28px 24px calc(24px + env(safe-area-inset-bottom)); position: relative; border-radius: 0; box-sizing: border-box; }
+.inq-title, .inq-desc, .inq-form { width: 1100px; max-width: 100%; margin-left: auto; margin-right: auto; }
+@media (max-width: 767px) { .inq-panel { max-height: 90vh; padding: 22px 16px calc(20px + env(safe-area-inset-bottom)); } }
 .inq-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: #666; }
 .inq-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; color: var(--color-text-heading); }
 .inq-desc { font-size: 13px; color: var(--color-text-muted); margin-bottom: 16px; }
@@ -139,3 +140,4 @@ onUnmounted(() => {
 .inq-err { color: #c62828; font-size: 13px; }
 @media (max-width: 560px) { .float-rail { right: 8px; } .float-cta { right: 10px; padding: 10px 16px; font-size: 13px; } }
 </style>
+

@@ -1,10 +1,10 @@
-<template>
+﻿<template>
   <div class="page">
     <div class="page-header">
       <div class="header">
         <div>
-          <h1>首页新闻展示</h1>
-          <p class="sub">管理首页 News 区的 4 个标签；每个标签对应 1 条新闻，每条新闻配置 3–4 张首页图。</p>
+          <h1>展会管理</h1>
+          <p class="sub">管理首页 Exhibitions 区的 4 个展位；每个展位对应 1 条展会新闻，每个展位配置 3–4 张图。</p>
         </div>
         <button class="btn-save" :disabled="saving" @click="save">
           {{ saving ? '保存中...' : '保存展示配置' }}
@@ -14,14 +14,15 @@
 
     <div class="page-body">
       <div class="notice">
-        每个标签必须选择一条已发布新闻，并配置 3–4 张竖图。少于 3 条合格新闻时，前台整个 News 区不会显示。
+        每个展位必须选择一条已发布的展会新闻，并配置 3–4 张竖图。少于 3 条合格展会时，前台整个 Exhibitions 区不会显示。
       </div>
 
       <div class="layout">
         <div class="slots">
           <section v-for="(slot, index) in slots" :key="index" class="slot-card" :class="{ active: activeIndex === index }">
             <div class="slot-head">
-              <button class="slot-index" @click="activeIndex = index">标签 {{ index + 1 }}</button>
+              <button class="slot-index" @click="toggleSlot(index)">标签 {{ index + 1 }}</button>
+              <span class="slot-status">{{ slotStatus(slot) }}</span>
               <div class="slot-actions">
                 <button :disabled="index === 0" @click="move(index, -1)">上移</button>
                 <button :disabled="index === slots.length - 1" @click="move(index, 1)">下移</button>
@@ -29,38 +30,40 @@
               </div>
             </div>
 
-            <label class="field-label">对应新闻</label>
-            <select v-model="slot.newsId" class="news-select" @change="activeIndex = index">
-              <option :value="null">请选择新闻</option>
-              <option v-for="news in newsList" :key="news.id" :value="news.id">
-                {{ news.title }}
-              </option>
-            </select>
+            <div v-show="activeIndex === index" class="slot-body">
+              <label class="field-label">对应新闻</label>
+              <select v-model="slot.newsId" class="news-select" @change="activeIndex = index">
+                <option :value="null">请选择新闻</option>
+                <option v-for="news in newsList" :key="news.id" :value="news.id">
+                  {{ news.title }}
+                </option>
+              </select>
 
-            <div class="image-head">
-              <span>首页展示图（{{ slot.images.length }}/4）</span>
-              <div class="image-actions">
-                <label class="upload-btn">
-                  上传图片
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="onUpload($event, index)" />
-                </label>
-                <button class="picker-btn" @click="openPicker(index)">从图片库选择</button>
-              </div>
-            </div>
-
-            <p class="hint">建议统一使用 3:4 竖图（如 900×1200）；3 张布局时前台约按 1:1 裁切，主体请居中。</p>
-
-            <div class="image-grid">
-              <div v-for="(image, imageIndex) in slot.images" :key="image.url + imageIndex" class="image-item">
-                <img :src="image.url" :alt="image.alt || '首页新闻图'" />
-                <input v-model="image.alt" maxlength="200" placeholder="图片 alt（可选）" />
-                <div class="image-item-foot">
-                  <button :disabled="imageIndex === 0" @click="moveImage(index, imageIndex, -1)">←</button>
-                  <button :disabled="imageIndex === slot.images.length - 1" @click="moveImage(index, imageIndex, 1)">→</button>
-                  <button class="danger" @click="removeImage(index, imageIndex)">删除</button>
+              <div class="image-head">
+                <span>首页展示图（{{ slot.images.length }}/4）</span>
+                <div class="image-actions">
+                  <label class="upload-btn">
+                    上传图片
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="onUpload($event, index)" />
+                  </label>
+                  <button class="picker-btn" @click="openPicker(index)">从图片库选择</button>
                 </div>
               </div>
-              <div v-if="!slot.images.length" class="image-empty">尚未添加图片</div>
+
+              <p class="hint">建议统一使用 3:4 竖图（如 900×1200）；3 张布局时前台约按 1:1 裁切，主体请居中。</p>
+
+              <div class="image-grid">
+                <div v-for="(image, imageIndex) in slot.images" :key="image.url + imageIndex" class="image-item">
+                  <img :src="image.url" :alt="image.alt || '首页新闻图'" />
+                  <input v-model="image.alt" maxlength="200" placeholder="图片 alt（可选）" />
+                  <div class="image-item-foot">
+                    <button :disabled="imageIndex === 0" @click="moveImage(index, imageIndex, -1)">←</button>
+                    <button :disabled="imageIndex === slot.images.length - 1" @click="moveImage(index, imageIndex, 1)">→</button>
+                    <button class="danger" @click="removeImage(index, imageIndex)">删除</button>
+                  </div>
+                </div>
+                <div v-if="!slot.images.length" class="image-empty">尚未添加图片</div>
+              </div>
             </div>
           </section>
         </div>
@@ -86,7 +89,7 @@
       </div>
 
       <div v-if="error" class="save-error">{{ error }}</div>
-      <div v-if="success" class="save-success">已保存，网站将在约 2–10 分钟内自动更新。</div>
+      <div v-if="success" class="save-success">已保存，前台刷新即可看到最新展示。</div>
     </div>
 
     <ImagePicker :visible="pickerVisible" @select="onPickImage" @cancel="pickerVisible = false" />
@@ -221,6 +224,17 @@ function onPickImage(url: string) {
   ensurePreviewIndex()
 }
 
+function toggleSlot(index: number) {
+  activeIndex.value = activeIndex.value === index ? -1 : index
+}
+
+function slotStatus(slot: Slot) {
+  if (slot.newsId === null) return slot.images.length ? `未选新闻 · 已有 ${slot.images.length} 张图` : '未配置'
+  const title = newsTitle(slot.newsId)
+  const short = title.length > 18 ? title.slice(0, 18) + '…' : title
+  return `${short} · ${slot.images.length}/4 张`
+}
+
 function validate(): string {
   const selected = slots.value.filter((slot) => slot.newsId !== null)
   if (!selected.length) return '请至少选择 1 条新闻'
@@ -270,12 +284,12 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { min-height: 100%; }
+.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
 .page-header { background: #fff; padding: 20px 24px; border-bottom: 1px solid #eee; }
 .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .header h1 { font-size: 22px; margin: 0 0 6px; }
 .sub { margin: 0; color: #888; font-size: 13px; }
-.page-body { padding: 20px 24px 40px; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 40px; }
 .notice { background: #f4f9ff; border: 1px solid #d9ecff; color: #24547a; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
 .slots { display: flex; flex-direction: column; gap: 16px; }
@@ -283,6 +297,8 @@ onMounted(load)
 .slot-card.active { border-color: #00a2e9; box-shadow: 0 0 0 1px #00a2e9 inset; }
 .slot-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .slot-index { border: 0; background: #002856; color: #fff; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+.slot-status { flex: 1; font-size: 12px; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-body { margin-top: 4px; }
 .slot-actions { display: flex; gap: 6px; }
 .slot-actions button, .image-item-foot button, .picker-btn, .upload-btn { border: 1px solid #ccc; background: #fff; padding: 5px 9px; cursor: pointer; font-size: 12px; }
 .slot-actions button:disabled, .image-item-foot button:disabled { opacity: .4; cursor: not-allowed; }
@@ -321,3 +337,4 @@ onMounted(load)
 @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .preview-card { position: static; } }
 @media (max-width: 700px) { .image-grid { grid-template-columns: repeat(2, 1fr); } .header { flex-direction: column; } }
 </style>
+
