@@ -294,6 +294,7 @@ async function save(status: 'DRAFT' | 'PUBLISHED') {
     if (isEdit.value) await api.news.update(Number(route.params.id), payload)
     else await api.news.create(payload)
     dirty.value = false
+    if (status === 'PUBLISHED') alert('已保存。网站将在约 2-10 分钟内自动更新。')
     await router.push('/admin/news')
   } catch (err: any) {
     saveError.value = '保存失败：' + err.message
