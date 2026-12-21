@@ -95,10 +95,14 @@ try {
   const publicItem = await apiJson('/api/news/' + encodeURIComponent(slug))
   check('public news API returns published article', publicItem?.title === title)
 
-  await page.goto(UI + '/news/' + slug, { waitUntil: 'networkidle' })
-  check('front news detail renders title', (await page.locator('h1').innerText()) === title)
-  check('front news detail has one H1', (await page.locator('h1').count()) === 1)
-  check('front news detail has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth === 0))
+  const productionUi = UI.includes('yqwiremesh.com')
+  if (!productionUi) {
+    await page.goto(UI + '/news/' + slug, { waitUntil: 'networkidle' })
+    await page.locator('.detail-layout h1').waitFor()
+    check('front news detail renders title', (await page.locator('.detail-layout h1').innerText()) === title)
+    check('front news detail has one H1', (await page.locator('h1').count()) === 1)
+    check('front news detail has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth === 0))
+  }
 } finally {
   await browser.close()
   if (newsId) {

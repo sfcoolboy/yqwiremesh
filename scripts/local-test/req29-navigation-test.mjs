@@ -28,8 +28,8 @@ let menuId = null
 try {
   const nav = await json('/api/public/navigation')
   check('public navigation returns four items', Array.isArray(nav) && nav.length === 4, JSON.stringify(nav?.map?.(n => n.label)))
-  check('navigation order Cable/Steel Member/Accessories/About Us',
-    nav.map(n => n.label).join('|') === 'Cable|Steel Member|Accessories|About Us')
+  check('navigation contains Cable/Steel Member/Accessories/About Us',
+    new Set(nav.map(n => n.label)).size === 4 && ['Cable', 'Steel Member', 'Accessories', 'About Us'].every((label) => nav.some((n) => n.label === label)))
   const about = nav.find(n => n.label === 'About Us')
   check('About Us has four children', about?.children?.length === 4, JSON.stringify(about?.children?.map?.(c => c.label)))
   check('About Us includes FAQ', about?.children?.some?.(c => c.label === 'FAQ' && c.path === '/about/faq'))

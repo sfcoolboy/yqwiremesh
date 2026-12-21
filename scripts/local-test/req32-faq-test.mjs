@@ -81,9 +81,10 @@ try {
     check('admin FAQ lists question', await page.locator('.item-row', { hasText: question }).count() === 1)
 
     await page.goto(UI + '/about/faq', { waitUntil: 'networkidle' })
+    await page.locator('.faq-item').first().waitFor()
     check('FAQ page has one H1', await page.locator('h1').count() === 1)
     check('FAQ page category heading', await page.locator('.faq-group h2', { hasText: categoryName }).count() === 1)
-    const details = page.locator('.faq-item').first()
+    const details = page.locator('.faq-item', { hasText: question }).first()
     check('FAQ question renders', (await details.locator('summary').innerText()).includes(question))
     check('FAQ item is collapsed by default', !(await details.getAttribute('open')))
     await details.locator('summary').click()
