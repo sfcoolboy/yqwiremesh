@@ -388,6 +388,13 @@ function startHeroTimer() {
 
 onMounted(() => {
   startHeroTimer()
+  // 预渲染页会复用构建期设置；挂载后再取一次，后台改完首页文案/图片刷新即可生效。
+  api.settings
+    .publicGet()
+    .then((data: Record<string, string>) => {
+      if (data && Object.keys(data).length) settings.value = data
+    })
+    .catch(() => {})
   if (!factoryImages.value.length) {
     api.factoryImages
       .forHome()
