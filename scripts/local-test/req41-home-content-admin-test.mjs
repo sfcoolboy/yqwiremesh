@@ -152,6 +152,17 @@ try {
   }
   check('A3 9 个区块保存成功', a3 === 9, String(a3))
 
+  // A3.b 展会区字段同样生效
+  await page.locator('.block-tab', { hasText: '新闻与展会' }).first().click()
+  await page.waitForTimeout(400)
+  const exValue = `${MARK}-home.exhibitions.title`
+  await page.locator('.fields .field', { hasText: '展会区标题' }).first().locator('input, textarea').first().fill(exValue)
+  usedSettingKeys['home.exhibitions.title'] = exValue
+  await page.locator('.save-row .btn-save').click()
+  await waitFor(async () => (await page.locator('.save-row .ok').count()) > 0)
+  const exSaved = (await api('/api/admin/page-content/home/news', {}, token)).data?.['home.exhibitions.title']
+  check('A3.b 展会区标题保存生效', exSaved === exValue, String(exSaved || ''))
+
   // A4 slides 3
   await page.locator('.block-tab', { hasText: '首屏' }).first().click()
   await page.waitForTimeout(400)

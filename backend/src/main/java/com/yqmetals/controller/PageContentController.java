@@ -154,7 +154,9 @@ public class PageContentController {
         blocks.put("about", keys(
                 "home.about.kicker", "home.about.title", "home.about.subtitle",
                 "home.about.p1", "home.about.tags", "home.about.link", "home.about.cta"));
-        blocks.put("news", keys("home.news.title", "home.news.subtitle", "home.news.empty"));
+        blocks.put("news", keys(
+                "home.exhibitions.title", "home.exhibitions.empty",
+                "home.news.title", "home.news.subtitle", "home.news.empty"));
         blocks.put("factory", keys("home.factory.title", "home.factory.cta"));
         blocks.put("partners", keys("home.partners.title"));
         blocks.put("subscribe", keys(

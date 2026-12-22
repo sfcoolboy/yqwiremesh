@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
-const BASE = process.env.UI_BASE || 'http://localhost:5173'
+const BASE = process.env.SITE_BASE || process.env.UI_BASE || 'http://localhost:5173'
 const ROUTES = [
   '/', '/products', '/factory', '/news', '/about', '/contact', '/about/faq',
   '/products/steel-grating', '/products/galvanized-steel-wire',
@@ -23,7 +23,10 @@ const ROUTES = [
   '/cable', '/steel-member', '/accessories'
 ]
 
-const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe' })
+const browser = await chromium.launch({
+  executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe',
+  args: BASE.startsWith('https') ? ['--proxy-server=direct://', '--proxy-bypass-list=*'] : [],
+})
 let pass = 0
 let fail = 0
 const failures = []

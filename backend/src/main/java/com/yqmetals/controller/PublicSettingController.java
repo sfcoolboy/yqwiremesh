@@ -135,6 +135,7 @@ public class PublicSettingController {
             "home.applications.5.title", "home.applications.5.desc",
             "home.about.subtitle", "home.about.tags", "home.about.link",
             "home.news.title", "home.news.subtitle",
+            "home.exhibitions.title", "home.exhibitions.empty",
             "home.factory.title", "home.factory.cta",
             "home.partners.title",
             "home.subscribe.title", "home.subscribe.subtitle", "home.subscribe.ctaText", "home.subscribe.ctaUrl",
