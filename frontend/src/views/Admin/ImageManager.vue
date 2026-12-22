@@ -244,7 +244,7 @@
             <label>配图图片</label>
             <input type="file" accept="image/*" @change="onFileSelect" />
             <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <p class="size-hint">首页 About 区配图：建议 432×432 (1:1)，用于首页 About 区右侧图片</p>
+            <p class="size-hint">About 配图: 432×432 (1:1) | FAQ 配图: 420×560 (3:4) | Quality 配图: 1920×960 (2:1)</p>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
             </div>
@@ -253,6 +253,8 @@
             <label>配图类型</label>
             <select v-model="form.page">
               <option value="about">首页 About 配图</option>
+              <option value="faq">首页 FAQ 配图</option>
+              <option value="quality">首页 Quality 配图</option>
             </select>
           </div>
           <div class="field"><label>说明文字</label><input v-model="form.caption" placeholder="可选" /></div>
