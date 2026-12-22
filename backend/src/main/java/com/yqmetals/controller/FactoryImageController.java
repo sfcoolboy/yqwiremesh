@@ -143,6 +143,15 @@ public class FactoryImageController {
                 .collect(Collectors.toList());
     }
 
+    @GetMapping("/api/factory-images/for-home")
+    public List<FactoryImage> forHome() {
+        return factoryImageService.findAll().stream()
+                .filter(img -> "factory".equals(img.getType()))
+                .filter(img -> !Boolean.FALSE.equals(img.getShowOnHome()))
+                .filter(this::isPubliclyEnabled)
+                .collect(Collectors.toList());
+    }
+
     private boolean isPubliclyEnabled(FactoryImage image) {
         return image != null && !Boolean.FALSE.equals(image.getEnabled());
     }

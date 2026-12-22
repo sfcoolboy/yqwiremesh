@@ -1045,4 +1045,10 @@
             WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code IN ('home.news.view', 'home.news.manage')
         </sql>
     </changeSet>
+    <changeSet id="031-factory-image-show-on-home" author="yqmetals">
+        <sql>
+            ALTER TABLE factory_image
+                ADD COLUMN show_on_home TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否在首页工厂展示区展示'
+        </sql>
+    </changeSet>
 </databaseChangeLog>

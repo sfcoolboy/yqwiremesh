@@ -264,7 +264,7 @@ const { data: factoryImages } = useSsrData<any[]>(
   'home.factoryImages',
   async () => {
     try {
-      return await api.factoryImages.forFactory()
+      return await api.factoryImages.forHome()
     } catch {
       return []
     }

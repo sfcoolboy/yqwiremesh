@@ -114,11 +114,11 @@ async function mockPublicApi(page: Page) {
       return
     }
 
-    if (path === '/api/factory-images/for-factory') {
+    if (path === '/api/factory-images/for-factory' || path === '/api/factory-images/for-home') {
       await route.fulfill({
         json: [
-          { id: 51, imageUrl: '/uploads/test.png', caption: 'Factory gallery 1', type: 'factory', showOnFactory: true, enabled: true, sort: 1 },
-          { id: 52, imageUrl: '/uploads/test.png', caption: 'Factory gallery 2', type: 'factory', showOnFactory: true, enabled: true, sort: 2 },
+          { id: 51, imageUrl: '/uploads/test.png', caption: 'Factory gallery 1', type: 'factory', showOnFactory: true, showOnHome: true, enabled: true, sort: 1 },
+          { id: 52, imageUrl: '/uploads/test.png', caption: 'Factory gallery 2', type: 'factory', showOnFactory: true, showOnHome: true, enabled: true, sort: 2 },
         ],
       })
       return

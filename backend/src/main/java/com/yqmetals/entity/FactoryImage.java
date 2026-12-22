@@ -23,6 +23,7 @@ public class FactoryImage {
     private String type;
     private String page;
     private Boolean showOnFactory;
+    private Boolean showOnHome;
     private Boolean enabled;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

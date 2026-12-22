@@ -326,6 +326,7 @@ export const api = {
   },
   factoryImages: {
     forFactory: () => request('/factory-images/for-factory'),
+    forHome: () => request('/factory-images/for-home'),
     list: () => request('/factory-images'),
     adminList: () => request('/admin/factory-images'),
     listByType: (type: string) => request('/factory-images?type=' + type),
