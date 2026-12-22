@@ -44,7 +44,7 @@
         <h2>导航 Logo</h2>
         <button v-if="canCreate" @click="openModal('logo')" class="btn-add">+ 上传 Logo</button>
       </div>
-      <p class="hint">比例 1:1，推荐尺寸 480×480，前台显示 48×48。</p>
+      <p class="hint">透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放，宽度自适应。</p>
       <div class="list">
         <div v-for="img in pagedLogo" :key="img.id" class="row">
           <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" style="border-radius: 50%;" @click="preview(img.imageUrl)" />
@@ -67,7 +67,7 @@
 
       <div class="img-group">
         <h3>首屏大图（轮播）</h3>
-        <p class="hint">建议 1920×640（2:1），可配置多张轮播；一张都没配时，会自动使用「页面单图 → 首页大图」那张。</p>
+        <p class="hint">建议 1920×640（宽屏 3:1），铺满裁切；窄屏两侧裁切，主体请居中。一张都没配时，会自动使用「页面单图 → 首页大图」那张。</p>
         <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-slide')">+ 添加首屏大图</button>
         <div class="list">
           <div v-for="img in homeSlides" :key="img.id" class="row">
@@ -84,7 +84,7 @@
 
       <div class="img-group">
         <h3>About 区配图</h3>
-        <p class="hint">建议 432×432（1:1），用于首页 About 区右侧图片。</p>
+        <p class="hint">建议 1600×1200（4:3），整块背景铺满裁切（宽屏上下轻微裁切）；左侧有白色文字遮罩，主体请靠右。</p>
         <button v-if="canCreate" class="btn-add" @click="openModal('home-img')">+ 添加 About 区配图</button>
         <div class="list">
           <div v-for="img in homeAboutImages" :key="img.id" class="row">
@@ -101,7 +101,7 @@
 
       <div class="img-group">
         <h3>3 张产品卡</h3>
-        <p class="hint">建议 4:3；标题、副标题、点击跳转也在编辑弹窗里填。</p>
+        <p class="hint">建议 900×675（4:3）；标题、副标题、点击跳转也在编辑弹窗里填。</p>
         <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-featured')">+ 添加产品卡</button>
         <div class="list">
           <div v-for="img in homeFeatured" :key="img.id" class="row">
@@ -118,7 +118,7 @@
 
       <div class="img-group">
         <h3>5 张行业应用</h3>
-        <p class="hint">建议 4:3；卡片标题在编辑弹窗的“标题”里填。</p>
+        <p class="hint">建议 900×810（约 10:9）；按 4:3 上传会轻微裁切，卡片标题在编辑弹窗里填。</p>
         <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-application')">+ 添加行业应用图</button>
         <div class="list">
           <div v-for="img in homeApplications" :key="img.id" class="row">
@@ -135,7 +135,7 @@
 
       <div class="img-group">
         <h3>合作伙伴 Logo</h3>
-        <p class="hint">透明 PNG/WebP，建议高度 58px 左右。</p>
+        <p class="hint">透明 PNG/WebP，建议高度 ≥58px（前台按最大高度 58px 等比缩放，宽度自适应）。</p>
         <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-partner')">+ 添加 Logo</button>
         <div class="list">
           <div v-for="img in homePartners" :key="img.id" class="row">
@@ -178,7 +178,7 @@
 
       <div class="img-group">
         <h3>Contact 页地图</h3>
-        <p class="hint">建议 1200×900（4:3），用于 Contact 页右侧地图区域。</p>
+        <p class="hint">建议 1200×900（4:3），用于 Contact 页右侧地图区域，铺满裁切。</p>
         <button v-if="canCreate" class="btn-add" @click="openModal('contact-map')">+ 添加地图图</button>
         <div class="list">
           <div v-for="img in contactMapImages" :key="img.id" class="row">
@@ -244,7 +244,7 @@
             <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
-              <p class="size-hint">推荐 480×480 (1:1)，前台显示 48×48</p>
+              <p class="size-hint">透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放，宽度自适应</p>
             </div>
           </div>
           <label class="checkbox-row">
@@ -282,7 +282,7 @@
             <label>配图图片</label>
             <input type="file" accept="image/*" @change="onFileSelect" />
             <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <p class="size-hint">尺寸按页面提示：About 配图 432×432（1:1）</p>
+            <p class="size-hint">建议 1600×1200（4:3），铺满裁切（宽屏上下轻微裁切）；左侧有白色文字遮罩，主体请靠右</p>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
             </div>
@@ -313,9 +313,9 @@
           <div class="field">
             <label>模块类型</label>
             <select v-model="form.type">
-              <option value="home-slide">首屏大图（1920×640，2:1）</option>
+              <option value="home-slide">首屏大图（1920×640，宽屏 3:1）</option>
               <option value="home-featured">3 张产品卡（4:3）</option>
-              <option value="home-application">5 张行业应用（4:3）</option>
+              <option value="home-application">5 张行业应用（约 10:9，建议 900×810）</option>
               <option value="home-partner">合作伙伴 Logo（透明 PNG/WebP）</option>
             </select>
           </div>
@@ -337,7 +337,7 @@
             <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
             <div v-if="form.imageUrl" class="preview-wrap">
               <img :src="form.imageUrl" class="preview" />
-              <p class="size-hint">推荐 1920×960 (2:1)</p>
+              <p class="size-hint">{{ pageHeroHint }}</p>
             </div>
           </div>
           <div class="field">
@@ -652,6 +652,12 @@ const getPageLabel = (page: string) => {
   }
   return labels[page] || page
 }
+
+const pageHeroHint = computed(() =>
+  form.value.page === 'about'
+    ? '建议 1200×900（4:3），铺满裁切，主体请居中'
+    : '建议 1920×640（宽屏 3:1），铺满裁切，主体请居中；首页轮播为空时使用'
+)
 
 const homeSlides = computed(() => homeBlockImages.value.filter((i: any) => i.type === 'home-slide'))
 const homeFeatured = computed(() => homeBlockImages.value.filter((i: any) => i.type === 'home-featured'))

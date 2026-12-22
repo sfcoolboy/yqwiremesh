@@ -59,7 +59,7 @@
             <button class="btn-cancel" :disabled="uploadingCover" @click="openPicker('cover')">从图片库选择</button>
             <ImageUrlInput :loading="coverUrlLoading" @confirm="onCoverUrlConfirm" />
           </div>
-          <p class="hint">建议尺寸 2:1（如 800×400）。</p>
+          <p class="hint">建议 16:9（如 1280×720），前台铺满裁切，主体请居中。</p>
           <img v-if="form.coverImageUrl" :src="form.coverImageUrl" class="cover-preview" alt="新闻封面" />
         </section>
 
@@ -381,7 +381,7 @@ h1 { font-size: 22px; margin: 0 0 4px; }
 .field input:disabled { background: #f5f6f8; color: #888; }
 .hint { font-size: 12px; color: #888; margin: 0 0 10px; }
 .image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
-.cover-preview { width: 280px; max-width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border: 1px solid var(--yq-gray-200); background: #fafafa; }
+.cover-preview { width: 280px; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--yq-gray-200); background: #fafafa; }
 .btn-cancel { background: #fff; color: #555; border: 1px solid var(--yq-gray-200); padding: 7px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; font-size: 13px; cursor: pointer; }
 .btn-unpublish { background: #fff; color: #c0392b; border: 1px solid #f3c2c2; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
