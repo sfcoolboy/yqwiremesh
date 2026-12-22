@@ -27,10 +27,10 @@
       </div>
 
       <div class="copy-columns">
-        <div v-for="card in activeTabData.cards" :key="card.title" class="copy-card">
+        <div v-for="card in activeTabData.cards.filter((c) => visibleFields(c).length)" :key="card.title" class="copy-card">
           <h2>{{ card.title }}</h2>
           <p v-if="card.desc" class="hint">{{ card.desc }}</p>
-          <div v-for="field in card.fields" :key="field.key" class="field">
+          <div v-for="field in visibleFields(card)" :key="field.key" class="field">
             <label>{{ field.label }}</label>
             <textarea
               v-if="field.type === 'textarea'"
@@ -46,8 +46,9 @@
 
       <div v-if="saveError" class="save-error">{{ saveError }}</div>
       <div v-if="saved" class="save-success">文案已保存，网站将在约 2-10 分钟内自动更新。</div>
-      <div v-if="rebuild" class="rebuild-status" :class="rebuild.status === 'FAILED' ? 'failed' : 'ok'">
+      <div v-if="rebuild" class="rebuild-status" :class="rebuildTone">
         最近更新：{{ rebuildTime }} · {{ rebuildLabel }}
+        <span v-if="rebuildStale" class="rebuild-hint">（历史记录，当前线上版本不受影响）</span>
         <button v-if="rebuild.status === 'FAILED' && canEdit" class="btn-retry" @click="retryRebuild">重试</button>
       </div>
       <div class="actions">
@@ -87,6 +88,34 @@ interface CopyTab {
 
 const f = (key: string, label: string, def: string, type: FieldType = 'text', placeholder = '', rows = 2): CopyField =>
   ({ key, label, default: def, type, placeholder, rows })
+
+const UNUSED_KEYS = new Set<string>([
+  'global.header.nav.contact',
+  'global.footer.desc',
+  'global.floating.cta',
+  'global.inquiry.desc',
+  'global.inquiry.product.ph',
+  'global.inquiry.phone.ph',
+  'global.inquiry.whatsapp.ph',
+  'global.inquiry.wechat.ph',
+  'home.hero.primaryCta',
+  'home.hero.secondaryCta',
+  'home.featured.title',
+  'home.news.subtitle',
+  'company.markets',
+  'products.view',
+  'productCategory.kicker',
+  'productCategory.specs.title',
+  'productCategory.explore.title',
+  'productCategory.factory.link',
+  'productCategory.about.link',
+  'productDetail.back',
+  'about.form.product',
+  'about.form.product.placeholder'
+])
+
+const visibleFields = (card: CopyCard): CopyField[] => card.fields.filter((field) => !UNUSED_KEYS.has(field.key))
+
 
 const tabs: CopyTab[] = [
   {
@@ -555,6 +584,18 @@ const rebuildLabel = computed(() => {
   return '暂无更新记录'
 })
 
+const rebuildStale = computed(() => {
+  if (rebuild.value?.status !== 'FAILED') return false
+  const t = rebuild.value?.finishedAt || rebuild.value?.createdAt
+  if (!t) return false
+  return Date.now() - new Date(t).getTime() > 24 * 3600 * 1000
+})
+
+const rebuildTone = computed(() => {
+  if (rebuild.value?.status !== 'FAILED') return 'ok'
+  return rebuildStale.value ? 'warn' : 'failed'
+})
+
 async function loadRebuild() {
   try { rebuild.value = await api.rebuild.latest() } catch { rebuild.value = null }
 }
@@ -612,6 +653,8 @@ h1 { font-size: 22px; margin: 0; }
 .rebuild-status { padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
 .rebuild-status.ok { background: #f0f9eb; border: 1px solid #d5ecd0; color: #2e7d32; }
 .rebuild-status.failed { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; }
+.rebuild-status.warn { background: #fffbe6; border: 1px solid #ffe58f; color: #ad6800; }
+.rebuild-hint { opacity: .85; }
 .btn-retry { margin-left: 10px; padding: 2px 10px; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 3px; cursor: pointer; }
 .actions { display: flex; justify-content: flex-end; padding-top: 4px; }
 .btn-save { background: var(--yq-red); color: #fff; border: none; padding: 9px 24px; border-radius: 4px; font-size: 13px; cursor: pointer; }
