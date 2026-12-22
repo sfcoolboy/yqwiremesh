@@ -322,7 +322,7 @@ onUnmounted(() => {
 .logo-img { height: 48px; width: auto; object-fit: contain; }
 .logo-mark { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--color-primary-deep); display: inline-flex; align-items: baseline; gap: 6px; }
 .logo-mark .logo-sub { font-size: 15px; color: var(--color-text-heading); font-weight: 600; }
-.brand-text { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--color-primary-deep); white-space: nowrap; }
+.brand-text { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--color-primary); white-space: nowrap; }
 .head-cta { justify-self: end; width: 133px; height: 36px; line-height: 34px; padding: 0; font-size: 18px; text-align: center; white-space: nowrap; transition: background .35s ease-in-out, border-color .35s ease-in-out, color .35s ease-in-out; }
 .head-cta:hover { background: transparent; border-color: var(--color-primary); color: var(--color-primary); }
 

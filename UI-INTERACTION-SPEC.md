@@ -259,7 +259,7 @@
 | 导航箭头 | 0° | 180° | — | — | .3s |
 | 卡片图 | 1.0 | 1.02–1.05 | — | — | .45s |
 | 抽屉 | -100% | — | 0 | — | .25s |
-| 浮层询单 | 下移隐藏 | — | 上滑显示 | — | .25s |
+| 浮层询单 | 360×54 蓝色标签＋上箭头 | hover `#0077B3` | 点击向上展开 360px 面板 | — | .3s |
 | 表格行 | 白 | `#F6F6F6` | — | — | .15s |
 
 其他硬性要求：可点元素 `cursor: pointer`；禁用态同时加 `disabled` 属性；所有图标按钮带 `aria-label`；数字/单位用同一字体（避免 50GW 被按钮压字，见 `§9`）。
@@ -272,7 +272,7 @@
 1. `h1` 数量 = 1；`scrollWidth - innerWidth ≤ 1`。
 2. 区块数量断言：Hero 有背景图、Stats 4、Featured 3、Applications 5、Subscribe 1、Footer 栏 4。
 3. 数据区有内容时：News 标签 3–4 个且可切换；图片未配置时出现占位卡而非空白。
-4. 表单：8 字段、含 WhatsApp/WeChat、无 product 字段；提交成功出成功文案、失败保留输入。
+4. 表单：5 字段（Name*/Email*/Phone-WhatsApp-WeChat/Country 选填/Company）+ 留言框，必填框聚焦未填描红；提交成功出成功文案、失败保留输入。
 5. `/contact-us` 返回 301 → `/contact`；`canonical` 正确；JSON-LD 含 `ContactPage` / `LocalBusiness`；`sitemap.xml` 含新路由。
 6. `console` 无 error、无 4xx 请求。
 7. 移动端：无横向滚动、抽屉可开可关、浮层不压手势条。
@@ -301,6 +301,7 @@
 | 2026-12-21 | REQ-32 后台首页新闻槽位 | A-PAGE-01~04（有界滚动骨架）、A-SLOT-01~06（折叠摘要）、A-DANGER-01（禁用 `window.confirm`） |
 | 2026-12-21 | REQ-31 竞品对齐返工 | 新增 P-PARITY-01~09：容器 1464/1300、标题 64px/#29364E+90×2 下划线、统计条竖线分隔且数字浅蓝 #36A9E1、卡片文字右上角右对齐、Learn More 蓝色按钮 150×37、图片 hover scale(1.1)/.35s、订阅区 5 图标+旋转 15°、询单浮层吸底全宽 |
 | 2026-12-21 | REQ-33 首页新闻区拆分 | ① 新增 §3.10 竞品实测交互（I-xx）13 条 + AGENTS 第五节「交互必须实测」；② 标题下划线统一由 `.section-heading` 提供；③ 原「News & Insights」4 标签区更名 **Exhibitions**（后台「首页新闻展示」→「展会管理」），保留 4 槽位 × 3–4 图模型；④ 首页新增 News & Insights 网格区，照竞品 `.news_slide` 实测：3 列 2 行、卡片 `border 1px #c7c7c7` + `box-shadow 0 11px 13px rgba(0,0,0,.08)`、内边距 `25px 6% 55px`、标题 24px/#000 两行截断、日期 18px/#b4b4b4（YY-MM-DD）、Learn More 21px/#36A9E1、图 hover `scale(1.1)/.35s`；数据取已发布新闻按 `publishDate` 倒序前 6 条，无需后台单独配置 |
+| 2026-12-22 | REQ-34 首页细节 + 询单面板 | ① Logo 文字改主色 `#00A2E9`；② About 图区 `min-height:980px`（竞品实测 980，≤1200 视口 760）；③ Factory 标题→图片间距 100px（竞品实测）；④ 询单入口改为竞品式右下角 360×54 蓝色标签（上箭头，hover `#0077B3`），点击向上展开 360px 面板：55px 蓝底标题栏+×、字段高 39px/13px、左侧 3px 主色竖条；⑤ 三个电话字段合并为 `Phone / WhatsApp / WeChat`，新增 Country 下拉（选填）；⑥ 必填框（Name/Email/Message）在表单聚焦且为空时描红 `#E60012`；⑦ Send 按钮带右箭头（hover 右移 4px）；⑧ 面板上滑 24px + 淡入 `.3s cubic-bezier(.22,.61,.36,1)`；⑨ 后台询单表格 `table-layout:fixed`，固定列宽 96/150/96 与 sticky right 偏移对齐 |
 
 ---
 
