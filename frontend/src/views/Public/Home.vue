@@ -386,7 +386,17 @@ function startHeroTimer() {
   }, seconds * 1000)
 }
 
-onMounted(startHeroTimer)
+onMounted(() => {
+  startHeroTimer()
+  if (!factoryImages.value.length) {
+    api.factoryImages
+      .forHome()
+      .then((list: any[]) => {
+        if (Array.isArray(list) && list.length) factoryImages.value = list
+      })
+      .catch(() => {})
+  }
+})
 onUnmounted(() => {
   if (heroTimer) clearInterval(heroTimer)
 })
