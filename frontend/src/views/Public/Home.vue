@@ -84,8 +84,8 @@
               <h3>{{ app.title }}</h3>
             </RouterLink>
           </div>
-          <button class="swiper-arrow prev" aria-label="Previous applications" @click="scrollApps(-1)">‹</button>
-          <button class="swiper-arrow next" aria-label="Next applications" @click="scrollApps(1)">›</button>
+          <button v-if="appOverflow" class="swiper-arrow prev" aria-label="Previous applications" @click="scrollApps(-1)">‹</button>
+          <button v-if="appOverflow" class="swiper-arrow next" aria-label="Next applications" @click="scrollApps(1)">›</button>
         </div>
       </div>
     </section>
@@ -342,6 +342,12 @@ const slides = computed(() => {
 
 const activeSlide = ref(0)
 const appTrack = ref<HTMLElement | null>(null)
+const appOverflow = ref(false)
+
+function measureApps() {
+  const track = appTrack.value
+  appOverflow.value = !!track && track.scrollWidth - track.clientWidth > 2
+}
 
 function scrollApps(direction: number) {
   const track = appTrack.value
@@ -386,9 +392,14 @@ function startHeroTimer() {
   }, seconds * 1000)
 }
 
-onMounted(startHeroTimer)
+onMounted(() => {
+  startHeroTimer()
+  measureApps()
+  window.addEventListener('resize', measureApps)
+})
 onUnmounted(() => {
   if (heroTimer) clearInterval(heroTimer)
+  window.removeEventListener('resize', measureApps)
 })
 
 function splitStat(raw: string): { number: string; unit: string } {
@@ -512,7 +523,7 @@ useHead({
 .application-swiper { position: relative; margin-top: 55px; }
 .application-grid { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .application-grid::-webkit-scrollbar { display: none; }
-.application-card { position: relative; flex: 0 0 31.4%; scroll-snap-align: start; display: block; overflow: hidden; background: linear-gradient(180deg, #f7f8f9 0%, #e9edef 100%); text-decoration: none; aspect-ratio: 4 / 3.6; }
+.application-card { position: relative; flex: 0 0 calc((100% - 80px) / 5); scroll-snap-align: start; display: block; overflow: hidden; background: linear-gradient(180deg, #f7f8f9 0%, #e9edef 100%); text-decoration: none; aspect-ratio: 4 / 3.6; }
 .application-card img, .application-empty { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .application-card:hover img { transform: scale(1.1); }
 .application-empty { background: #eef1f3; }
@@ -571,7 +582,7 @@ useHead({
   .section-heading h2 { font-size: 44px; }
   .stat-card { width: 50%; justify-content: flex-start !important; padding: 20px 15px; }
   .stat-card:not(:last-of-type) { border-right: 0; }
-  .application-card { flex: 0 0 45%; }
+  .application-card { flex: 0 0 calc((100% - 60px) / 4); }
   .partner-card { width: 25%; }
   .partner-card:nth-child(5n) { border-right: 1px dashed #666; }
   .partner-card:nth-child(4n) { border-right: 0; }
@@ -588,7 +599,7 @@ useHead({
   .featured-grid { grid-template-columns: 1fr; }
   .featured-card { aspect-ratio: 16 / 9; }
   .application-swiper { margin-top: 32px; }
-  .application-card { flex: 0 0 58%; }
+  .application-card { flex: 0 0 calc((100% - 40px) / 3); }
   .swiper-arrow { width: 40px; height: 40px; line-height: 36px; font-size: 26px; }
   .swiper-arrow.prev { left: 10px; }
   .swiper-arrow.next { right: 10px; }
@@ -619,7 +630,7 @@ useHead({
   .featured-copy h3 { font-size: 20px; }
   .featured-copy p { font-size: 15px; }
   .factory-grid { grid-template-columns: 1fr; }
-  .application-card { flex: 0 0 84%; }
+  .application-card { flex: 0 0 calc((100% - 20px) / 2); }
   .application-card h3 { font-size: 17px; padding: 15px 6%; }
   .factory-card span { font-size: 16px; padding: 10px 15px; }
   .partner-card { width: 50%; min-height: 90px; margin: 10px 0; padding: 15px 8px; }
