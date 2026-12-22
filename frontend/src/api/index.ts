@@ -296,7 +296,7 @@ export const api = {
     get: () => request('/admin/settings'),
     save: (data: any) =>
       request('/admin/settings', { method: 'PUT', body: JSON.stringify(data) }),
-    publicGet: () => request('/settings/public'),
+    publicGet: () => request('/settings/public?ts=' + Date.now(), { cache: 'no-store' }),
   },
   pageContent: {
     getHomeBlock: (block: string) => request('/admin/page-content/home/' + block),

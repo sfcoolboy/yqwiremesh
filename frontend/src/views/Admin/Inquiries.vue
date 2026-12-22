@@ -312,8 +312,8 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .filter-select { padding: 6px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; }
 .btn-query { padding: 6px 16px; border: none; background: var(--yq-red); color: #fff; border-radius: 4px; font-size: 13px; cursor: pointer; }
 .btn-reset { padding: 6px 16px; border: 1px solid var(--yq-gray-200); background: #fff; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.table-wrap { overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
-.data-table { width: 100%; min-width: 1840px; table-layout: fixed; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; overflow: hidden; }
+.table-wrap { overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; border-radius: 6px; }
+.data-table { width: 100%; min-width: 1840px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); }
 .data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; text-wrap: balance; overflow: hidden; }
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); text-wrap: balance; overflow: hidden; }
 .data-table a { color: var(--yq-red); text-decoration: none; }
@@ -321,7 +321,7 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .message-cell:hover { color: var(--yq-red); }
 .num { text-align: center; color: #999; font-size: 12px; }
 .status-cell, .assign-cell, .detail-cell { white-space: nowrap; text-wrap: nowrap; background: #fff; }
-.sticky-col { position: sticky; z-index: 2; background: #fff; }
+.sticky-col { position: sticky; z-index: 2; background: #fff; box-shadow: -8px 0 8px -8px rgba(0, 0, 0, 0.25); }
 .data-table thead .sticky-col { z-index: 3; background: #fff; }
 .col-detail { right: 0; }
 td.col-status { background-color: #fff; background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0, rgba(0, 0, 0, 0.05) 6px, rgba(0, 0, 0, 0) 14px); }

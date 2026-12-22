@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="yq-main">
+  <div class="yq-main" :style="homeStyleVars">
     <PublicHeader />
 
     <!-- Hero -->
@@ -312,6 +312,35 @@ function formatCardDate(value: string): string {
 
 const s = (key: string, fallback: string) => settings.value[key] || fallback
 
+const STYLE_BASES: Array<[string, string]> = [
+  ['--hero-kicker', 'home.hero.kicker'],
+  ['--hero-title', 'home.hero.title'],
+  ['--hero-sub', 'home.hero.subtitle'],
+  ['--ft-title', 'home.featured.title'],
+  ['--ft-sub', 'home.featured.subtitle'],
+  ['--ft-button', 'home.featured.button'],
+  ['--app-title', 'home.applications.cardTitle'],
+  ['--factory-caption', 'home.factory.caption'],
+  ['--about-kicker', 'home.about.kicker'],
+  ['--about-title', 'home.about.title'],
+  ['--about-body', 'home.about.body'],
+  ['--about-tags', 'home.about.tags'],
+  ['--about-button', 'home.about.button'],
+]
+
+const homeStyleVars = computed(() => {
+  const out: Record<string, string> = {}
+  for (const [cssVar, prefix] of STYLE_BASES) {
+    const size = (settings.value[prefix + 'Size'] || '').trim()
+    if (/^\d+$/.test(size)) out[cssVar + '-size'] = size + 'px'
+    const color = (settings.value[prefix + 'Color'] || '').trim()
+    if (color) out[cssVar + '-color'] = color
+    const weight = (settings.value[prefix + 'Weight'] || '').trim()
+    if (weight) out[cssVar + '-weight'] = weight
+  }
+  return out
+})
+
 const aboutImage = computed(() => {
   const configured = pageHeroes.value.find((p: any) => p.type === 'home-img' && p.page === 'about')
   return configured?.imageUrl || ''
@@ -386,23 +415,42 @@ function startHeroTimer() {
   }, seconds * 1000)
 }
 
-onMounted(() => {
+onMounted(async () => {
   startHeroTimer()
-  // 预渲染页会复用构建期设置；挂载后再取一次，后台改完首页文案/图片刷新即可生效。
-  api.settings
-    .publicGet()
-    .then((data: Record<string, string>) => {
-      if (data && Object.keys(data).length) settings.value = data
-    })
-    .catch(() => {})
-  if (!factoryImages.value.length) {
-    api.factoryImages
-      .forHome()
-      .then((list: any[]) => {
-        if (Array.isArray(list) && list.length) factoryImages.value = list
-      })
-      .catch(() => {})
+  // 预渲染页会复用构建期数据；挂载后重新拉取首页全部数据，后台改完刷新即可生效。
+  const [freshSettings, assets, heroes, homeImgs, tabs, grid, factoryList] = await Promise.all([
+    api.settings.publicGet().catch(() => null),
+    Promise.all([
+      api.factoryImages.listByType('home-featured'),
+      api.factoryImages.listByType('home-application'),
+      api.factoryImages.listByType('home-partner'),
+      api.factoryImages.listByType('home-slide'),
+    ]).catch(() => null),
+    api.pageHeroes.getAll().catch(() => null),
+    api.factoryImages.listByType('home-img').catch(() => null),
+    api.homeNews.publicList().catch(() => null),
+    api.news.list().catch(() => null),
+    api.factoryImages.forHome().catch(() => null),
+  ])
+  if (freshSettings && Object.keys(freshSettings).length) {
+    settings.value = freshSettings as Record<string, string>
+    if (heroTimer) clearInterval(heroTimer)
+    startHeroTimer()
   }
+  if (Array.isArray(assets)) {
+    homeImages.value = {
+      featured: Array.isArray(assets[0]) ? assets[0] : [],
+      applications: Array.isArray(assets[1]) ? assets[1] : [],
+      partners: Array.isArray(assets[2]) ? assets[2] : [],
+      slides: Array.isArray(assets[3]) ? assets[3] : [],
+    }
+  }
+  if (Array.isArray(heroes)) {
+    pageHeroes.value = heroes.concat(Array.isArray(homeImgs) ? homeImgs : [])
+  }
+  if (Array.isArray(tabs)) homeNews.value = tabs
+  if (Array.isArray(grid)) newsGrid.value = grid
+  if (Array.isArray(factoryList)) factoryImages.value = factoryList
 })
 onUnmounted(() => {
   if (heroTimer) clearInterval(heroTimer)
@@ -484,9 +532,9 @@ useHead({
 .hero-bg-fallback { background: linear-gradient(120deg, #002856, #005b9f 55%, #00a2e9); }
 .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 40, 86, .88) 0%, rgba(0, 40, 86, .52) 52%, rgba(0, 40, 86, .12) 100%); }
 .hero-inner { position: relative; z-index: 2; padding: 80px 24px; }
-.hero-kicker { display: inline-block; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--color-primary-light); margin-bottom: 14px; }
-.hero h1 { font-size: 48px; font-weight: 700; line-height: 1.25; color: #fff; max-width: 760px; margin-bottom: 16px; }
-.hero p { font-size: 18px; line-height: 1.6; color: rgba(255, 255, 255, .84); max-width: 620px; margin: 0; }
+.hero-kicker { display: inline-block; font-size: calc(var(--hero-kicker-size, 12px) * var(--hero-kicker-scale, 1)); font-weight: var(--hero-kicker-weight, 400); letter-spacing: .16em; text-transform: uppercase; color: var(--hero-kicker-color, var(--color-primary-light)); margin-bottom: 14px; }
+.hero h1 { font-size: calc(var(--hero-title-size, 48px) * var(--hero-title-scale, 1)); font-weight: var(--hero-title-weight, 700); line-height: 1.25; color: var(--hero-title-color, #fff); max-width: 760px; margin-bottom: 16px; }
+.hero p { font-size: calc(var(--hero-sub-size, 18px) * var(--hero-sub-scale, 1)); font-weight: var(--hero-sub-weight, 400); line-height: 1.6; color: var(--hero-sub-color, rgba(255, 255, 255, .84)); max-width: 620px; margin: 0; }
 .hero-controls { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; z-index: 3; }
 .hero-controls > button { width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, .65); background: rgba(0, 0, 0, .16); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
 .hero-dots { display: flex; align-items: center; gap: 8px; }
@@ -519,9 +567,9 @@ useHead({
 .featured-card:hover img { transform: scale(1.1); }
 .featured-placeholder { background: #eef1f3; }
 .featured-copy { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; padding: 40px 30px 20px; box-sizing: border-box; text-align: right; }
-.featured-copy h3 { font-size: 26px; line-height: 1.2; font-weight: 500; color: #000; margin-bottom: 5px; }
-.featured-copy p { font-size: 21px; line-height: 1.35; color: #000; margin: 0 0 10px; }
-.featured-copy span { width: 150px; height: 37px; line-height: 35px; font-size: 21px; color: #fff; background-color: #36A9E1; border: 1px solid #36A9E1; display: inline-block; text-align: center; box-sizing: border-box; transition: background-color .35s ease, color .35s ease; }
+.featured-copy h3 { font-size: calc(var(--ft-title-size, 26px) * var(--ft-title-scale, 1)); line-height: 1.2; font-weight: var(--ft-title-weight, 500); color: var(--ft-title-color, #000); margin-bottom: 5px; }
+.featured-copy p { font-size: calc(var(--ft-sub-size, 21px) * var(--ft-sub-scale, 1)); font-weight: var(--ft-sub-weight, 400); line-height: 1.35; color: var(--ft-sub-color, #000); margin: 0 0 10px; }
+.featured-copy span { width: 150px; height: 37px; line-height: 35px; font-size: calc(var(--ft-button-size, 21px) * var(--ft-button-scale, 1)); font-weight: var(--ft-button-weight, 400); color: var(--ft-button-color, #fff); background-color: #36A9E1; border: 1px solid #36A9E1; display: inline-block; text-align: center; box-sizing: border-box; transition: background-color .35s ease, color .35s ease; }
 .featured-card:hover .featured-copy span { background-color: transparent; color: #36A9E1; }
 
 /* Applications */
@@ -533,7 +581,7 @@ useHead({
 .application-card img, .application-empty { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .application-card:hover img { transform: scale(1.1); }
 .application-empty { background: #eef1f3; }
-.application-card h3 { position: absolute; left: 0; bottom: 0; width: 100%; padding: 25px 8%; margin: 0; box-sizing: border-box; font-size: 20px; line-height: 1.3; font-weight: 500; color: #36A9E1; text-transform: capitalize; transition: bottom .35s ease; }
+.application-card h3 { position: absolute; left: 0; bottom: 0; width: 100%; padding: 25px 8%; margin: 0; box-sizing: border-box; font-size: calc(var(--app-title-size, 20px) * var(--app-title-scale, 1)); line-height: 1.3; font-weight: var(--app-title-weight, 500); color: var(--app-title-color, #36A9E1); text-transform: capitalize; transition: bottom .35s ease; }
 .application-card:hover h3 { bottom: 10px; }
 .swiper-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; line-height: 46px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .5); color: #fff; font-size: 34px; cursor: pointer; z-index: 9; text-align: center; }
 .swiper-arrow.prev { left: 50px; }
@@ -544,13 +592,13 @@ useHead({
 .about-wrap { width: 1464px; max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
 .about-inner { background-color: #eef1f3; background-repeat: no-repeat; background-size: cover; background-position: right center; min-height: 980px; }
 .about-copy { max-width: 48%; padding: 90px 60px 80px; box-sizing: border-box; background: linear-gradient(90deg, #fff 0%, rgba(255, 255, 255, .94) 62%, rgba(255, 255, 255, 0) 100%); }
-.about-title { font-size: 64px; line-height: 1.1; font-weight: 400; color: #36A9E1; margin: 0 0 18px; }
-.about-sub { display: block; font-size: 24px; line-height: 1.3; color: #36A9E1; padding-top: 10px; }
+.about-title { font-size: calc(var(--about-kicker-size, 64px) * var(--about-kicker-scale, 1)); line-height: 1.1; font-weight: var(--about-kicker-weight, 400); color: var(--about-kicker-color, #36A9E1); margin: 0 0 18px; }
+.about-sub { display: block; font-size: calc(var(--about-title-size, 24px) * var(--about-title-scale, 1)); font-weight: var(--about-title-weight, 400); line-height: 1.3; color: var(--about-title-color, #36A9E1); padding-top: 10px; }
 .about-sub::after { content: ''; display: block; width: 90px; height: 2px; background: #36A9E1; margin-top: 18px; }
-.about-copy p { font-size: 18px; line-height: 1.6; color: #333; margin: 0 0 16px; }
+.about-copy p { font-size: calc(var(--about-body-size, 18px) * var(--about-body-scale, 1)); font-weight: var(--about-body-weight, 400); line-height: 1.6; color: var(--about-body-color, #333); margin: 0 0 16px; }
 .about-tags { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 24px; }
-.about-tags span { border: 1px solid #d5dbe0; padding: 6px 12px; font-size: 14px; color: #555; }
-.about-btn { background: #00a2e9; color: #fff; border: 1px solid #00a2e9; }
+.about-tags span { border: 1px solid #d5dbe0; padding: 6px 12px; font-size: var(--about-tags-size, 14px); font-weight: var(--about-tags-weight, 400); color: var(--about-tags-color, #555); }
+.about-btn { font-size: var(--about-button-size, 14px); font-weight: var(--about-button-weight, 400); background: #00a2e9; color: var(--about-button-color, #fff); border: 1px solid #00a2e9; }
 .about-btn:hover { background: #0077b3; border-color: #0077b3; color: #fff; }
 
 /* News */
@@ -569,7 +617,7 @@ useHead({
 .factory-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #eef1f3; text-decoration: none; }
 .factory-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .factory-card:hover img { transform: scale(1.1); }
-.factory-card span { position: absolute; left: 0; bottom: 0; width: 100%; padding: 15px 25px; color: #fff; font-size: 20px; line-height: 1.3; text-align: left; background: linear-gradient(0deg, rgba(0, 0, 0, .55), transparent); }
+.factory-card span { position: absolute; left: 0; bottom: 0; width: 100%; padding: 15px 25px; color: var(--factory-caption-color, #fff); font-size: calc(var(--factory-caption-size, 20px) * var(--factory-caption-scale, 1)); font-weight: var(--factory-caption-weight, 400); line-height: 1.3; text-align: left; background: linear-gradient(0deg, rgba(0, 0, 0, .55), transparent); }
 .factory-cta { text-align: center; margin-top: 40px; }
 .factory-cta .yq-btn { width: 196px; height: 49px; line-height: 47px; padding: 0; font-size: 18px; text-transform: uppercase; background: #00a2e9; border: 1px solid #00a2e9; color: #fff; }
 .factory-cta .yq-btn:hover { background: transparent; color: #00a2e9; }
@@ -592,16 +640,15 @@ useHead({
   .partner-card { width: 25%; }
   .partner-card:nth-child(5n) { border-right: 1px dashed #666; }
   .partner-card:nth-child(4n) { border-right: 0; }
-  .featured-copy h3 { font-size: 22px; }
-  .featured-copy p { font-size: 17px; }
-  .about-title { font-size: 44px; }
+  .featured-copy { --ft-title-scale: .846; --ft-sub-scale: .81; }
+  .about-band { --about-kicker-scale: .688; }
   .about-copy { max-width: 58%; padding: 60px 40px; }
   .about-inner { min-height: 760px; }
   .factory-band .section-heading { margin-bottom: 60px; }
 }
 @media (max-width: 992px) {
   .hero { height: 540px; }
-  .hero h1 { font-size: 38px; }
+  .hero { --hero-title-scale: .792; }
   .featured-grid { grid-template-columns: 1fr; }
   .featured-card { aspect-ratio: 16 / 9; }
   .application-swiper { margin-top: 32px; }
@@ -616,13 +663,12 @@ useHead({
   .about-band { margin: 60px 0; }
   .about-copy { max-width: 100%; padding: 40px 24px; }
   .about-inner { min-height: 0; }
-  .about-title { font-size: 36px; }
+  .about-band { --about-kicker-scale: .563; }
 }
 @media (max-width: 768px) {
   .hero { height: auto; min-height: 480px; }
   .hero-inner { padding: 72px 16px 110px; }
-  .hero h1 { font-size: 30px; }
-  .hero p { font-size: 16px; }
+  .hero { --hero-title-scale: .625; --hero-sub-scale: .889; }
   .section-heading h2 { font-size: 28px; }
   .section-heading h2::after { margin-top: 14px; }
   .stats-band { padding: 20px 0; }
@@ -633,18 +679,17 @@ useHead({
   .featured-inner, .news-inner { padding: 0 16px; }
   .featured-card { aspect-ratio: 4 / 5; }
   .featured-copy { padding: 20px; }
-  .featured-copy h3 { font-size: 20px; }
-  .featured-copy p { font-size: 15px; }
+  .featured-copy { --ft-title-scale: .769; --ft-sub-scale: .714; }
   .factory-grid { grid-template-columns: 1fr; }
   .application-card { flex: 0 0 84%; }
-  .application-card h3 { font-size: 17px; padding: 15px 6%; }
-  .factory-card span { font-size: 16px; padding: 10px 15px; }
+  .application-card { --app-title-scale: .85; }
+  .application-card h3 { padding: 15px 6%; }
+  .factory-card { --factory-caption-scale: .8; }
+  .factory-card span { padding: 10px 15px; }
   .partner-card { width: 50%; min-height: 90px; margin: 10px 0; padding: 15px 8px; }
   .partner-card:nth-child(3n) { border-right: 1px dashed #666; }
   .partner-card:nth-child(2n) { border-right: 0; }
-  .about-title { font-size: 30px; }
-  .about-sub { font-size: 18px; }
-  .about-copy p { font-size: 15px; }
+  .about-band { --about-kicker-scale: .469; --about-title-scale: .75; --about-body-scale: .833; }
 }
 </style>
 

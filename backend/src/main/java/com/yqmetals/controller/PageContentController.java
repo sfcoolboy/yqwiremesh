@@ -86,6 +86,7 @@ public class PageContentController {
         List<String> changed = new ArrayList<>();
         body.forEach((key, value) -> {
             String normalized = value == null ? "" : value.trim();
+            validateStyleValue(key, normalized);
             if (!Objects.equals(before.get(key), normalized)) {
                 changed.add(key);
             }
@@ -116,6 +117,30 @@ public class PageContentController {
         return allowed;
     }
 
+    private void validateStyleValue(String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        if (key.endsWith("Size")) {
+            try {
+                int size = Integer.parseInt(value);
+                if (size < 10 || size > 72) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "字号需在 10–72px：" + key);
+                }
+            } catch (NumberFormatException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "字号必须是整数：" + key);
+            }
+        } else if (key.endsWith("Color")) {
+            if (!value.matches("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "颜色需为十六进制值：" + key);
+            }
+        } else if (key.endsWith("Weight")) {
+            if (!Set.of("400", "500", "700").contains(value)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "粗细仅支持 400/500/700：" + key);
+            }
+        }
+    }
+
     private String preview(List<String> keys) {
         String joined = String.join(", ", keys.subList(0, Math.min(3, keys.size())));
         return keys.size() > 3 ? joined + " 等" : joined;
@@ -137,27 +162,42 @@ public class PageContentController {
         Map<String, Set<String>> blocks = new LinkedHashMap<>();
         blocks.put("hero", keys(
                 "home.hero.kicker", "hero.title", "hero.subtitle",
-                "home.hero.primaryCta", "home.hero.secondaryCta", "home.hero.autoplaySeconds"));
+                "home.hero.primaryCta", "home.hero.secondaryCta", "home.hero.autoplaySeconds",
+                "home.hero.kickerSize", "home.hero.kickerColor", "home.hero.kickerWeight",
+                "home.hero.titleSize", "home.hero.titleColor", "home.hero.titleWeight",
+                "home.hero.subtitleSize", "home.hero.subtitleColor", "home.hero.subtitleWeight"));
         blocks.put("stats", keys(
                 "home.stats.years", "home.stats.years_label",
                 "home.stats.area", "home.stats.area_label",
                 "home.stats.countries", "home.stats.countries_label",
                 "home.stats.cert", "home.stats.cert_label"));
-        blocks.put("featured", keys("home.featured.title", "home.featured.button"));
+        blocks.put("featured", keys(
+                "home.featured.title", "home.featured.button",
+                "home.featured.titleSize", "home.featured.titleColor", "home.featured.titleWeight",
+                "home.featured.subtitleSize", "home.featured.subtitleColor", "home.featured.subtitleWeight",
+                "home.featured.buttonSize", "home.featured.buttonColor", "home.featured.buttonWeight"));
         blocks.put("applications", keys(
                 "home.applications.title", "home.applications.subtitle",
                 "home.applications.1.title", "home.applications.1.desc",
                 "home.applications.2.title", "home.applications.2.desc",
                 "home.applications.3.title", "home.applications.3.desc",
                 "home.applications.4.title", "home.applications.4.desc",
-                "home.applications.5.title", "home.applications.5.desc"));
+                "home.applications.5.title", "home.applications.5.desc",
+                "home.applications.cardTitleSize", "home.applications.cardTitleColor", "home.applications.cardTitleWeight"));
         blocks.put("about", keys(
                 "home.about.kicker", "home.about.title", "home.about.subtitle",
-                "home.about.p1", "home.about.tags", "home.about.link", "home.about.cta"));
+                "home.about.p1", "home.about.tags", "home.about.link", "home.about.cta",
+                "home.about.kickerSize", "home.about.kickerColor", "home.about.kickerWeight",
+                "home.about.titleSize", "home.about.titleColor", "home.about.titleWeight",
+                "home.about.bodySize", "home.about.bodyColor", "home.about.bodyWeight",
+                "home.about.tagsSize", "home.about.tagsColor", "home.about.tagsWeight",
+                "home.about.buttonSize", "home.about.buttonColor", "home.about.buttonWeight"));
         blocks.put("news", keys(
                 "home.exhibitions.title", "home.exhibitions.empty",
                 "home.news.title", "home.news.subtitle", "home.news.empty"));
-        blocks.put("factory", keys("home.factory.title", "home.factory.cta"));
+        blocks.put("factory", keys(
+                "home.factory.title", "home.factory.cta",
+                "home.factory.captionSize", "home.factory.captionColor", "home.factory.captionWeight"));
         blocks.put("partners", keys("home.partners.title"));
         blocks.put("subscribe", keys(
                 "home.subscribe.title", "home.subscribe.subtitle",

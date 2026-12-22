@@ -64,27 +64,77 @@
             </label>
           </div>
 
+          <details v-if="activeBlock.styleGroups && activeBlock.styleGroups.length" class="style-panel">
+            <summary>文字样式（字号 / 颜色 / 粗细，留空 = 使用前台默认）</summary>
+            <div v-for="(group, gi) in activeBlock.styleGroups" :key="'s' + gi" class="style-group">
+              <h4>{{ group.title }}</h4>
+              <div v-for="field in group.fields" :key="field.key" class="style-row">
+                <span class="style-label">{{ field.label }}</span>
+                <template v-if="field.type === 'color'">
+                  <input
+                    type="color"
+                    class="color-input"
+                    :value="forms[activeBlock.key][field.key] || field.defaultColor || '#000000'"
+                    :disabled="!canEdit"
+                    @input="onColorInput(field.key, $event)"
+                  />
+                  <code class="style-value">{{ forms[activeBlock.key][field.key] || field.defaultColor || '默认' }}</code>
+                  <button v-if="canEdit" class="btn-clear" type="button" @click="clearStyle(field.key)">恢复默认</button>
+                </template>
+                <select
+                  v-else-if="field.type === 'weight'"
+                  v-model="forms[activeBlock.key][field.key]"
+                  :disabled="!canEdit"
+                >
+                  <option value="">默认（{{ field.placeholder }}）</option>
+                  <option value="400">正常 400</option>
+                  <option value="500">中等 500</option>
+                  <option value="700">加粗 700</option>
+                </select>
+                <input
+                  v-else
+                  v-model="forms[activeBlock.key][field.key]"
+                  type="number"
+                  min="10"
+                  max="72"
+                  :placeholder="field.placeholder"
+                  :disabled="!canEdit"
+                />
+                <small v-if="field.hint" class="field-hint">{{ field.hint }}</small>
+              </div>
+            </div>
+          </details>
+
           <div v-if="activeBlock.factoryPick" class="field-group">
             <h3>选择首页展示的工厂图片（最多 4 张）</h3>
-            <p class="group-desc">图片本身在「图片管理 → 工厂图片」维护；这里只控制哪几张出现在首页。</p>
+            <p class="group-desc">图片本身在「图片管理 → 工厂图片」维护；这里只控制哪几张出现在首页，勾选后点下方「保存本区块」生效。</p>
             <div class="factory-list">
               <label v-for="img in factoryImages" :key="img.id" class="factory-item">
                 <input
                   type="checkbox"
-                  :checked="img.showOnHome !== false"
-                  :disabled="!canEdit || (img.showOnHome === false && selectedFactoryCount >= 4)"
-                  @change="toggleFactory(img)"
+                  :checked="isFactorySelected(img.id)"
+                  :disabled="!canEdit || (!isFactorySelected(img.id) && factorySelection.length >= 4)"
+                  @change="toggleFactory(img.id)"
                 />
                 <img :src="img.imageUrl" alt="" />
                 <span>{{ img.caption || img.title || '未命名' }}</span>
               </label>
               <div v-if="!factoryImages.length" class="empty">暂无工厂图片，请先到「图片管理 → 工厂图片」上传。</div>
             </div>
-            <p class="factory-count">当前已选 {{ selectedFactoryCount }} 张</p>
+            <p class="factory-count" :class="{ warn: factorySelection.length > 4 }">
+              已选 {{ factorySelection.length }} / 4 张（未选 {{ Math.max(0, factoryImages.length - factorySelection.length) }} 张）
+            </p>
+            <p v-if="factorySelection.length > 4" class="error">
+              当前已选超过 4 张，请先取消勾选到 4 张以内再保存（首页只展示前 4 张）。
+            </p>
           </div>
 
           <div class="save-row">
-            <button class="btn-save" :disabled="!canEdit || saving || !isDirty(activeBlock.key)" @click="saveBlock">
+            <button
+              class="btn-save"
+              :disabled="!canEdit || saving || !isDirty(activeBlock.key) || factoryOverLimit"
+              @click="saveBlock"
+            >
               {{ saving ? '保存中...' : '保存本区块' }}
             </button>
             <span v-if="saveSuccess" class="ok">已保存，前台刷新即可看到</span>
@@ -159,11 +209,15 @@ const pendingLeave = ref<string | null>(null)
 function defaultsFor(blockKey: string): Record<string, string> {
   const block = blocks.find((item) => item.key === blockKey)
   const result: Record<string, string> = {}
-  block?.groups.forEach((group) => {
-    group.fields.forEach((field) => {
-      result[field.key] = field.type === 'boolean' ? 'false' : ''
+  const apply = (groups?: { fields: { key: string; type?: string }[] }[]) => {
+    groups?.forEach((group) => {
+      group.fields.forEach((field) => {
+        result[field.key] = field.type === 'boolean' ? 'false' : ''
+      })
     })
-  })
+  }
+  apply(block?.groups)
+  apply(block?.styleGroups)
   return result
 }
 
@@ -179,9 +233,17 @@ function buildForms(): void {
   }
 }
 
+function factorySelectionDirty(): boolean {
+  if (!factoryImages.value.length) return false
+  const selected = new Set(factorySelection.value)
+  return factoryImages.value.some((img) => (img.showOnHome !== false) !== selected.has(img.id))
+}
+
 function isDirty(blockKey: string): boolean {
   if (!forms[blockKey] || !snapshots[blockKey]) return false
-  return JSON.stringify(forms[blockKey]) !== snapshots[blockKey]
+  const textDirty = JSON.stringify(forms[blockKey]) !== snapshots[blockKey]
+  if (blockKey === 'factory') return textDirty || factorySelectionDirty()
+  return textDirty
 }
 
 const activeBlock = computed(() => blocks.find((item) => item.key === activeKey.value) || blocks[0])
@@ -194,7 +256,12 @@ const currentImages = computed(() => {
     .sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0) || a.id - b.id)
 })
 
-const selectedFactoryCount = computed(() => factoryImages.value.filter((img) => img.showOnHome !== false).length)
+const factorySelection = ref<number[]>([])
+const factoryOverLimit = computed(() => activeBlock.value.key === 'factory' && factorySelection.value.length > 4)
+
+function isFactorySelected(id: number): boolean {
+  return factorySelection.value.includes(id)
+}
 
 async function loadSettings(): Promise<void> {
   const data = await api.settings.get()
@@ -206,6 +273,7 @@ async function loadImages(): Promise<void> {
   const all = await api.factoryImages.adminList()
   images.value = Array.isArray(all) ? all : []
   factoryImages.value = images.value.filter((img) => img.type === 'factory')
+  factorySelection.value = factoryImages.value.filter((img) => img.showOnHome !== false).map((img) => img.id)
 }
 
 async function reload(): Promise<void> {
@@ -228,6 +296,10 @@ async function switchBlock(key: string): Promise<void> {
 async function saveBlock(): Promise<void> {
   const block = activeBlock.value
   if (!canEdit.value) return
+  if (block.key === 'factory' && factorySelection.value.length > 4) {
+    saveError.value = '已选超过 4 张，请先取消到 4 张以内再保存'
+    return
+  }
   saving.value = true
   saveError.value = ''
   saveSuccess.value = false
@@ -237,6 +309,18 @@ async function saveBlock(): Promise<void> {
     const next = { ...payload, ...(saved as Record<string, string>) }
     forms[block.key] = next
     snapshots[block.key] = JSON.stringify(next)
+
+    if (block.key === 'factory') {
+      const selected = new Set(factorySelection.value)
+      for (const img of factoryImages.value) {
+        const nextValue = selected.has(img.id)
+        if ((img.showOnHome !== false) !== nextValue) {
+          await api.factoryImages.update(img.id, { ...img, showOnHome: nextValue })
+        }
+      }
+      await loadImages()
+    }
+
     saveSuccess.value = true
     window.setTimeout(() => { saveSuccess.value = false }, 3000)
   } catch (err: any) {
@@ -246,16 +330,29 @@ async function saveBlock(): Promise<void> {
   }
 }
 
-async function toggleFactory(img: any): Promise<void> {
+function toggleFactory(id: number): void {
   if (!canEdit.value) return
-  const next = img.showOnHome === false
-  if (next && selectedFactoryCount.value >= 4) return
-  try {
-    await api.factoryImages.update(img.id, { ...img, showOnHome: next })
-    await loadImages()
-  } catch (err: any) {
-    loadError.value = '更新工厂图片失败：' + err.message
+  const index = factorySelection.value.indexOf(id)
+  if (index >= 0) {
+    factorySelection.value = factorySelection.value.filter((item) => item !== id)
+  } else {
+    if (factorySelection.value.length >= 4) {
+      saveError.value = '首页最多展示 4 张工厂图片，请先取消一张'
+      return
+    }
+    factorySelection.value = [...factorySelection.value, id]
   }
+  saveError.value = ''
+  saveSuccess.value = false
+}
+
+function onColorInput(key: string, event: Event): void {
+  const value = (event.target as HTMLInputElement).value
+  forms[activeBlock.value.key][key] = value
+}
+
+function clearStyle(key: string): void {
+  forms[activeBlock.value.key][key] = ''
 }
 
 const anyDirty = computed(() => blocks.some((block) => isDirty(block.key)))
@@ -299,7 +396,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.page { padding: 24px 28px; }
+.page { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px; box-sizing: border-box; }
 .page-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
 .page-head h1 { margin: 0 0 6px; font-size: 22px; }
 .sub { margin: 0; color: #666; font-size: 13px; line-height: 1.6; }
@@ -334,6 +431,17 @@ onBeforeUnmount(() => {
 .factory-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #444; }
 .factory-item img { width: 64px; height: 44px; object-fit: cover; border-radius: 3px; background: #f2f4f5; }
 .factory-count { font-size: 12px; color: #666; margin: 8px 0 0; }
+.factory-count.warn { color: #c0392b; font-weight: 600; }
+.style-panel { background: #fff; border: 1px solid #e6e6e6; border-radius: 6px; padding: 12px 16px; }
+.style-panel summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #444; }
+.style-group { margin-top: 12px; }
+.style-group h4 { margin: 0 0 8px; font-size: 13px; color: #555; }
+.style-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.style-label { width: 140px; font-size: 12px; color: #666; }
+.style-row input[type=number], .style-row select { width: 120px; padding: 6px 8px; border: 1px solid #dcdcdc; border-radius: 4px; font-size: 13px; }
+.color-input { width: 44px; height: 30px; padding: 2px; border: 1px solid #dcdcdc; border-radius: 4px; background: #fff; }
+.style-value { font-size: 12px; color: #777; }
+.btn-clear { border: 0; background: transparent; color: #00a2e9; font-size: 12px; cursor: pointer; }
 .empty { color: #999; font-size: 13px; }
 @media (max-width: 1100px) {
   .block-grid { grid-template-columns: 1fr; }

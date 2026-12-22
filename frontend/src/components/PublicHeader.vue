@@ -1,31 +1,17 @@
 <template>
   <header class="yq-header" :class="{ 'is-scrolled': scrolled }">
-    <div class="util-bar">
-      <div class="util-inner">
-        <button class="burger" :aria-expanded="drawerOpen" aria-label="Open menu" @click="toggleDrawer">
-          <span class="bar" /><span class="bar" /><span class="bar" />
-        </button>
-        <div class="util-right">
-          <a :href="'mailto:' + email" class="util-ic" aria-label="Email us">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 7l9 6 9-6" /></svg>
-          </a>
-          <a v-if="phone" :href="'tel:' + phone.replace(/\s+/g, '')" class="util-ic" aria-label="Call us">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c0-1 1-2 2-1l3 2-2 3a12 12 0 006 6l3-2 2 3c1 1 0 2-1 2A16 16 0 014 5z" /></svg>
-          </a>
-          <RouterLink to="/" class="util-ic" aria-label="Home">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></svg>
-          </RouterLink>
-        </div>
-      </div>
-    </div>
-
     <div class="logo-row" @mouseleave="scheduleClose">
       <div class="logo-row-inner">
-        <RouterLink to="/" class="logo" aria-label="YQ Wire Mesh home" @click="closePanels">
-          <img v-if="logoUrl" :src="logoUrl" :alt="brandText" class="logo-img" />
-          <span v-if="logoUrl" class="brand-text">{{ brandText }}</span>
-          <span v-else class="logo-mark">{{ brandText }}</span>
-        </RouterLink>
+        <div class="brand-area">
+          <button class="burger" :aria-expanded="drawerOpen" aria-label="Open menu" @click="toggleDrawer">
+            <span class="bar" /><span class="bar" /><span class="bar" />
+          </button>
+          <RouterLink to="/" class="logo" aria-label="YQ Wire Mesh home" @click="closePanels">
+            <img v-if="logoUrl" :src="logoUrl" :alt="brandText" class="logo-img" />
+            <span v-if="logoUrl" class="brand-text">{{ brandText }}</span>
+            <span v-else class="logo-mark">{{ brandText }}</span>
+          </RouterLink>
+        </div>
 
         <nav class="main-nav" aria-label="Primary">
           <div
@@ -306,14 +292,9 @@ onUnmounted(() => {
 <style scoped>
 .yq-header { position: sticky; top: 0; z-index: 100; background: #fff; }
 .yq-header.is-scrolled { box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08); }
-.util-bar { background: #1a1a1a; color: #fff; height: 40px; }
-.util-inner { max-width: var(--yq-container); margin: 0 auto; padding: 0 24px; height: 40px; display: flex; align-items: center; justify-content: space-between; }
-.burger { display: none; flex-direction: column; gap: 4px; width: 26px; height: 20px; justify-content: center; background: none; border: 0; cursor: pointer; padding: 0; }
-.burger .bar { display: block; width: 22px; height: 2px; background: #fff; }
-.util-right { display: flex; align-items: center; gap: 16px; margin-left: auto; }
-.util-ic { width: 20px; height: 20px; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-.util-ic svg { width: 18px; height: 18px; }
-.util-ic:hover { color: var(--color-primary-light); }
+.brand-area { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.burger { display: none; flex-direction: column; gap: 4px; width: 26px; height: 20px; justify-content: center; background: none; border: 0; cursor: pointer; padding: 0; flex: 0 0 auto; }
+.burger .bar { display: block; width: 22px; height: 2px; background: #333; }
 .logo-row { position: relative; background: #fff; border-bottom: 1px solid var(--color-border); }
 .logo-row-inner { max-width: 1464px; margin: 0 auto; padding: 0; min-height: 96px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; }
 @media (max-width: 1680px) { .logo-row-inner { max-width: 1300px; } }
@@ -370,8 +351,9 @@ onUnmounted(() => {
 @media (max-width: 900px) {
   .burger { display: flex; }
   .main-nav { display: none; }
-  .logo-row-inner { grid-template-columns: 1fr auto; }
-  .logo { justify-self: start; }
+  .logo-row-inner { grid-template-columns: minmax(0, 1fr) auto; }
+  .brand-area { overflow: hidden; }
+  .logo { justify-self: start; min-width: 0; }
 }
 @media (max-width: 560px) { .head-cta { padding: 8px 12px; font-size: 11px; } .logo-mark { font-size: 20px; } }
 

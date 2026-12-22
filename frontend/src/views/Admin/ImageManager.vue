@@ -170,10 +170,6 @@
             <span class="checkbox-label">在工厂实景页面展示</span>
             <input v-model="form.showOnFactory" type="checkbox" class="checkbox-input" />
           </label>
-          <label class="checkbox-row">
-            <span class="checkbox-label">在首页工厂展示区展示（首页取前 4 张）</span>
-            <input v-model="form.showOnHome" type="checkbox" class="checkbox-input" />
-          </label>
         </template>
 
         <!-- 页面背景图 -->
@@ -664,7 +660,7 @@ function openModal(type: string, img?: any) {
       page: 'home',
       type,
       showOnFactory: false,
-      showOnHome: true
+      showOnHome: false
     }
   }
   saveError.value = ''

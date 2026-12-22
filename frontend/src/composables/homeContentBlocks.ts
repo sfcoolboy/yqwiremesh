@@ -2,9 +2,10 @@ export interface HomeField {
   key: string
   label: string
   placeholder?: string
-  type?: 'text' | 'textarea' | 'number' | 'boolean'
+  type?: 'text' | 'textarea' | 'number' | 'boolean' | 'color' | 'weight'
   rows?: number
   hint?: string
+  defaultColor?: string
 }
 
 export interface HomeFieldGroup {
@@ -30,6 +31,7 @@ export interface HomeBlock {
   label: string
   intro: string
   groups: HomeFieldGroup[]
+  styleGroups?: HomeFieldGroup[]
   images?: HomeImageBlock
   newsLink?: boolean
   factoryPick?: boolean
@@ -37,6 +39,22 @@ export interface HomeBlock {
 
 const f = (key: string, label: string, type: HomeField['type'] = 'text', placeholder = '', rows = 2, hint = ''): HomeField =>
   ({ key, label, type, placeholder, rows, hint })
+
+/** 图上文字样式：字号 / 颜色 / 粗细；留空表示保持前台默认 */
+const styleGroup = (prefix: string, label: string, size: string, color: string, defaultWeight = '400'): HomeFieldGroup => ({
+  title: label,
+  fields: [
+    { key: `${prefix}Size`, label: '字号（px，留空默认）', type: 'number', placeholder: size, hint: '10–72' },
+    { key: `${prefix}Color`, label: '颜色（留空默认）', type: 'color', defaultColor: color, placeholder: color },
+    {
+      key: `${prefix}Weight`,
+      label: '粗细',
+      type: 'weight',
+      placeholder: defaultWeight,
+      hint: `默认 ${defaultWeight}；可选 400 / 500 / 700`,
+    },
+  ],
+})
 
 export const HOME_BLOCKS: HomeBlock[] = [
   {
@@ -55,6 +73,11 @@ export const HOME_BLOCKS: HomeBlock[] = [
           f('home.hero.autoplaySeconds', '自动播放秒数', 'number', '5', 2, '填 0 表示不自动播放'),
         ],
       },
+    ],
+    styleGroups: [
+      styleGroup('home.hero.kicker', '上方小字样式', '12', '#8ed8ff'),
+      styleGroup('home.hero.title', '主标题样式', '48', '#ffffff', '700'),
+      styleGroup('home.hero.subtitle', '副标题样式', '18', '#ffffff'),
     ],
     images: {
       type: 'home-slide',
@@ -98,6 +121,11 @@ export const HOME_BLOCKS: HomeBlock[] = [
         ],
       },
     ],
+    styleGroups: [
+      styleGroup('home.featured.title', '卡片标题样式', '26', '#000000', '500'),
+      styleGroup('home.featured.subtitle', '卡片副标题样式', '21', '#000000'),
+      styleGroup('home.featured.button', '按钮文字样式', '21', '#ffffff'),
+    ],
     images: {
       type: 'home-featured',
       min: 3,
@@ -120,11 +148,14 @@ export const HOME_BLOCKS: HomeBlock[] = [
       { title: '应用 4', fields: [f('home.applications.4.title', '标题', 'text', 'Energy & Utility'), f('home.applications.4.desc', '说明', 'textarea', '')] },
       { title: '应用 5', fields: [f('home.applications.5.title', '标题', 'text', 'Transport & Municipal'), f('home.applications.5.desc', '说明', 'textarea', '')] },
     ],
+    styleGroups: [
+      styleGroup('home.applications.cardTitle', '卡片标题样式', '20', '#36A9E1', '500'),
+    ],
     images: {
       type: 'home-application',
       min: 5,
       max: 5,
-      hint: '建议 900×810（约 10:9），铺满裁切；固定 5 张。卡片标题在下方文字区填写。',
+      hint: '建议 900×810（约 10:9），铺满裁切；首页固定 5 张，第 6 张不会显示。卡片标题在下方文字区填写。',
       titleLabel: '卡片标题（可选）',
     },
   },
@@ -144,6 +175,13 @@ export const HOME_BLOCKS: HomeBlock[] = [
           f('home.about.cta', '按钮文字', 'text', 'Explore YQ Wire Mesh →'),
         ],
       },
+    ],
+    styleGroups: [
+      styleGroup('home.about.kicker', '上方小字样式', '64', '#36A9E1'),
+      styleGroup('home.about.title', '主标题样式', '24', '#36A9E1'),
+      styleGroup('home.about.body', '正文样式', '18', '#333333'),
+      styleGroup('home.about.tags', '标签样式', '14', '#555555'),
+      styleGroup('home.about.button', '按钮文字样式', '14', '#ffffff'),
     ],
     images: {
       type: 'home-img',
@@ -188,6 +226,9 @@ export const HOME_BLOCKS: HomeBlock[] = [
           f('home.factory.cta', '按钮文字', 'text', 'More Display'),
         ],
       },
+    ],
+    styleGroups: [
+      styleGroup('home.factory.caption', '图片说明文字样式', '20', '#ffffff'),
     ],
   },
   {

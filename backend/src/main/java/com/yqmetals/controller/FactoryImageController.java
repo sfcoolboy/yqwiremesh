@@ -11,9 +11,11 @@ import com.yqmetals.service.NewsService;
 import com.yqmetals.service.ProductService;
 import com.yqmetals.service.RebuildService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -120,6 +122,7 @@ public class FactoryImageController {
     @PostMapping("/api/admin/factory-images")
     @PreAuthorize("hasAuthority('image.create')")
     public FactoryImage create(@RequestBody FactoryImage image) {
+        validateHomeSelection(image, null);
         factoryImageService.save(image);
         rebuildService.enqueue("IMAGE", "新增图片 " + image.getType() + " " + image.getImageUrl(), null);
         return image;
@@ -129,9 +132,26 @@ public class FactoryImageController {
     @PreAuthorize("hasAuthority('image.edit')")
     public FactoryImage update(@PathVariable("id") Long id, @RequestBody FactoryImage image) {
         image.setId(id);
+        validateHomeSelection(image, id);
         factoryImageService.updateById(image);
         rebuildService.enqueue("IMAGE", "更新图片 " + image.getType() + " " + image.getImageUrl(), null);
         return image;
+    }
+
+    /** 首页工厂展示最多 4 张，防止接口绕过前端限制。 */
+    private void validateHomeSelection(FactoryImage image, Long excludeId) {
+        if (!"factory".equals(image.getType()) || !Boolean.TRUE.equals(image.getShowOnHome())) {
+            return;
+        }
+        long selected = factoryImageService.findAll().stream()
+                .filter(item -> "factory".equals(item.getType()))
+                .filter(item -> !Boolean.FALSE.equals(item.getShowOnHome()))
+                .filter(item -> !Boolean.FALSE.equals(item.getEnabled()))
+                .filter(item -> excludeId == null || !excludeId.equals(item.getId()))
+                .count();
+        if (selected >= 4) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "首页最多展示 4 张工厂图片，请先取消一张");
+        }
     }
 
     @GetMapping("/api/factory-images/for-factory")

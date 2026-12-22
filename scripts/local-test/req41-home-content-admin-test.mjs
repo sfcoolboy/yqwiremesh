@@ -278,10 +278,12 @@ try {
     if (await boxes.nth(i).isChecked()) { firstChecked = i; break }
   }
   await boxes.nth(firstChecked).uncheck()
-  await page.waitForTimeout(800)
-  check('A10.2 取消 1 张 → 3 张', ((await page.locator('.factory-count').textContent()) || '').includes('3'))
+  await page.waitForTimeout(400)
+  check('A10.2 取消 1 张 → 3 张且保存可用', ((await page.locator('.factory-count').textContent()) || '').includes('3') && !(await page.locator('.save-row .btn-save').isDisabled()))
+  await page.locator('.save-row .btn-save').click()
+  await waitFor(async () => (await page.locator('.save-row .ok').count()) > 0)
   const forHome = await api('/api/factory-images/for-home')
-  check('A10.3 首页接口 3 张', forHome.data?.length === 3, String(forHome.data?.length))
+  check('A10.3 保存后首页接口 3 张', forHome.data?.length === 3, String(forHome.data?.length))
 
   // A11 invalid block/key
   check('A11.1 非法区块 400', (await api('/api/admin/page-content/home/nope', {}, token)).status === 400)
