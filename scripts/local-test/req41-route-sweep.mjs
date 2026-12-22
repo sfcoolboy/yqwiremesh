@@ -1,0 +1,58 @@
+import { createRequire } from 'node:module'
+const require = createRequire('D:/Program Files/codex-tools/playwright/')
+const { chromium } = require('playwright')
+
+const BASE = process.env.UI_BASE || 'http://localhost:5173'
+const ROUTES = [
+  '/', '/products', '/factory', '/news', '/about', '/contact', '/about/faq',
+  '/products/steel-grating', '/products/galvanized-steel-wire',
+  '/products/steel-grating/hot-dip-galvanized-steel-grating',
+  '/products/galvanized-steel-wire/galvanized-welded-wire-mesh',
+  '/products/steel-grating/serrated-steel-grating',
+  '/products/galvanized-steel-wire/pvc-coated-wire-mesh',
+  '/products/steel-grating/press-locked-steel-grating',
+  '/products/galvanized-steel-wire/hot-dip-galvanized-wire',
+  '/news/yq-new-galvanizing-line',
+  '/news/how-to-choose-steel-grating',
+  '/news/meet-us-big-5-2026',
+  '/news/galvanized-wire-price-trend-q4-2026',
+  '/news/new-quality-inspection-lab',
+  '/news/welded-mesh-vs-woven-mesh',
+  '/news/canton-fair-autumn-2026-recap',
+  '/news/factory-tour-wire-rod-to-mesh',
+  '/cable', '/steel-member', '/accessories'
+]
+
+const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe' })
+let pass = 0
+let fail = 0
+const failures = []
+
+for (const width of [1440, 390]) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  const jsErrors = []
+  page.on('pageerror', (err) => jsErrors.push(err.message))
+  for (const route of ROUTES) {
+    const res = await page.goto(BASE + route, { waitUntil: 'networkidle', timeout: 60000 })
+    await page.waitForTimeout(150)
+    const h1 = await page.locator('h1').count()
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
+    const footer = await page.locator('.footer-col').count()
+    const ok = res?.status() === 200 && h1 === 1 && !scroll && footer === 4
+    if (ok) pass++
+    else {
+      fail++
+      failures.push(`${width} ${route} status=${res?.status()} h1=${h1} scroll=${scroll} footer=${footer}`)
+    }
+  }
+  if (jsErrors.length) {
+    fail++
+    failures.push(`${width} JS errors: ${jsErrors.slice(0, 2).join(' | ')}`)
+  } else pass++
+  await page.close()
+}
+
+await browser.close()
+console.log(`==== 路由回归: ${pass}/${pass + fail} 通过 ====`)
+if (fail) console.log(failures.join('\n'))
+process.exit(fail ? 1 : 0)

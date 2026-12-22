@@ -298,6 +298,11 @@ export const api = {
       request('/admin/settings', { method: 'PUT', body: JSON.stringify(data) }),
     publicGet: () => request('/settings/public'),
   },
+  pageContent: {
+    getHomeBlock: (block: string) => request('/admin/page-content/home/' + block),
+    saveHomeBlock: (block: string, data: Record<string, string>) =>
+      request('/admin/page-content/home/' + block, { method: 'PUT', body: JSON.stringify(data) }),
+  },
   emailSettings: {
     get: () => request('/admin/email-settings'),
     save: (data: any) =>

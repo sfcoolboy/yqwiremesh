@@ -1,7 +1,7 @@
 ﻿<template>
   <div class="page">
     <div class="page-header">
-      <h1>页面内容管理</h1>
+      <h1>其他页面文案</h1>
       <div class="tabs">
         <button
           v-for="tab in tabs"
@@ -186,21 +186,16 @@ const tabs: CopyTab[] = [
   },
   {
     key: 'home',
-    label: '首页文案',
+    label: '公司信息',
     seo: [
       f('seo.home.title', 'SEO 标题', "Anping Yuanquan Metals Int'l Co., Ltd. | Steel Grating & Galvanized Wire"),
       f('seo.home.description', 'SEO 描述', 'China-based manufacturer and exporter of steel grating and galvanized steel wire. Serving customers worldwide since 2005. ISO-certified quality, OEM/ODM support.', 'textarea', '', 3),
     ],
     cards: [
       {
-        title: '首页与公司信息',
-        desc: '首页首屏与公司联系信息。',
+        title: '公司与联系信息',
+        desc: '公司联系信息（首页文案与图片已移到「页面内容管理 → 首页内容」）。',
         fields: [
-          f('home.hero.kicker', 'Hero 上方小字', 'EST. 2005 · ANPING, CHINA'),
-          f('hero.title', '首页主标题', 'Professional Metal Grating & Wire Mesh Solutions'),
-          f('hero.subtitle', '首页副标题', 'Trusted by builders and contractors worldwide since 2005.', 'textarea', '', 2),
-          f('home.hero.primaryCta', '主按钮文字', 'Explore Products'),
-          f('home.hero.secondaryCta', '次按钮文字', 'Request a Quote'),
           f('company.phone', '联系电话', ''),
           f('company.address', '公司地址', 'No. 229, Chengnan Industrial Park, Anping County, Hebei, China'),
           f('company.markets', '主要市场', ''),
@@ -216,16 +211,6 @@ const tabs: CopyTab[] = [
           f('company.annual.capacity', '年产能', ''),
           f('company.factory.area', '工厂面积', ''),
           f('company.products', '主营产品', '', 'textarea', '', 2),
-        ],
-      },
-      {
-        title: '首页 About 区',
-        desc: 'About 区块文案（Why / Quality / FAQ / 底部 CTA 已从前台移除，历史值保留不再展示）。',
-        fields: [
-          f('home.about.kicker', 'About 区徽章', 'About YQ Wire Mesh'),
-          f('home.about.title', 'About 区标题', 'Manufacturing metal solutions since 2005'),
-          f('home.about.p1', 'About 第一段', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.', 'textarea', '', 3),
-          f('home.about.cta', 'About 区按钮', 'Learn More'),
         ],
       },
     ],
@@ -441,81 +426,18 @@ const tabs: CopyTab[] = [
   },
   {
     key: 'home-optimization',
-    label: '首页优化 / Contact',
+    label: 'Contact 页文案',
     seo: [
       f('seo.contact.title', 'Contact SEO 标题', 'Contact Us | Anping Yuanquan Metals'),
       f('seo.contact.description', 'Contact SEO 描述', 'Contact YQ Wire Mesh for steel grating, galvanized steel wire and custom metal solutions. Our team replies within 24 hours.', 'textarea', '', 3),
     ],
     cards: [
       {
-        title: 'Header / Hero',
+        title: 'Header',
         fields: [
           f('global.header.brandText', '品牌文字', 'YQ Wire Mesh'),
           f('global.header.cta', 'Header 按钮文字', 'Contact Us'),
           f('global.header.ctaUrl', 'Header 按钮链接', '/contact'),
-          f('home.hero.autoplaySeconds', 'Hero 自动播放秒数', '5'),
-        ],
-      },
-      {
-        title: 'Stats / Featured / Applications',
-        fields: [
-          f('home.stats.years', '统计 1 数值', '19+'),
-          f('home.stats.years_label', '统计 1 标签', 'Years of Experience'),
-          f('home.stats.area', '统计 2 数值', '12h'),
-          f('home.stats.area_label', '统计 2 标签', 'Response Time'),
-          f('home.stats.countries', '统计 3 数值', '150+'),
-          f('home.stats.countries_label', '统计 3 标签', 'Export Countries'),
-          f('home.stats.cert', '统计 4 数值', '50GW'),
-          f('home.stats.cert_label', '统计 4 标签', 'Annual Capacity'),
-          f('home.featured.title', 'Featured 标题', 'Featured Solutions'),
-          f('home.featured.button', 'Featured 按钮', 'Learn More'),
-          f('home.applications.title', 'Applications 标题', 'Industry Applications'),
-          f('home.applications.subtitle', 'Applications 副标题', ''),
-          f('home.applications.1.title', '应用 1 标题', 'Construction & Infrastructure'),
-          f('home.applications.1.desc', '应用 1 描述', 'Steel grating and galvanized wire for platforms, walkways and structural reinforcement.', 'textarea'),
-          f('home.applications.2.title', '应用 2 标题', 'Industrial Platforms'),
-          f('home.applications.2.desc', '应用 2 描述', 'Durable grating solutions for factories, power plants and processing facilities.', 'textarea'),
-          f('home.applications.3.title', '应用 3 标题', 'Fencing & Security'),
-          f('home.applications.3.desc', '应用 3 描述', 'Welded mesh and wire products for perimeter protection and enclosure systems.', 'textarea'),
-          f('home.applications.4.title', '应用 4 标题', 'Energy & Utility'),
-          f('home.applications.4.desc', '应用 4 描述', 'Corrosion-resistant metal products for demanding outdoor environments.', 'textarea'),
-          f('home.applications.5.title', '应用 5 标题', 'Transport & Municipal'),
-          f('home.applications.5.desc', '应用 5 描述', 'Custom fabricated solutions for public infrastructure and transport projects.', 'textarea'),
-        ],
-      },
-      {
-        title: 'About / News / Factory / Partners',
-        fields: [
-          f('home.about.subtitle', 'About 副标题', 'Based in Anping County, Hebei — the hometown of wire mesh in China.', 'textarea', '', 2),
-          f('home.about.tags', 'About 标签（逗号分隔）', 'Steel Grating, Galvanized Wire, OEM / ODM'),
-          f('home.about.link', 'About 按钮链接', '/about'),
-          f('home.news.title', 'News 标题', 'News & Insights'),
-          f('home.news.subtitle', 'News 副标题', ''),
-          f('home.news.empty', 'News 空状态', 'News is being updated. Please check back soon.'),
-          f('home.factory.title', 'Factory 标题', 'Factory Display'),
-          f('home.factory.cta', 'Factory 按钮', 'More Display'),
-          f('home.partners.title', 'Partners 标题', 'Our Partners'),
-        ],
-      },
-      {
-        title: 'Subscribe / Social',
-        fields: [
-          f('home.subscribe.title', 'Subscribe 标题', 'Subscribe to Our Newsletter'),
-          f('home.subscribe.subtitle', 'Subscribe 副标题', 'Product news, project cases and export updates from our factory.'),
-          f('home.subscribe.ctaText', 'Subscribe 按钮文字', 'Contact Us'),
-          f('home.subscribe.ctaUrl', 'Subscribe 按钮链接', '/contact'),
-          f('home.social.facebook.enabled', 'Facebook 启用', 'true'),
-          f('home.social.facebook.url', 'Facebook 链接', 'https://www.facebook.com/'),
-          f('home.social.tiktok.enabled', 'TikTok 启用', 'true'),
-          f('home.social.tiktok.url', 'TikTok 链接', 'https://www.tiktok.com/'),
-          f('home.social.youtube.enabled', 'YouTube 启用', 'true'),
-          f('home.social.youtube.url', 'YouTube 链接', 'https://www.youtube.com/'),
-          f('home.social.x.enabled', 'X 启用', 'false'),
-          f('home.social.x.url', 'X 链接', ''),
-          f('home.social.instagram.enabled', 'Instagram 启用', 'false'),
-          f('home.social.instagram.url', 'Instagram 链接', ''),
-          f('home.social.linkedin.enabled', 'LinkedIn 启用', 'false'),
-          f('home.social.linkedin.url', 'LinkedIn 链接', ''),
         ],
       },
       {

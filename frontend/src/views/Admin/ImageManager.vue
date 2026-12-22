@@ -8,7 +8,6 @@
       <div class="tabs">
       <button :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
       <button :class="{ active: tab === 'logo' }" @click="tab = 'logo'">导航 Logo</button>
-      <button :class="{ active: tab === 'home-block' }" @click="tab = 'home-block'">首页图片</button>
       <button :class="{ active: tab === 'page-hero' }" @click="tab = 'page-hero'">页面单图</button>
       <button :class="{ active: tab === 'all' }" @click="tab = 'all'">所有图片</button>
       </div>
@@ -56,105 +55,6 @@
         <div v-if="!logoImages.length" class="empty-row">暂无 Logo</div>
       </div>
       <PaginationBar :page="logoPage" :pages="logoPages" :total="logoImages.length" @prev="logoPrev" @next="logoNext" />
-    </div>
-
-    <!-- 首页图片（首页所有区块的图统一在此维护） -->
-    <div v-if="tab === 'home-block'" class="section">
-      <div class="section-header">
-        <h2>首页图片</h2>
-      </div>
-      <p class="hint">首页所有图片都在这一个页签里维护，按区块分组；改哪一块就找对应分组。</p>
-
-      <div class="img-group">
-        <h3>首屏大图（轮播）</h3>
-        <p class="hint">建议 1920×640（宽屏 3:1），铺满裁切；窄屏两侧裁切，主体请居中。一张都没配时，会自动使用「页面单图 → 首页大图」那张。</p>
-        <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-slide')">+ 添加首屏大图</button>
-        <div class="list">
-          <div v-for="img in homeSlides" :key="img.id" class="row">
-            <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-            <span v-else class="thumb empty">未上传</span>
-            <span class="caption">{{ img.title || img.caption || '首屏大图' }}</span>
-            <span class="meta">排序 {{ img.sort }}<template v-if="img.enabled === false"> · 已停用</template></span>
-            <button v-if="canEdit" class="btn-edit" @click="openModal('home-block', img)">编辑</button>
-            <button v-if="canDelete" class="btn-del" @click="requestDelete(img)">删除引用</button>
-          </div>
-          <div v-if="!homeSlides.length" class="empty-row">暂无首屏大图，当前使用「页面单图 → 首页大图」兜底</div>
-        </div>
-      </div>
-
-      <div class="img-group">
-        <h3>About 区配图</h3>
-        <p class="hint">建议 1600×1200（4:3），整块背景铺满裁切（宽屏上下轻微裁切）；左侧有白色文字遮罩，主体请靠右。</p>
-        <button v-if="canCreate" class="btn-add" @click="openModal('home-img')">+ 添加 About 区配图</button>
-        <div class="list">
-          <div v-for="img in homeAboutImages" :key="img.id" class="row">
-            <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-            <span v-else class="thumb empty">未上传</span>
-            <span class="caption">{{ img.caption || 'About 区配图' }}</span>
-            <span class="meta">排序 {{ img.sort }}</span>
-            <button v-if="canEdit" class="btn-edit" @click="openModal('home-img', img)">编辑</button>
-            <button v-if="canDelete" class="btn-del" @click="requestDelete(img)">删除引用</button>
-          </div>
-          <div v-if="!homeAboutImages.length" class="empty-row">暂无配图</div>
-        </div>
-      </div>
-
-      <div class="img-group">
-        <h3>3 张产品卡</h3>
-        <p class="hint">建议 900×675（4:3）；标题、副标题、点击跳转也在编辑弹窗里填。</p>
-        <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-featured')">+ 添加产品卡</button>
-        <div class="list">
-          <div v-for="img in homeFeatured" :key="img.id" class="row">
-            <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-            <span v-else class="thumb empty">未上传</span>
-            <span class="caption">{{ img.title || img.caption || '产品卡' }}</span>
-            <span class="meta">排序 {{ img.sort }}<template v-if="img.linkUrl"> · {{ img.linkUrl }}</template></span>
-            <button v-if="canEdit" class="btn-edit" @click="openModal('home-block', img)">编辑</button>
-            <button v-if="canDelete" class="btn-del" @click="requestDelete(img)">删除引用</button>
-          </div>
-          <div v-if="!homeFeatured.length" class="empty-row">暂无产品卡图片（前台显示默认文案与占位块）</div>
-        </div>
-      </div>
-
-      <div class="img-group">
-        <h3>5 张行业应用</h3>
-        <p class="hint">建议 900×810（约 10:9）；按 4:3 上传会轻微裁切，卡片标题在编辑弹窗里填。</p>
-        <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-application')">+ 添加行业应用图</button>
-        <div class="list">
-          <div v-for="img in homeApplications" :key="img.id" class="row">
-            <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-            <span v-else class="thumb empty">未上传</span>
-            <span class="caption">{{ img.title || img.caption || '行业应用' }}</span>
-            <span class="meta">排序 {{ img.sort }}</span>
-            <button v-if="canEdit" class="btn-edit" @click="openModal('home-block', img)">编辑</button>
-            <button v-if="canDelete" class="btn-del" @click="requestDelete(img)">删除引用</button>
-          </div>
-          <div v-if="!homeApplications.length" class="empty-row">暂无行业应用图（前台显示默认文案与占位块）</div>
-        </div>
-      </div>
-
-      <div class="img-group">
-        <h3>合作伙伴 Logo</h3>
-        <p class="hint">透明 PNG/WebP，建议高度 ≥58px（前台按最大高度 58px 等比缩放，宽度自适应）。</p>
-        <button v-if="canCreate" class="btn-add" @click="openModal('home-block', null, 'home-partner')">+ 添加 Logo</button>
-        <div class="list">
-          <div v-for="img in homePartners" :key="img.id" class="row">
-            <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-            <span v-else class="thumb empty">未上传</span>
-            <span class="caption">{{ img.title || img.caption || '合作 Logo' }}</span>
-            <span class="meta">排序 {{ img.sort }}</span>
-            <button v-if="canEdit" class="btn-edit" @click="openModal('home-block', img)">编辑</button>
-            <button v-if="canDelete" class="btn-del" @click="requestDelete(img)">删除引用</button>
-          </div>
-          <div v-if="!homePartners.length" class="empty-row">暂无合作 Logo</div>
-        </div>
-      </div>
-
-      <div class="img-group">
-        <h3>工厂展示（首页 4 张）</h3>
-        <p class="hint">首页取「工厂图片」中勾选了“在首页展示”的图片，按排序取前 4 张。</p>
-        <button class="btn-add" @click="tab = 'factory'">去「工厂图片」维护</button>
-      </div>
     </div>
 
     <!-- 页面单图（各页顶部大图 / Contact 地图） -->
@@ -273,59 +173,6 @@
           <label class="checkbox-row">
             <span class="checkbox-label">在首页工厂展示区展示（首页取前 4 张）</span>
             <input v-model="form.showOnHome" type="checkbox" class="checkbox-input" />
-          </label>
-        </template>
-
-        <!-- 首页配图 -->
-        <template v-if="modalType === 'home-img'">
-          <div class="field">
-            <label>配图图片</label>
-            <input type="file" accept="image/*" @change="onFileSelect" />
-            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <p class="size-hint">建议 1600×1200（4:3），铺满裁切（宽屏上下轻微裁切）；左侧有白色文字遮罩，主体请靠右</p>
-            <div v-if="form.imageUrl" class="preview-wrap">
-              <img :src="form.imageUrl" class="preview" />
-            </div>
-          </div>
-          <div class="field">
-            <label>配图类型</label>
-            <select v-model="form.page">
-              <option value="about">首页 About 配图</option>
-            </select>
-          </div>
-          <div class="field"><label>说明文字</label><input v-model="form.caption" placeholder="可选" /></div>
-          <label class="checkbox-row">
-            <span class="checkbox-label">在工厂实景页面展示</span>
-            <input v-model="form.showOnFactory" type="checkbox" class="checkbox-input" />
-          </label>
-        </template>
-
-        <!-- 首页模块图 -->
-        <template v-if="modalType === 'home-block'">
-          <div class="field">
-            <label>模块图片</label>
-            <input type="file" accept="image/*" @change="onFileSelect" />
-            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <div v-if="form.imageUrl" class="preview-wrap">
-              <img :src="form.imageUrl" class="preview" />
-            </div>
-          </div>
-          <div class="field">
-            <label>模块类型</label>
-            <select v-model="form.type">
-              <option value="home-slide">首屏大图（1920×640，宽屏 3:1）</option>
-              <option value="home-featured">3 张产品卡（4:3）</option>
-              <option value="home-application">5 张行业应用（约 10:9，建议 900×810）</option>
-              <option value="home-partner">合作伙伴 Logo（透明 PNG/WebP）</option>
-            </select>
-          </div>
-          <div class="field"><label>标题</label><input v-model="form.title" maxlength="200" placeholder="可选" /></div>
-          <div class="field"><label>副标题 / 描述</label><input v-model="form.subtitle" maxlength="300" placeholder="可选" /></div>
-          <div class="field"><label>链接 URL</label><input v-model="form.linkUrl" maxlength="500" placeholder="如 /products 或 https://..." /></div>
-          <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
-          <label class="checkbox-row">
-            <span class="checkbox-label">启用</span>
-            <input v-model="form.enabled" type="checkbox" class="checkbox-input" />
           </label>
         </template>
 
@@ -554,8 +401,6 @@ const ALL_PAGE_SIZE = 20
 
 const factoryImages = ref<any[]>([])
 const logoImages = ref<any[]>([])
-const homeAboutImages = ref<any[]>([])
-const homeBlockImages = ref<any[]>([])
 const contactMapImages = ref<any[]>([])
 const pageHeroImages = ref<any[]>([])
 
@@ -634,8 +479,6 @@ const modalTitle = computed(() => {
   const titles: Record<string, string> = {
     'factory': editing.value?.id ? '编辑工厂图片' : '添加工厂图片',
     'logo': editing.value?.id ? '编辑 Logo' : '上传 Logo',
-    'home-img': editing.value?.id ? '编辑 About 区配图' : '添加 About 区配图',
-    'home-block': editing.value?.id ? '编辑首页图片' : '添加首页图片',
     'contact-map': editing.value?.id ? '编辑 Contact 地图' : '添加 Contact 地图',
     'page-hero': editing.value?.id ? '编辑页面大图' : '添加页面大图'
   }
@@ -659,10 +502,6 @@ const pageHeroHint = computed(() =>
     : '建议 1920×640（宽屏 3:1），铺满裁切，主体请居中；首页轮播为空时使用'
 )
 
-const homeSlides = computed(() => homeBlockImages.value.filter((i: any) => i.type === 'home-slide'))
-const homeFeatured = computed(() => homeBlockImages.value.filter((i: any) => i.type === 'home-featured'))
-const homeApplications = computed(() => homeBlockImages.value.filter((i: any) => i.type === 'home-application'))
-const homePartners = computed(() => homeBlockImages.value.filter((i: any) => i.type === 'home-partner'))
 
 const filteredAllImages = computed(() => {
   if (allFilter.value === 'all') return allImages.value
@@ -691,8 +530,6 @@ async function load() {
     const all = await api.factoryImages.adminList()
     factoryImages.value = all.filter((i: any) => i.type === 'factory')
     logoImages.value = all.filter((i: any) => i.type === 'logo')
-    homeAboutImages.value = all.filter((i: any) => i.type === 'home-img' && i.page === "about")
-    homeBlockImages.value = all.filter((i: any) => ['home-slide', 'home-featured', 'home-application', 'home-partner'].includes(i.type))
     contactMapImages.value = all.filter((i: any) => i.type === 'contact-map')
     pageHeroImages.value = all.filter((i: any) => i.type === 'page-hero')
     factoryReset()
@@ -798,7 +635,7 @@ async function submitRename() {
   }
 }
 
-function openModal(type: string, img?: any, presetType?: string) {
+function openModal(type: string, img?: any) {
   modalType.value = type
   editing.value = img || null
   if (img) {
@@ -810,7 +647,7 @@ function openModal(type: string, img?: any, presetType?: string) {
       linkUrl: img.linkUrl ?? '',
       enabled: img.enabled !== false,
       sort: img.sort ?? 0,
-      page: img.page ?? (type === 'home-img' ? 'about' : 'home'),
+      page: img.page ?? 'home',
       type: img.type ?? type,
       showOnFactory: img.showOnFactory ?? false,
       showOnHome: img.showOnHome !== false
@@ -824,8 +661,8 @@ function openModal(type: string, img?: any, presetType?: string) {
       linkUrl: '',
       enabled: true,
       sort: 1,
-      page: type === 'home-img' ? 'about' : 'home',
-      type: type === 'home-block' ? (presetType || 'home-featured') : type,
+      page: 'home',
+      type,
       showOnFactory: false,
       showOnHome: true
     }
@@ -860,8 +697,6 @@ function modalModuleCode(modalType: string): string | undefined {
   const map: Record<string, string> = {
     'factory': 'factory',
     'logo': 'logo',
-    'home-img': 'home',
-    'home-block': 'home',
     'contact-map': 'background',
     'page-hero': 'background',
   }
@@ -1047,9 +882,7 @@ async function save() {
       saving.value = false
       return
     }
-    if (modalType.value !== 'home-block') {
-      form.value.type = modalType.value
-    }
+    form.value.type = modalType.value
     if (editing.value?.id) {
       await api.factoryImages.update(editing.value.id, form.value)
     } else {

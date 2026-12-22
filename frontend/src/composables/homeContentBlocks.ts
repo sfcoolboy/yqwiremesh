@@ -1,0 +1,221 @@
+export interface HomeField {
+  key: string
+  label: string
+  placeholder?: string
+  type?: 'text' | 'textarea' | 'number' | 'boolean'
+  rows?: number
+  hint?: string
+}
+
+export interface HomeFieldGroup {
+  title?: string
+  desc?: string
+  fields: HomeField[]
+}
+
+export interface HomeImageBlock {
+  type: string
+  page?: string
+  min: number
+  max: number
+  hint: string
+  captionLabel?: string
+  titleLabel?: string
+  subtitleLabel?: string
+  linkLabel?: string
+}
+
+export interface HomeBlock {
+  key: string
+  label: string
+  intro: string
+  groups: HomeFieldGroup[]
+  images?: HomeImageBlock
+  newsLink?: boolean
+  factoryPick?: boolean
+}
+
+const f = (key: string, label: string, type: HomeField['type'] = 'text', placeholder = '', rows = 2, hint = ''): HomeField =>
+  ({ key, label, type, placeholder, rows, hint })
+
+export const HOME_BLOCKS: HomeBlock[] = [
+  {
+    key: 'hero',
+    label: '首屏',
+    intro: '首页最上方轮播区。图片不配时自动使用「其他页面文案 → 页面单图」里的首页大图。',
+    groups: [
+      {
+        title: '轮播文案',
+        fields: [
+          f('home.hero.kicker', '上方小字', 'text', 'EST. 2005 · ANPING, CHINA'),
+          f('hero.title', '主标题', 'text', 'Professional Metal Grating & Wire Mesh Solutions'),
+          f('hero.subtitle', '副标题', 'textarea', 'Trusted by builders and contractors worldwide since 2005.'),
+          f('home.hero.primaryCta', '主按钮文字', 'text', 'Explore Products'),
+          f('home.hero.secondaryCta', '次按钮文字', 'text', 'Request a Quote'),
+          f('home.hero.autoplaySeconds', '自动播放秒数', 'number', '5', 2, '填 0 表示不自动播放'),
+        ],
+      },
+    ],
+    images: {
+      type: 'home-slide',
+      min: 0,
+      max: 6,
+      hint: '建议 1920×640（宽屏 3:1），铺满裁切；窄屏两侧裁切，主体请居中。一张都没配时，使用页面单图里的首页大图。',
+      titleLabel: '标题（可留空，使用上方主标题）',
+      subtitleLabel: '副标题（可留空）',
+      linkLabel: '点击跳转链接',
+    },
+  },
+  {
+    key: 'stats',
+    label: '数据统计',
+    intro: '首页标题下方的 4 个统计数字。',
+    groups: [
+      {
+        title: '4 项统计',
+        fields: [
+          f('home.stats.years', '第 1 项数值', 'text', '19+'),
+          f('home.stats.years_label', '第 1 项说明', 'text', 'Years of Experience'),
+          f('home.stats.area', '第 2 项数值', 'text', '12h'),
+          f('home.stats.area_label', '第 2 项说明', 'text', 'Response Time'),
+          f('home.stats.countries', '第 3 项数值', 'text', '150+'),
+          f('home.stats.countries_label', '第 3 项说明', 'text', 'Export Countries'),
+          f('home.stats.cert', '第 4 项数值', 'text', '50GW'),
+          f('home.stats.cert_label', '第 4 项说明', 'text', 'Annual Capacity'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'featured',
+    label: '产品推荐',
+    intro: '首页并列的 3 张产品卡，每张图配标题、副标题和跳转链接。',
+    groups: [
+      {
+        fields: [
+          f('home.featured.title', '区块标题', 'text', 'Featured Solutions'),
+          f('home.featured.button', '按钮文字', 'text', 'Learn More'),
+        ],
+      },
+    ],
+    images: {
+      type: 'home-featured',
+      min: 3,
+      max: 3,
+      hint: '建议 900×675（4:3），铺满裁切；固定 3 张。标题、副标题、跳转在图片编辑里填。',
+      titleLabel: '卡片标题',
+      subtitleLabel: '卡片副标题',
+      linkLabel: '点击跳转链接',
+    },
+  },
+  {
+    key: 'applications',
+    label: '行业应用',
+    intro: '首页 5 张行业应用卡片，每张图对应一组标题和说明。',
+    groups: [
+      { fields: [f('home.applications.title', '区块标题', 'text', 'Industry Applications'), f('home.applications.subtitle', '区块副标题', 'textarea', '')] },
+      { title: '应用 1', fields: [f('home.applications.1.title', '标题', 'text', 'Construction & Infrastructure'), f('home.applications.1.desc', '说明', 'textarea', '')] },
+      { title: '应用 2', fields: [f('home.applications.2.title', '标题', 'text', 'Industrial Platforms'), f('home.applications.2.desc', '说明', 'textarea', '')] },
+      { title: '应用 3', fields: [f('home.applications.3.title', '标题', 'text', 'Fencing & Security'), f('home.applications.3.desc', '说明', 'textarea', '')] },
+      { title: '应用 4', fields: [f('home.applications.4.title', '标题', 'text', 'Energy & Utility'), f('home.applications.4.desc', '说明', 'textarea', '')] },
+      { title: '应用 5', fields: [f('home.applications.5.title', '标题', 'text', 'Transport & Municipal'), f('home.applications.5.desc', '说明', 'textarea', '')] },
+    ],
+    images: {
+      type: 'home-application',
+      min: 5,
+      max: 5,
+      hint: '建议 900×810（约 10:9），铺满裁切；固定 5 张。卡片标题在下方文字区填写。',
+      titleLabel: '卡片标题（可选）',
+    },
+  },
+  {
+    key: 'about',
+    label: 'About 区',
+    intro: '首页深色 About 区块，图片为整块背景。',
+    groups: [
+      {
+        fields: [
+          f('home.about.kicker', '上方小字', 'text', 'About Us'),
+          f('home.about.title', '主标题', 'text', 'Protecting Every Energy Connection'),
+          f('home.about.subtitle', '副标题', 'textarea', ''),
+          f('home.about.p1', '正文', 'textarea', ''),
+          f('home.about.tags', '标签（英文逗号分隔）', 'text', 'Steel Grating, Galvanized Wire, OEM / ODM'),
+          f('home.about.link', '按钮链接', 'text', '/about'),
+          f('home.about.cta', '按钮文字', 'text', 'Explore YQ Wire Mesh →'),
+        ],
+      },
+    ],
+    images: {
+      type: 'home-img',
+      page: 'about',
+      min: 1,
+      max: 1,
+      hint: '建议 1600×1200（4:3），整块背景铺满裁切（宽屏上下轻微裁切）；左侧有白色文字遮罩，主体请靠右。',
+    },
+  },
+  {
+    key: 'news',
+    label: '新闻与展会',
+    intro: '首页新闻区文案；展会 4 标签 × 3–4 图在独立页面维护。',
+    newsLink: true,
+    groups: [
+      {
+        fields: [
+          f('home.news.title', '新闻区标题', 'text', 'News & Insights'),
+          f('home.news.subtitle', '新闻区副标题', 'textarea', ''),
+          f('home.news.empty', '无新闻时的提示', 'text', 'News is being updated. Please check back soon.'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'factory',
+    label: '工厂展示',
+    intro: '首页工厂展示取「图片管理 → 工厂图片」中勾选“在首页展示”的前 4 张。',
+    factoryPick: true,
+    groups: [
+      {
+        fields: [
+          f('home.factory.title', '区块标题', 'text', 'Factory Display'),
+          f('home.factory.cta', '按钮文字', 'text', 'More Display'),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'partners',
+    label: '合作伙伴',
+    intro: '首页合作伙伴 Logo 墙，最多 15 个。',
+    groups: [{ fields: [f('home.partners.title', '区块标题', 'text', 'Our Partners')] }],
+    images: {
+      type: 'home-partner',
+      min: 0,
+      max: 15,
+      hint: '透明 PNG/WebP，建议高度 ≥58px（前台按最大高度 58px 等比缩放，宽度自适应）。',
+      titleLabel: '名称（无图时显示）',
+      linkLabel: '点击跳转链接',
+    },
+  },
+  {
+    key: 'subscribe',
+    label: '订阅与社交',
+    intro: '全站底部订阅条与社交图标。',
+    groups: [
+      {
+        title: '订阅条',
+        fields: [
+          f('home.subscribe.title', '订阅标题', 'text', 'Subscribe to Our Newsletter'),
+          f('home.subscribe.subtitle', '订阅副标题', 'textarea', ''),
+          f('home.subscribe.ctaText', '按钮文字', 'text', 'Contact Us'),
+          f('home.subscribe.ctaUrl', '按钮链接', 'text', '/contact'),
+        ],
+      },
+      { title: 'Facebook', fields: [f('home.social.facebook.enabled', '启用', 'boolean'), f('home.social.facebook.url', '链接', 'text', 'https://www.facebook.com/')] },
+      { title: 'TikTok', fields: [f('home.social.tiktok.enabled', '启用', 'boolean'), f('home.social.tiktok.url', '链接', 'text', 'https://www.tiktok.com/')] },
+      { title: 'YouTube', fields: [f('home.social.youtube.enabled', '启用', 'boolean'), f('home.social.youtube.url', '链接', 'text', 'https://www.youtube.com/')] },
+      { title: 'X', fields: [f('home.social.x.enabled', '启用', 'boolean'), f('home.social.x.url', '链接', 'text', '')] },
+      { title: 'Instagram', fields: [f('home.social.instagram.enabled', '启用', 'boolean'), f('home.social.instagram.url', '链接', 'text', '')] },
+      { title: 'LinkedIn', fields: [f('home.social.linkedin.enabled', '启用', 'boolean'), f('home.social.linkedin.url', '链接', 'text', '')] },
+    ],
+  },
+]

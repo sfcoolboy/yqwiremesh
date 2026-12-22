@@ -3,16 +3,41 @@
     <aside class="sidebar">
       <div class="sidebar-logo">源钧泉管理后台v1.0</div>
       <nav class="sidebar-nav">
-        <RouterLink
-          v-for="item in menus"
-          :key="item.path"
-          :to="item.path"
-          class="nav-item"
-          :class="{ active: isActive(item.path) }"
-        >
-          <img v-if="item.icon" :src="item.icon" :alt="item.label" class="nav-icon" />
-          <span class="nav-label">{{ item.label }}</span>
-        </RouterLink>
+        <template v-for="item in menus" :key="item.path">
+          <div v-if="item.children && item.children.length" class="nav-group">
+            <button
+              type="button"
+              class="nav-item nav-parent"
+              :class="{ active: isGroupActive(item) }"
+              :aria-expanded="isOpen(item)"
+              @click="toggleGroup(item.path)"
+            >
+              <img v-if="item.icon" :src="item.icon" :alt="item.label" class="nav-icon" />
+              <span class="nav-label">{{ item.label }}</span>
+              <span class="nav-caret" :class="{ open: isOpen(item) }">▾</span>
+            </button>
+            <div v-show="isOpen(item)" class="nav-children">
+              <RouterLink
+                v-for="child in item.children"
+                :key="child.path"
+                :to="child.path"
+                class="nav-item nav-child"
+                :class="{ active: isActive(child.path) }"
+              >
+                <span class="nav-label">{{ child.label }}</span>
+              </RouterLink>
+            </div>
+          </div>
+          <RouterLink
+            v-else
+            :to="item.path"
+            class="nav-item"
+            :class="{ active: isActive(item.path) }"
+          >
+            <img v-if="item.icon" :src="item.icon" :alt="item.label" class="nav-icon" />
+            <span class="nav-label">{{ item.label }}</span>
+          </RouterLink>
+        </template>
       </nav>
       <div class="sidebar-footer">
         <span>{{ user?.displayName }} ({{ roleLabel }})</span>
@@ -26,7 +51,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { api, clearToken } from '../api'
 import {
@@ -35,6 +60,7 @@ import {
   getCurrentUser,
   hasPermission,
   saveCurrentUser,
+  type AdminMenuItem,
   type AuthUser,
 } from '../utils/auth'
 
@@ -43,9 +69,35 @@ const user = computed(() => getCurrentUser())
 const roleLabel = computed(() => user.value.roleName || user.value.role || '')
 const menus = computed(() => ADMIN_MENUS.filter((item) => hasPermission(item.permission)))
 
+const expanded = ref<Record<string, boolean>>({})
+
 function isActive(path: string): boolean {
   return router.currentRoute.value.path === path || router.currentRoute.value.path.startsWith(path + '/')
 }
+
+function isGroupActive(item: AdminMenuItem): boolean {
+  return Boolean(item.children?.some((child) => isActive(child.path)))
+}
+
+function isOpen(item: AdminMenuItem): boolean {
+  return expanded.value[item.path] ?? isGroupActive(item)
+}
+
+function toggleGroup(path: string): void {
+  expanded.value[path] = !expanded.value[path]
+}
+
+watch(
+  () => router.currentRoute.value.path,
+  () => {
+    for (const item of ADMIN_MENUS) {
+      if (item.children?.some((child) => isActive(child.path))) {
+        expanded.value[item.path] = true
+      }
+    }
+  },
+  { immediate: true }
+)
 
 function logout() {
   clearToken()
@@ -75,6 +127,12 @@ onMounted(async () => {
 .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: rgba(255,255,255,0.85); text-decoration: none; font-size: 14px; transition: all 0.15s; }
 .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; }
 .nav-item { position: relative; }
+.nav-parent { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
+.nav-caret { flex: 0 0 auto; font-size: 11px; opacity: .8; transition: transform .2s ease; }
+.nav-caret.open { transform: rotate(180deg); }
+.nav-children { padding: 2px 0 4px; }
+.nav-child { padding-left: 48px; font-size: 13px; color: rgba(255,255,255,0.78); }
+.nav-child.active { font-weight: 600; }
 /* 激活态左侧指示条用伪元素绘制，不占布局，保证所有菜单文字左对齐一致 */
 .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #fff; }
 /* 图标列固定宽度，保证所有菜单文字起始位置左对齐一致，尺寸不随压缩变化 */
