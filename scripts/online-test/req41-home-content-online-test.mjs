@@ -123,12 +123,13 @@ try {
   const visitorErrors = []
   visitor.on('pageerror', (e) => visitorErrors.push(e.message))
   for (const route of ['/', '/products', '/news', '/about', '/contact']) {
-    const res = await visitor.goto(SITE + route, { waitUntil: 'networkidle', timeout: 90000 })
+    const res = await visitor.goto(SITE + route, { waitUntil: 'load', timeout: 90000 })
+    await visitor.waitForTimeout(600)
     const h1 = await visitor.locator('h1').count()
     check(`L3 访客 ${route}`, res?.status() === 200 && h1 === 1, `status=${res?.status()} h1=${h1}`)
   }
-  await visitor.goto(SITE + '/', { waitUntil: 'networkidle' })
-  await visitor.waitForTimeout(800)
+  await visitor.goto(SITE + '/', { waitUntil: 'load', timeout: 90000 })
+  await visitor.waitForTimeout(1200)
   const stats = await visitor.locator('.stat-card').count()
   const featured = await visitor.locator('.featured-card').count()
   const apps = await visitor.locator('.application-card').count()
@@ -138,6 +139,8 @@ try {
   check('L3.4 访客无 JS 错误', visitorErrors.length === 0, visitorErrors.slice(0, 2).join(' | '))
   await visitor.close()
   await page.close()
+} catch (err) {
+  check('执行异常', false, String(err && err.message || err))
 } finally {
   if (token && original !== undefined) {
     try { await api('/api/admin/page-content/home/news', { method: 'PUT', body: JSON.stringify({ [KEY]: original, [KEY_EX]: originalEx }) }, token) } catch {}
