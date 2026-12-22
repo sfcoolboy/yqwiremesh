@@ -20,7 +20,7 @@ const STYLE_TARGETS = [
   ['featured', [['.featured-copy h3', 'home.featured.title'], ['.featured-copy p', 'home.featured.subtitle'], ['.featured-copy span', 'home.featured.button']]],
   ['applications', [['.application-card h3', 'home.applications.cardTitle']]],
   ['factory', [['.factory-card span', 'home.factory.caption']]],
-  ['about', [['.about-title', 'home.about.kicker'], ['.about-sub', 'home.about.title'], ['.about-copy p', 'home.about.body'], ['.about-tags span', 'home.about.tags'], ['.about-btn', 'home.about.button']]],
+  ['about', [['.about-title', 'home.about.kicker'], ['.about-sub', 'home.about.title'], ['.about-copy p', 'home.about.body'], ['p.about-cats', 'home.about.tags'], ['.about-btn', 'home.about.button']]],
 ]
 
 let pass = 0

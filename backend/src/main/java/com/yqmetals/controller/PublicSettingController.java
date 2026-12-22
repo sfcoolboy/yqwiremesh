@@ -140,7 +140,7 @@ public class PublicSettingController {
             "home.applications.3.title", "home.applications.3.desc",
             "home.applications.4.title", "home.applications.4.desc",
             "home.applications.5.title", "home.applications.5.desc",
-            "home.about.subtitle", "home.about.tags", "home.about.link",
+            "home.about.p1", "home.about.p2", "home.about.tags", "home.about.link",
             "home.about.kickerSize", "home.about.kickerColor", "home.about.kickerWeight",
             "home.about.titleSize", "home.about.titleColor", "home.about.titleWeight",
             "home.about.bodySize", "home.about.bodyColor", "home.about.bodyWeight",

@@ -70,23 +70,17 @@
     </section>
 
     <!-- Industry Applications -->
-    <section class="yq-band-lg applications-band">
-      <div class="yq-container">
-        <div class="section-heading">
-          <h2>{{ s('home.applications.title', 'Industry Applications') }}</h2>
-          <p v-if="s('home.applications.subtitle', '')">{{ s('home.applications.subtitle', '') }}</p>
-        </div>
-        <div class="application-swiper">
-          <div ref="appTrack" class="application-grid">
-            <RouterLink v-for="(app, index) in applications" :key="index" :to="app.link" class="application-card">
-              <img v-if="app.imageUrl" :src="app.imageUrl" :alt="app.title" loading="lazy" />
-              <div v-else class="application-empty" />
-              <h3>{{ app.title }}</h3>
-            </RouterLink>
-          </div>
-          <button class="swiper-arrow prev" aria-label="Previous applications" @click="scrollApps(-1)">‹</button>
-          <button class="swiper-arrow next" aria-label="Next applications" @click="scrollApps(1)">›</button>
-        </div>
+    <section class="applications-band">
+      <div class="section-heading">
+        <h2>{{ s('home.applications.title', 'Industry Applications') }}</h2>
+        <p v-if="s('home.applications.subtitle', '')">{{ s('home.applications.subtitle', '') }}</p>
+      </div>
+      <div class="application-grid">
+        <RouterLink v-for="(app, index) in applications" :key="index" :to="app.link" class="application-card">
+          <img v-if="app.imageUrl" :src="app.imageUrl" :alt="app.title" loading="lazy" />
+          <div v-else class="application-empty" />
+          <h3>{{ app.title }}</h3>
+        </RouterLink>
       </div>
     </section>
 
@@ -95,13 +89,11 @@
       <div class="about-wrap">
         <div class="about-inner" :style="aboutImage ? { backgroundImage: `url(${aboutImage})` } : {}">
           <div class="about-copy">
-            <h2 class="about-title">{{ s('home.about.kicker', 'About Us') }}<span class="about-sub">{{ s('home.about.title', 'Protecting Every Energy Connection') }}</span></h2>
-            <p>{{ s('home.about.subtitle', s('home.about.p1', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.')) }}</p>
-            <div v-if="aboutTags.length" class="about-tags">
-              <span v-for="tag in aboutTags" :key="tag">{{ tag }}</span>
-            </div>
-            <RouterLink :to="s('home.about.link', '/about')" class="yq-btn about-btn">
-              {{ s('home.about.cta', 'Explore YQ Wire Mesh →') }}
+            <h2 class="about-title">{{ s('home.about.kicker', 'About Us') }}<br /><span class="about-sub">{{ s('home.about.title', 'Protecting Every Energy Connection') }}</span></h2>
+            <p v-for="(para, index) in aboutParagraphs" :key="index">{{ para }}</p>
+            <p v-if="aboutTagsLine" class="about-cats">{{ aboutTagsLine }}</p>
+            <RouterLink :to="s('home.about.link', '/about')" class="about-btn">
+              {{ s('home.about.cta', 'Explore YQ →') }}
             </RouterLink>
           </div>
         </div>
@@ -346,11 +338,19 @@ const aboutImage = computed(() => {
   return configured?.imageUrl || ''
 })
 
-const aboutTags = computed(() =>
+const aboutParagraphs = computed(() =>
+  [
+    s('home.about.p1', 'Based in Anping County, Hebei — the hometown of wire mesh in China — we produce steel grating and galvanized steel wire for construction and industrial projects worldwide.'),
+    s('home.about.p2', ''),
+  ].filter((text) => text.trim())
+)
+
+const aboutTagsLine = computed(() =>
   s('home.about.tags', '')
     .split(',')
     .map((tag) => tag.trim())
     .filter(Boolean)
+    .join(' · ')
 )
 
 const slides = computed(() => {
@@ -370,14 +370,7 @@ const slides = computed(() => {
 })
 
 const activeSlide = ref(0)
-const appTrack = ref<HTMLElement | null>(null)
 
-function scrollApps(direction: number) {
-  const track = appTrack.value
-  if (!track) return
-  const step = Math.round(track.clientWidth * 0.4)
-  track.scrollBy({ left: step * direction, behavior: 'smooth' })
-}
 const currentSlide = computed(() => {
   if (!slides.value.length) return 0
   return Math.min(activeSlide.value, slides.value.length - 1)
@@ -574,32 +567,27 @@ useHead({
 
 /* Applications */
 .applications-band { margin: 30px 0; background: #fff; }
-.application-swiper { position: relative; margin-top: 55px; }
-.application-grid { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.application-grid::-webkit-scrollbar { display: none; }
-.application-card { position: relative; flex: 0 0 31.4%; scroll-snap-align: start; display: block; overflow: hidden; background: linear-gradient(180deg, #f7f8f9 0%, #e9edef 100%); text-decoration: none; aspect-ratio: 4 / 3.6; }
+.application-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 25px; margin-top: 55px; width: 100%; }
+.application-card { position: relative; display: block; overflow: hidden; background: #f5f6f7; text-decoration: none; aspect-ratio: 268 / 381; }
 .application-card img, .application-empty { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .application-card:hover img { transform: scale(1.1); }
 .application-empty { background: #eef1f3; }
 .application-card h3 { position: absolute; left: 0; bottom: 0; width: 100%; padding: 25px 8%; margin: 0; box-sizing: border-box; font-size: calc(var(--app-title-size, 20px) * var(--app-title-scale, 1)); line-height: 1.3; font-weight: var(--app-title-weight, 500); color: var(--app-title-color, #36A9E1); text-transform: capitalize; transition: bottom .35s ease; }
 .application-card:hover h3 { bottom: 10px; }
-.swiper-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; line-height: 46px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .5); color: #fff; font-size: 34px; cursor: pointer; z-index: 9; text-align: center; }
-.swiper-arrow.prev { left: 50px; }
-.swiper-arrow.next { right: 50px; }
 
 /* About */
 .about-band { margin: 130px 0 165px; }
 .about-wrap { width: 1464px; max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
-.about-inner { background-color: #eef1f3; background-repeat: no-repeat; background-size: cover; background-position: right center; min-height: 980px; }
-.about-copy { max-width: 48%; padding: 90px 60px 80px; box-sizing: border-box; background: linear-gradient(90deg, #fff 0%, rgba(255, 255, 255, .94) 62%, rgba(255, 255, 255, 0) 100%); }
-.about-title { font-size: calc(var(--about-kicker-size, 64px) * var(--about-kicker-scale, 1)); line-height: 1.1; font-weight: var(--about-kicker-weight, 400); color: var(--about-kicker-color, #36A9E1); margin: 0 0 18px; }
-.about-sub { display: block; font-size: calc(var(--about-title-size, 24px) * var(--about-title-scale, 1)); font-weight: var(--about-title-weight, 400); line-height: 1.3; color: var(--about-title-color, #36A9E1); padding-top: 10px; }
-.about-sub::after { content: ''; display: block; width: 90px; height: 2px; background: #36A9E1; margin-top: 18px; }
-.about-copy p { font-size: calc(var(--about-body-size, 18px) * var(--about-body-scale, 1)); font-weight: var(--about-body-weight, 400); line-height: 1.6; color: var(--about-body-color, #333); margin: 0 0 16px; }
-.about-tags { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 24px; }
-.about-tags span { border: 1px solid #d5dbe0; padding: 6px 12px; font-size: var(--about-tags-size, 14px); font-weight: var(--about-tags-weight, 400); color: var(--about-tags-color, #555); }
-.about-btn { font-size: var(--about-button-size, 14px); font-weight: var(--about-button-weight, 400); background: #00a2e9; color: var(--about-button-color, #fff); border: 1px solid #00a2e9; }
-.about-btn:hover { background: #0077b3; border-color: #0077b3; color: #fff; }
+.about-inner { position: relative; background-color: #eef1f3; background-repeat: no-repeat; background-size: cover; background-position: left top; min-height: 980px; overflow: hidden; }
+.about-inner::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .5) 38%, rgba(255, 255, 255, 0) 62%); pointer-events: none; z-index: 0; }
+.about-copy { position: relative; z-index: 1; max-width: 48%; height: 100%; min-height: 980px; padding: 90px 90px 80px 60px; box-sizing: border-box; }
+.about-title { font-size: calc(var(--about-kicker-size, 64px) * var(--about-kicker-scale, 1)); line-height: 1.1; font-weight: var(--about-kicker-weight, 400); color: var(--about-kicker-color, #36A9E1); margin: 0; }
+.about-sub { display: inline; font-size: calc(var(--about-title-size, 24px) * var(--about-title-scale, 1)); font-weight: var(--about-title-weight, 400); line-height: 26.4px; color: var(--about-title-color, #36A9E1); padding-top: 10px; }
+.about-title::after { content: ''; display: block; width: 90px; height: 2px; background: #36A9E1; margin: 5px 0 0; }
+.about-copy p { max-width: 426px; font-size: calc(var(--about-body-size, 21px) * var(--about-body-scale, 1)); font-weight: var(--about-body-weight, 400); line-height: 1.5; color: var(--about-body-color, #333); margin: 40px 0 60px; }
+.about-copy p.about-cats { font-size: calc(var(--about-tags-size, 21px) * var(--about-tags-scale, 1)); font-weight: var(--about-tags-weight, 700); line-height: 1.5; color: var(--about-tags-color, #00A0E9); margin: 40px 0 60px; }
+.about-btn { display: inline-flex; align-items: center; justify-content: center; width: 255px; height: 57px; line-height: 55px; padding: 0; font-size: calc(var(--about-button-size, 21px) * var(--about-button-scale, 1)); font-weight: var(--about-button-weight, 600); color: var(--about-button-color, #fff); background: #00a2e9; border: 1px solid #00a2e9; border-radius: 0; text-align: center; text-decoration: none; white-space: nowrap; }
+.about-btn:hover { background: transparent; color: #00a2e9; }
 
 /* News */
 .news-band { padding-left: 0; padding-right: 0; background: #fff; }
@@ -632,17 +620,24 @@ useHead({
 @media (max-width: 1680px) {
   .stats-wrap, .about-wrap { width: 1300px; }
 }
+@media (max-width: 1440px) {
+  .about-wrap { width: 1200px; }
+}
+@media (max-width: 1366px) {
+  .about-wrap { width: 1150px; }
+}
 @media (max-width: 1200px) {
   .section-heading h2 { font-size: 44px; }
   .stat-card { width: 50%; justify-content: flex-start !important; padding: 20px 15px; }
   .stat-card:not(:last-of-type) { border-right: 0; }
-  .application-card { flex: 0 0 45%; }
+  .application-grid { gap: 20px; }
   .partner-card { width: 25%; }
   .partner-card:nth-child(5n) { border-right: 1px dashed #666; }
   .partner-card:nth-child(4n) { border-right: 0; }
   .featured-copy { --ft-title-scale: .846; --ft-sub-scale: .81; }
-  .about-band { --about-kicker-scale: .688; }
-  .about-copy { max-width: 58%; padding: 60px 40px; }
+  .about-wrap { width: 98%; }
+  .about-band { --about-kicker-scale: .625; --about-body-scale: .857; }
+  .about-copy { max-width: 58%; min-height: 0; height: auto; padding: 60px 40px; }
   .about-inner { min-height: 760px; }
   .factory-band .section-heading { margin-bottom: 60px; }
 }
@@ -651,19 +646,15 @@ useHead({
   .hero { --hero-title-scale: .792; }
   .featured-grid { grid-template-columns: 1fr; }
   .featured-card { aspect-ratio: 16 / 9; }
-  .application-swiper { margin-top: 32px; }
-  .application-card { flex: 0 0 58%; }
-  .swiper-arrow { width: 40px; height: 40px; line-height: 36px; font-size: 26px; }
-  .swiper-arrow.prev { left: 10px; }
-  .swiper-arrow.next { right: 10px; }
+  .application-grid { gap: 18px; }
   .factory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .partner-card { width: 33.333%; }
   .partner-card:nth-child(4n) { border-right: 1px dashed #666; }
   .partner-card:nth-child(3n) { border-right: 0; }
   .about-band { margin: 60px 0; }
-  .about-copy { max-width: 100%; padding: 40px 24px; }
+  .about-copy { max-width: 100%; min-height: 0; height: auto; padding: 40px 24px; }
   .about-inner { min-height: 0; }
-  .about-band { --about-kicker-scale: .563; }
+  .about-band { --about-kicker-scale: .5; }
 }
 @media (max-width: 768px) {
   .hero { height: auto; min-height: 480px; }
@@ -681,15 +672,19 @@ useHead({
   .featured-copy { padding: 20px; }
   .featured-copy { --ft-title-scale: .769; --ft-sub-scale: .714; }
   .factory-grid { grid-template-columns: 1fr; }
-  .application-card { flex: 0 0 84%; }
-  .application-card { --app-title-scale: .85; }
+  .application-grid { display: flex; gap: 12px; margin-top: 32px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .application-grid::-webkit-scrollbar { display: none; }
+  .application-card { flex: 0 0 100%; scroll-snap-align: start; --app-title-scale: .85; }
   .application-card h3 { padding: 15px 6%; }
   .factory-card { --factory-caption-scale: .8; }
   .factory-card span { padding: 10px 15px; }
   .partner-card { width: 50%; min-height: 90px; margin: 10px 0; padding: 15px 8px; }
   .partner-card:nth-child(3n) { border-right: 1px dashed #666; }
   .partner-card:nth-child(2n) { border-right: 0; }
-  .about-band { --about-kicker-scale: .469; --about-title-scale: .75; --about-body-scale: .833; }
+  .about-copy { max-width: 90%; padding: 30px 20px; }
+  .about-band { --about-kicker-scale: .3125; --about-title-scale: .583; --about-body-scale: .667; --about-tags-scale: .667; --about-button-scale: .667; }
+  .about-copy p, .about-cats { max-width: 100%; margin: 15px 0 20px; }
+  .about-btn { width: 130px; height: 40px; line-height: 38px; }
 }
 </style>
 

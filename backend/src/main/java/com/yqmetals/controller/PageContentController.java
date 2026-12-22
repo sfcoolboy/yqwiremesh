@@ -185,8 +185,8 @@ public class PageContentController {
                 "home.applications.5.title", "home.applications.5.desc",
                 "home.applications.cardTitleSize", "home.applications.cardTitleColor", "home.applications.cardTitleWeight"));
         blocks.put("about", keys(
-                "home.about.kicker", "home.about.title", "home.about.subtitle",
-                "home.about.p1", "home.about.tags", "home.about.link", "home.about.cta",
+                "home.about.kicker", "home.about.title", "home.about.p1", "home.about.p2",
+                "home.about.tags", "home.about.link", "home.about.cta",
                 "home.about.kickerSize", "home.about.kickerColor", "home.about.kickerWeight",
                 "home.about.titleSize", "home.about.titleColor", "home.about.titleWeight",
                 "home.about.bodySize", "home.about.bodyColor", "home.about.bodyWeight",

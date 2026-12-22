@@ -25,7 +25,7 @@
       </div>
     </div>
     <div class="page-body">
-    <div class="table-wrap">
+    <div class="table-wrap" ref="tableWrap" @scroll="onTableScroll">
       <table class="data-table">
         <colgroup>
           <col style="width:56px">
@@ -85,6 +85,16 @@
       </table>
     </div>
     <PaginationBar v-if="pages > 1" :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
+    </div>
+
+    <div v-if="hScrollVisible" class="hscroll-dock">
+      <div class="hscroll-track" ref="dockTrack" @click="onDockClick">
+        <div
+          class="hscroll-thumb"
+          :style="{ width: hScrollThumbWidth + 'px', transform: `translateX(${hScrollThumbLeft}px)` }"
+          @pointerdown="onThumbDown"
+        />
+      </div>
     </div>
 
     <div v-if="detailOpen" class="modal-overlay">
@@ -148,7 +158,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { api } from '../../api'
 import { sourceLabel } from '../../utils/device'
 import { hasPermission } from '../../utils/auth'
@@ -173,6 +183,72 @@ const assigning = ref(false)
 const assignError = ref('')
 const detailOpen = ref(false)
 const detailTarget = ref<any>(null)
+
+const tableWrap = ref<HTMLElement | null>(null)
+const dockTrack = ref<HTMLElement | null>(null)
+const hScrollVisible = ref(false)
+const hScrollThumbWidth = ref(0)
+const hScrollThumbLeft = ref(0)
+let dockObserver: ResizeObserver | null = null
+
+function updateDock(): void {
+  const wrap = tableWrap.value
+  const track = dockTrack.value
+  if (!wrap) return
+  const overflow = wrap.scrollWidth > wrap.clientWidth + 1
+  hScrollVisible.value = overflow
+  if (!overflow || !track) return
+  const trackWidth = track.clientWidth
+  const thumb = Math.max(60, trackWidth * (wrap.clientWidth / wrap.scrollWidth))
+  const maxThumb = Math.max(0, trackWidth - thumb)
+  const maxScroll = Math.max(1, wrap.scrollWidth - wrap.clientWidth)
+  hScrollThumbWidth.value = thumb
+  hScrollThumbLeft.value = (wrap.scrollLeft / maxScroll) * maxThumb
+}
+
+function onTableScroll(): void {
+  updateDock()
+}
+
+let dragStartX = 0
+let dragStartScroll = 0
+
+function onThumbDown(event: PointerEvent): void {
+  const wrap = tableWrap.value
+  if (!wrap) return
+  event.preventDefault()
+  ;(event.target as HTMLElement).setPointerCapture(event.pointerId)
+  dragStartX = event.clientX
+  dragStartScroll = wrap.scrollLeft
+  window.addEventListener('pointermove', onThumbMove)
+  window.addEventListener('pointerup', onThumbUp)
+}
+
+function onThumbMove(event: PointerEvent): void {
+  const wrap = tableWrap.value
+  const track = dockTrack.value
+  if (!wrap || !track) return
+  const maxThumb = Math.max(1, track.clientWidth - hScrollThumbWidth.value)
+  const maxScroll = Math.max(1, wrap.scrollWidth - wrap.clientWidth)
+  const delta = event.clientX - dragStartX
+  wrap.scrollLeft = dragStartScroll + (delta / maxThumb) * maxScroll
+}
+
+function onThumbUp(): void {
+  window.removeEventListener('pointermove', onThumbMove)
+  window.removeEventListener('pointerup', onThumbUp)
+}
+
+function onDockClick(event: MouseEvent): void {
+  const wrap = tableWrap.value
+  const track = dockTrack.value
+  if (!wrap || !track) return
+  if ((event.target as HTMLElement).classList.contains('hscroll-thumb')) return
+  const rect = track.getBoundingClientRect()
+  const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+  const target = ratio * wrap.scrollWidth - wrap.clientWidth / 2
+  wrap.scrollLeft = Math.min(wrap.scrollWidth - wrap.clientWidth, Math.max(0, target))
+}
 
 const salesUsers = computed(() => users.value)
 
@@ -288,9 +364,24 @@ function statusLabel(s: string) {
   const map: Record<string, string> = { NEW: '待分配', ASSIGNED: '已分配', IN_PROGRESS: '处理中', CLOSED: '已关闭' }
   return map[s] || s
 }
-onMounted(() => {
-  load()
-  loadCountries()
+onMounted(async () => {
+  await Promise.all([load(), loadCountries()]).catch(() => {})
+  await nextTick()
+  updateDock()
+  await nextTick()
+  updateDock()
+  dockObserver = new ResizeObserver(() => updateDock())
+  if (tableWrap.value) dockObserver.observe(tableWrap.value)
+  if (dockTrack.value) dockObserver.observe(dockTrack.value)
+  window.addEventListener('resize', updateDock)
+})
+
+onBeforeUnmount(() => {
+  dockObserver?.disconnect()
+  dockObserver = null
+  window.removeEventListener('resize', updateDock)
+  window.removeEventListener('pointermove', onThumbMove)
+  window.removeEventListener('pointerup', onThumbUp)
 })
 </script>
 
@@ -300,7 +391,7 @@ onMounted(() => {
 .page-header h1 { margin-bottom: 12px; }
 .page-header .source-stats { margin-bottom: 12px; }
 .page-header .toolbar { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
+.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 34px; }
 h1 { font-size: 22px; margin-bottom: 16px; }
 .source-stats { display: flex; gap: 8px; margin-bottom: 16px; }
 .source-tag { padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
@@ -312,7 +403,15 @@ h1 { font-size: 22px; margin-bottom: 16px; }
 .filter-select { padding: 6px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; }
 .btn-query { padding: 6px 16px; border: none; background: var(--yq-red); color: #fff; border-radius: 4px; font-size: 13px; cursor: pointer; }
 .btn-reset { padding: 6px 16px; border: 1px solid var(--yq-gray-200); background: #fff; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.table-wrap { overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; border-radius: 6px; }
+.table-wrap { overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; border-radius: 6px; scrollbar-width: none; }
+.table-wrap::-webkit-scrollbar { width: 0; height: 0; }
+.hscroll-dock { position: fixed; left: 220px; right: 0; bottom: 0; height: 18px; z-index: 60; background: #f2f5f7; border-top: 1px solid #e2e8ed; display: flex; align-items: center; padding: 0 12px; box-sizing: border-box; }
+.hscroll-track { position: relative; width: 100%; height: 10px; border-radius: 5px; background: #dfe6ec; cursor: pointer; }
+.hscroll-thumb { position: absolute; top: 0; left: 0; height: 10px; border-radius: 5px; background: #aebcc8; cursor: grab; transition: background .15s; }
+.hscroll-thumb:hover, .hscroll-thumb:active { background: #8fa2b0; }
+@media (max-width: 768px) {
+  .hscroll-dock { left: 0; }
+}
 .data-table { width: 100%; min-width: 1840px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); }
 .data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; text-wrap: balance; overflow: hidden; }
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); text-wrap: balance; overflow: hidden; }
