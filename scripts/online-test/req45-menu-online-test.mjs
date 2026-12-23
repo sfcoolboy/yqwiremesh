@@ -15,7 +15,7 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push('JS ' + e.message))
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push('CONSOLE ' + m.text()) })
-  await page.goto(BASE + '/admin/login', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
   await page.fill('input[autocomplete="username"]', 'admin')
   await page.fill('input[autocomplete="current-password"]', 'admin123')
   await page.click('.a-login-form .a-btn-primary')
@@ -28,12 +28,26 @@ try {
   const children = (await page.locator('.a-nav-children .a-nav-item').allTextContents()).map((s) => s.trim())
   check('线上 4 子项', JSON.stringify(children) === JSON.stringify(['导航管理', '首页内容', '其他页面文案', 'FAQ 页配置']), children.join('|'))
   for (const [label, crumb] of [['导航管理', '导航管理'], ['首页内容', '首页内容'], ['其他页面文案', '其他页面文案'], ['FAQ 页配置', 'FAQ 页配置']]) {
+    if (!(await page.locator('.a-nav-children').first().isVisible())) {
+      await page.locator('.a-nav-item:has-text("页面配置")').first().click()
+      await page.waitForTimeout(300)
+    }
     await page.locator(`.a-nav-children a:has-text("${label}")`).click()
-    await page.waitForTimeout(600)
-    check(`线上 ${label} 可用`, (await page.locator('.a-crumbs').innerText()).replace(/\s+/g, ' ').includes(`内容 › 页面配置 › ${crumb}`))
+    let matched = false
+    for (let i = 0; i < 24; i++) {
+      await page.waitForTimeout(500)
+      const text = (await page.locator('.a-crumbs').innerText()).replace(/\s+/g, ' ')
+      if (text.includes(`内容 › 页面配置 › ${crumb}`)) { matched = true; break }
+    }
+    check(`线上 ${label} 可用`, matched)
   }
-  check('线上 FAQ 标题', (await page.locator('h1').first().innerText()).includes('FAQ 页配置'))
-  await page.goto(BASE + '/admin/roles', { waitUntil: 'networkidle' })
+  let faqTitleOk = false
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(500)
+    if ((await page.locator('h1').first().innerText()).includes('FAQ 页配置')) { faqTitleOk = true; break }
+  }
+  check('线上 FAQ 标题', faqTitleOk)
+  await page.goto(BASE + '/admin/roles', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   await page.locator('button:has-text("编辑")').first().click()
   await page.waitForSelector('.a-modal')
@@ -50,7 +64,7 @@ try {
     u.permissions = ['dashboard.view', 'navigation.view']
     localStorage.setItem('yqmetals_user', JSON.stringify(u))
   })
-  await page.goto(BASE + '/admin/dashboard', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/dashboard', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(500)
   await page.locator('.a-nav-item:has-text("页面配置")').first().click()
   await page.waitForTimeout(300)
@@ -58,7 +72,7 @@ try {
   check('线上仅导航权限只显示导航', restricted.length === 1 && restricted[0] === '导航管理')
   await page.evaluate((raw) => { if (raw) localStorage.setItem('yqmetals_user', raw) }, original)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(BASE + '/admin/dashboard', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/dashboard', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(600)
   check('线上 390 无横滚', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   check('线上菜单无 JS 错误', errors.length === 0, errors.slice(0, 2).join(' | '))

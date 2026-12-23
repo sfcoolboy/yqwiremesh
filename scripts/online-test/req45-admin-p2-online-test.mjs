@@ -37,7 +37,7 @@ async function newPage(viewport) {
 }
 
 async function login(page) {
-  await page.goto(BASE + '/admin/login', { waitUntil: 'networkidle', timeout: 60000 })
+  await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.fill('input[autocomplete="username"]', 'admin')
   await page.fill('input[autocomplete="current-password"]', 'admin123')
   await page.click('.a-login-form .a-btn-primary')
@@ -45,7 +45,7 @@ async function login(page) {
 }
 
 async function deleteRow(page, listUrl, text) {
-  await page.goto(BASE + listUrl, { waitUntil: 'networkidle' })
+  await page.goto(BASE + listUrl, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(600)
   const row = page.locator(`.a-table tbody tr:has-text("${text}")`).first()
   if (!(await row.count())) return true
@@ -60,7 +60,7 @@ async function deleteRow(page, listUrl, text) {
 }
 
 async function deleteAllMatching(page, listUrl, text) {
-  await page.goto(BASE + listUrl, { waitUntil: 'networkidle' })
+  await page.goto(BASE + listUrl, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(600)
   for (let i = 0; i < 10; i++) {
     const row = page.locator(`.a-table tbody tr:has-text("${text}")`).first()
@@ -78,7 +78,7 @@ try {
   await deleteAllMatching(page, '/admin/products', 'REQ45-P2')
   await deleteAllMatching(page, '/admin/news', 'REQ45-P2')
   await deleteAllMatching(page, '/admin/pages', 'REQ45-P2')
-  await page.goto(BASE + '/admin/faq', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/faq', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(500)
   await page.click('.faq-tab:has-text("FAQ 类别")')
   await page.waitForTimeout(500)
@@ -92,7 +92,7 @@ try {
   }
 
   // 产品：列表 / 详情 / 新建草稿 / 删除
-  await page.goto(BASE + '/admin/products', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/products', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   check('产品列表加载', await page.locator('.a-table tbody tr').count() > 0)
   await page.locator('.a-table tbody tr').first().locator('button:has-text("查看")').click()
@@ -112,7 +112,7 @@ try {
   await page.screenshot({ path: OUT + '/p2-online-products.png' })
 
   // 分类：页签 / 参数弹窗 / 编辑弹窗
-  await page.goto(BASE + '/admin/categories', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/categories', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   check('分类列表加载', await page.locator('.a-table tbody tr').count() > 0)
   await page.click('.cat-tab:has-text("新闻类目")')
@@ -131,7 +131,7 @@ try {
     await page.waitForTimeout(600)
   }
   await page.locator('.a-table tbody tr').first().locator('button:has-text("编辑")').click()
-  await page.waitForTimeout(600)
+  await page.waitForSelector('.a-modal:has-text("编辑类目")', { timeout: 15000 })
   check('分类编辑弹窗可打开', await page.locator('.a-modal:has-text("编辑类目")').count() === 1)
   await page.click('.a-modal-foot button:has-text("取消")')
   await page.waitForTimeout(200)
@@ -139,7 +139,7 @@ try {
   await page.screenshot({ path: OUT + '/p2-online-categories.png' })
 
   // 新闻：新建草稿 / 删除
-  await page.goto(BASE + '/admin/news', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/news', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   check('新闻列表加载', await page.locator('.a-table tbody tr').count() > 0)
   await page.click('button:has-text("添加新闻")')
@@ -153,7 +153,7 @@ try {
   await page.screenshot({ path: OUT + '/p2-online-news.png' })
 
   // 页面：新建草稿 / 删除
-  await page.goto(BASE + '/admin/pages', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/pages', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   check('页面列表加载', await page.locator('.a-table').count() === 1)
   await page.click('button:has-text("新增页面")')
@@ -167,7 +167,7 @@ try {
   await page.screenshot({ path: OUT + '/p2-online-pages.png' })
 
   // FAQ：类别新建/删除 + 问答弹窗
-  await page.goto(BASE + '/admin/faq', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/faq', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   check('FAQ 问答页签加载', await page.locator('.a-table tbody tr').count() > 0)
   await page.click('.faq-tab:has-text("FAQ 类别")')
@@ -199,7 +199,7 @@ try {
   await page.screenshot({ path: OUT + '/p2-online-faq.png' })
 
   // 展会管理
-  await page.goto(BASE + '/admin/home-news', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/home-news', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(900)
   check('展会旧地址进入新闻页签', page.url().includes('/admin/content/home?block=news'))
   check('展会 4 个展位渲染', await page.locator('.slot-card').count() === 4)
@@ -210,7 +210,7 @@ try {
   // 390
   await page.setViewportSize({ width: 390, height: 844 })
   for (const [name, url] of [['产品', '/admin/products'], ['新闻', '/admin/news'], ['FAQ', '/admin/faq'], ['页面', '/admin/pages']]) {
-    await page.goto(BASE + url, { waitUntil: 'networkidle' })
+    await page.goto(BASE + url, { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(500)
     check(`390 ${name}无横向滚动`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
   }
@@ -222,7 +222,7 @@ try {
   check('清理新闻测试数据', await deleteRow(page, '/admin/news', newsTitle))
   check('清理页面测试数据', await deleteRow(page, '/admin/pages', pageTitle))
 
-  await page.goto(BASE + '/admin/faq', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/faq', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(600)
   const itemRow = page.locator(`.a-table tbody tr:has-text("${faqQuestion}")`).first()
   if (await itemRow.count()) {
@@ -233,7 +233,7 @@ try {
   }
   check('清理 FAQ 问答测试数据', await page.locator(`.a-table tbody tr:has-text("${faqQuestion}")`).count() === 0)
 
-  await page.goto(BASE + '/admin/faq', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/faq', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(500)
   await page.click('.faq-tab:has-text("FAQ 类别")')
   await page.waitForTimeout(600)
