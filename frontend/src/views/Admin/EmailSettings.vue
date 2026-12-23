@@ -1,29 +1,57 @@
 <template>
-  <div style="flex:1;min-height:0;overflow-y:auto;padding:16px 24px 24px;">
-    <div class="header"><h1>邮件通知</h1></div>
+  <div class="a-page">
+    <PageHeader title="邮件通知" desc="配置询盘通知的发件与收件信息；修改后点保存生效">
+      <button v-if="canEdit" type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
+        {{ saving ? '保存中…' : '保存设置' }}
+      </button>
+    </PageHeader>
 
-    <div class="panel">
-      <h2>发件设置</h2>
-      <p class="hint">配置后，前台客户提交的询盘会自动通知到下方指定的收件邮箱。密码留空时不会真正发送邮件。</p>
-      <div class="field"><label>SMTP 主机</label><input v-model="form['mail.smtp.host']" placeholder="smtp.gmail.com" /></div>
-      <div class="field"><label>SMTP 端口</label><input v-model="form['mail.smtp.port']" placeholder="587" /></div>
-      <div class="field"><label>发件邮箱</label><input v-model="form['mail.smtp.username']" placeholder="sales@yqwiremesh.com" /></div>
-      <div class="field"><label>邮箱密码 / 授权码</label><input v-model="form['mail.smtp.password']" type="password" placeholder="留空则不发送邮件" /></div>
-      <div class="field"><label>发件人（可选）</label><input v-model="form['mail.from']" placeholder="留空时与发件邮箱相同" /></div>
-      <div class="field toggle"><label><input type="checkbox" v-model="form['mail.smtp.ssl']" /> 使用 SSL（SMTPS，通常端口 465）</label></div>
-      <div class="field toggle"><label><input type="checkbox" v-model="form['mail.smtp.starttls']" /> 使用 STARTTLS（通常端口 587）</label></div>
-    </div>
+    <div class="a-stack">
+      <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
+      <p v-if="saved" class="a-success-text" role="status">已保存，新的邮件通知将使用此配置。</p>
 
-    <div class="panel">
-      <h2>收件设置</h2>
-      <p class="hint">新询盘通知发送到的邮箱。当前功能只负责"发送通知"，不需要从邮箱收信，因此不配置收信服务器。</p>
-      <div class="field"><label>收件邮箱</label><input v-model="form['mail.recipient']" placeholder="sales@yqwiremesh.com" /></div>
-    </div>
+      <Panel title="发件设置" meta="SMTP 服务器与账号">
+        <p class="panel-hint">配置后，前台客户提交的询盘会自动通知到下方指定的收件邮箱。密码留空时不会真正发送邮件。</p>
+        <div class="a-form-grid">
+          <label class="a-field">
+            <span class="a-field-label">SMTP 主机</span>
+            <input v-model="form['mail.smtp.host']" class="a-input" placeholder="smtp.gmail.com" />
+          </label>
+          <label class="a-field">
+            <span class="a-field-label">SMTP 端口</span>
+            <input v-model="form['mail.smtp.port']" class="a-input" placeholder="587" />
+          </label>
+          <label class="a-field">
+            <span class="a-field-label">发件邮箱</span>
+            <input v-model="form['mail.smtp.username']" class="a-input" placeholder="sales@yqwiremesh.com" />
+          </label>
+          <label class="a-field">
+            <span class="a-field-label">邮箱密码 / 授权码</span>
+            <input v-model="form['mail.smtp.password']" class="a-input" type="password" placeholder="留空则不发送邮件" />
+          </label>
+          <label class="a-field is-wide">
+            <span class="a-field-label">发件人（可选）</span>
+            <input v-model="form['mail.from']" class="a-input" placeholder="留空时与发件邮箱相同" />
+          </label>
+          <div class="a-field is-wide">
+            <span class="a-field-label">加密方式</span>
+            <div class="mail-switches">
+              <label class="a-check"><input v-model="form['mail.smtp.ssl']" type="checkbox" /><span>使用 SSL（SMTPS，通常端口 465）</span></label>
+              <label class="a-check"><input v-model="form['mail.smtp.starttls']" type="checkbox" /><span>使用 STARTTLS（通常端口 587）</span></label>
+            </div>
+          </div>
+        </div>
+      </Panel>
 
-    <div v-if="saveError" class="save-error">{{ saveError }}</div>
-    <div v-if="saved" class="save-success">已保存</div>
-    <div class="actions">
-      <button v-if="canEdit" @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
+      <Panel title="收件设置" meta="询盘通知接收邮箱">
+        <p class="panel-hint">新询盘通知发送到的邮箱。当前功能只负责发送通知，不需要配置收信服务器。</p>
+        <div class="a-form-grid">
+          <label class="a-field is-wide">
+            <span class="a-field-label">收件邮箱</span>
+            <input v-model="form['mail.recipient']" class="a-input" placeholder="sales@yqwiremesh.com" />
+          </label>
+        </div>
+      </Panel>
     </div>
   </div>
 </template>
@@ -32,6 +60,8 @@
 import { computed, ref, onMounted } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
 
 const form = ref<Record<string, any>>({
   'mail.smtp.host': '',
@@ -90,20 +120,8 @@ onMounted(load)
 </script>
 
 <style scoped>
-.header { margin-bottom: 20px; }
-h1 { font-size: 22px; }
-.panel { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 24px; max-width: 680px; margin-bottom: 20px; }
-.panel h2 { font-size: 17px; margin-bottom: 6px; }
-.hint { font-size: 13px; color: #888; margin-bottom: 20px; }
-.field { margin-bottom: 14px; }
-.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.field input { width: 100%; padding: 8px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; font-family: inherit; }
-.field input:focus { outline: none; border-color: var(--yq-red); }
-.field.toggle label { display: inline-flex; align-items: center; font-weight: 400; }
-.field.toggle input { width: auto; margin-right: 6px; }
-.save-error { color: red; font-size: 13px; margin: 8px 0; }
-.save-success { color: #155724; font-size: 13px; margin: 8px 0; }
-.actions { margin-bottom: 32px; }
-.btn-save { background: var(--yq-red); color: #fff; border: none; padding: 9px 24px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+.panel-hint { margin: -2px 0 16px; color: var(--ink-muted); font-size: 12.5px; }
+.mail-switches { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.a-check { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.a-check input { width: 16px; height: 16px; accent-color: var(--blue); }
 </style>
