@@ -99,7 +99,7 @@ try {
   check('B4 副标题 24/26.4', about.subStyle.size === '24px' && about.subStyle.lh === '26.4px', JSON.stringify(about.subStyle))
   check('B5 正文 21/31.5/#333/40-60', about.pStyle.size === '21px' && about.pStyle.lh === '31.5px' && about.pStyle.color === 'rgb(51, 51, 51)' && about.pStyle.margin === '40px 0px 60px', JSON.stringify(about.pStyle))
   check('B6 按钮 255×57/21/600/直角', about.btn.w === 255 && about.btn.h === 57 && about.btnStyle.size === '21px' && about.btnStyle.lh === '55px' && about.btnStyle.radius === '0px', JSON.stringify({ rect: about.btn, style: about.btnStyle }))
-  check('B7 背景 cover + left top', about.bg.pos === '0% 0%' && about.bg.size === 'cover', JSON.stringify(about.bg))
+  check('B7 背景 cover + left top', (about.bg.pos === '0% 0%' || about.bg.pos === '0px 0px') && about.bg.size === 'cover', JSON.stringify(about.bg))
   check('B8 全块渐变覆盖', about.gradientPos === 'absolute' && about.gradient.includes('linear-gradient') && about.gradient.includes('62%'), about.gradient)
 
   await page.setViewportSize({ width: 390, height: 844 })
