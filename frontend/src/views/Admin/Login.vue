@@ -4,7 +4,7 @@
       <div class="a-login-brand">
         <span class="a-login-mark" aria-hidden="true">YQ</span>
         <div>
-          <div class="a-login-title">管理后台</div>
+          <h1 class="a-login-title">管理后台</h1>
           <div class="a-login-sub">Anping Yuanquan Metals Int&apos;l Co., Ltd.</div>
         </div>
       </div>
