@@ -1,37 +1,64 @@
-﻿<template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <h1>新闻动态</h1>
-        <select v-model="statusFilter" @change="resetPage" class="status-filter">
-          <option value="ALL">全部状态</option>
-          <option value="PUBLISHED">已发布</option>
-          <option value="DRAFT">草稿</option>
-        </select>
-        <button v-if="canCreate" @click="goCreate" class="btn-add">+ 添加新闻</button>
-      </div>
-    </div>
-    <div class="page-body">
-      <div class="list">
-        <div v-for="n in pagedNews" :key="n.id" class="news-item">
-          <div class="thumb" v-if="n.coverImageUrl" :style="{ backgroundImage: 'url(' + n.coverImageUrl + ')' }" />
-          <div class="thumb empty" v-else />
-          <div class="info">
-            <span class="tag">{{ categoryLabel(n.category) }}</span>
-            <span :class="['status-badge', n.status === 'DRAFT' ? 'draft' : 'published']">{{ n.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
-            <h4>{{ n.title }}</h4>
-            <span class="date">{{ formatDate(n.publishDate) }}</span>
-          </div>
-          <div class="actions">
-            <button v-if="canView" @click="openView(n)" class="btn-edit">查看</button>
-            <button v-if="canEdit" @click="goEdit(n)" class="btn-edit">编辑</button>
-            <button v-if="canEdit" @click="toggleStatus(n)" class="btn-edit">{{ n.status === 'DRAFT' ? '发布' : '下线' }}</button>
-            <button v-if="canDelete" @click="requestDelete(n)" class="btn-del">删除</button>
-          </div>
+<template>
+  <div class="a-page">
+    <PageHeader title="新闻动态" desc="维护新闻内容、发布状态与发布时间">
+      <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
+        <option value="ALL">全部状态</option>
+        <option value="PUBLISHED">已发布</option>
+        <option value="DRAFT">草稿</option>
+      </select>
+      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="goCreate">添加新闻</button>
+    </PageHeader>
+
+    <div class="a-stack">
+      <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
+      <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
+
+      <Panel title="新闻列表" :meta="'共 ' + news.length + ' 条'">
+        <template #tools>
+          <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
+        </template>
+
+        <div class="a-table-wrap">
+          <table class="a-table">
+            <thead>
+              <tr>
+                <th>新闻标题</th>
+                <th>分类</th>
+                <th>发布时间</th>
+                <th>状态</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="n in pagedNews" :key="n.id">
+                <td>
+                  <span class="news-title">
+                    <span v-if="n.coverImageUrl" class="news-thumb" :style="{ backgroundImage: 'url(' + n.coverImageUrl + ')' }" />
+                    <span v-else class="news-thumb is-blank" />
+                    <span class="ellipsis" style="max-width: 360px">{{ n.title }}</span>
+                  </span>
+                </td>
+                <td>{{ categoryLabel(n.category) }}</td>
+                <td class="mono">{{ formatDate(n.publishDate) }}</td>
+                <td><StatusTag :tone="n.status === 'DRAFT' ? 'neutral' : 'ok'">{{ n.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td class="col-actions">
+                  <div class="a-row-actions">
+                    <button v-if="canView" type="button" class="a-btn a-btn-text" @click="openView(n)">查看</button>
+                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="goEdit(n)">编辑</button>
+                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="toggleStatus(n)">{{ n.status === 'DRAFT' ? '发布' : '下线' }}</button>
+                    <button v-if="canDelete" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(n)">删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!news.length">
+                <td colspan="5"><EmptyState title="暂无新闻" desc="点右上角「添加新闻」开始" /></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div v-if="!news.length" class="empty">暂无新闻</div>
-      </div>
-      <PaginationBar :page="page" :pages="pages" :total="news.length" @prev="prevPage" @next="nextPage" />
+
+        <Pagination :page="page" :pages="pages" :total="news.length" @prev="prevPage" @next="nextPage" />
+      </Panel>
     </div>
 
     <DetailDialog
@@ -43,7 +70,7 @@
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除新闻"
-      :message="`确定要删除新闻「${deleteTarget?.title || ''}」吗？删除后不可恢复。`"
+      :message="'确定要删除新闻「' + (deleteTarget?.title || '') + '」吗？删除后不可恢复。'"
       :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="doDelete"
@@ -57,7 +84,11 @@ import { useRouter } from 'vue-router'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
-import PaginationBar from '../../components/PaginationBar.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
+import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
@@ -78,6 +109,8 @@ const { page, pages, paged: pagedNews, prev: prevPage, next: nextPage, reset: re
 const viewTarget = ref<any>(null)
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
+const pageError = ref('')
+const pageNotice = ref('')
 
 const viewFields = computed(() => {
   const n = viewTarget.value
@@ -125,13 +158,15 @@ function openView(n: any) {
 }
 
 async function toggleStatus(n: any) {
+  pageError.value = ''
+  pageNotice.value = ''
   const next = n.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
   try {
     await api.news.update(n.id, { status: next })
     await load()
-    if (next === 'PUBLISHED') alert('已发布。网站将在约 2-10 分钟内自动更新。')
+    if (next === 'PUBLISHED') pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
-    alert('操作失败: ' + err.message)
+    pageError.value = '操作失败: ' + err.message
   }
 }
 
@@ -147,7 +182,7 @@ async function doDelete() {
     deleteTarget.value = null
     await load()
   } catch (err: any) {
-    alert('删除失败: ' + err.message)
+    pageError.value = '删除失败: ' + err.message
   } finally {
     deleting.value = false
   }
@@ -164,32 +199,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.page-header .header { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; }
-h1 { font-size: 22px; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; margin-left: auto; }
-.list { display: flex; flex-direction: column; gap: 10px; }
-.news-item { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 12px; }
-.thumb { width: 80px; height: 50px; background: var(--yq-gray-200); background-size: cover; background-position: center; border-radius: 4px; flex-shrink: 0; }
-.thumb.empty { background: repeating-linear-gradient(45deg, var(--yq-gray-100), var(--yq-gray-100) 10px, var(--yq-gray-200) 10px, var(--yq-gray-200) 20px); }
-.info { flex: 1; }
-.tag { font-size: 11px; text-transform: uppercase; color: var(--yq-red); font-weight: 600; }
-.info h4 { font-size: 14px; margin: 4px 0; }
-.date { font-size: 12px; color: #999; }
-.actions { display: flex; gap: 6px; }
-.btn-edit, .btn-del { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
-.btn-del { color: red; border-color: #fcc; }
-.empty { text-align: center; color: #999; padding: 20px; }
-.status-filter { padding: 6px 10px; border: 1px solid #d9e1ea; border-radius: 4px; font-size: 13px; }
-.status-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
-.status-badge.published { background: #e8f5e9; color: #2e7d32; }
-.status-badge.draft { background: #fff3e0; color: #b26a00; }
-@media (max-width: 900px) {
-  .page-body { padding: 12px; }
-  .news-item { flex-wrap: wrap; }
-  .actions { width: 100%; justify-content: flex-end; }
-}
+.news-title { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.news-thumb { width: 64px; height: 40px; border-radius: var(--r-xs); background-size: cover; background-position: center; border: 1px solid var(--line); flex: none; }
+.news-thumb.is-blank { background: var(--groove-bg); }
 </style>

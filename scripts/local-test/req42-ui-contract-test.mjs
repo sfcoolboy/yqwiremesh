@@ -298,8 +298,8 @@ try {
   await page.goto(UI + '/admin/inquiries', { waitUntil: 'load' })
   await page.waitForTimeout(1500)
   const sticky = await page.evaluate(async () => {
-    const wrap = document.querySelector('.table-wrap')
-    const ths = [...document.querySelectorAll('.data-table thead th')]
+    const wrap = document.querySelector('.a-table-wrap')
+    const ths = [...document.querySelectorAll('.a-table-fixed thead th')]
     const fixedTh = ths.slice(-3)
     const rect = (el) => ({ r: Math.round(el.getBoundingClientRect().right), t: Math.round(el.getBoundingClientRect().top) })
     const beforeTop = ths.map((el) => Math.round(el.getBoundingClientRect().top))
@@ -309,7 +309,7 @@ try {
     await new Promise((r) => setTimeout(r, 400))
     const afterTop = ths.map((el) => Math.round(el.getBoundingClientRect().top))
     const afterFirstLeft = ths[0] ? Math.round(ths[0].getBoundingClientRect().left) : null
-    const fixedTd = [...document.querySelectorAll('.data-table tbody tr:first-child td')].slice(-3)
+    const fixedTd = [...document.querySelectorAll('.a-table-fixed tbody tr:first-child td')].slice(-3)
     return {
       wrapRight: Math.round(wrap.getBoundingClientRect().right),
       maxTopDeltaBefore: Math.max(...beforeTop) - Math.min(...beforeTop),

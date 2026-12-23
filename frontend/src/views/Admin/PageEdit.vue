@@ -1,32 +1,25 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <div>
-          <h1>{{ isEdit ? '编辑页面' : '新增页面' }}</h1>
-          <p class="sub">页面发布后自动出现在 About Us 下拉；可设置图标、摘要、正文与 SEO。</p>
-        </div>
-        <button class="btn-cancel" @click="goBack">返回列表</button>
-      </div>
-    </div>
+  <div class="a-page">
+    <PageHeader :title="isEdit ? '编辑页面' : '新增页面'" desc="页面发布后自动出现在 About Us 下拉；可设置图标、摘要、正文与 SEO">
+      <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回列表</button>
+    </PageHeader>
 
-    <div class="page-body">
-      <div v-if="loading" class="loading">加载中...</div>
+    <div class="a-stack">
+      <div v-if="loading"><EmptyState title="加载中…" desc="正在读取页面资料" /></div>
       <template v-else>
-        <section class="card">
-          <h2>基础信息</h2>
-          <div class="grid-2">
-            <div class="field">
-              <label>页面标题 *</label>
-              <input v-model="form.title" maxlength="200" placeholder="如：Certification" />
-            </div>
-            <div class="field">
-              <label>URL Slug</label>
-              <input v-model="form.slug" maxlength="120" placeholder="留空自动生成，如 certification" />
-            </div>
-            <div class="field">
-              <label>图标</label>
-              <select v-model="form.icon">
+        <Panel title="基础信息">
+          <div class="a-form-grid">
+            <label class="a-field">
+              <span class="a-field-label">页面标题 <span class="req">*</span></span>
+              <input v-model="form.title" class="a-input" maxlength="200" placeholder="如：Certification" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">URL Slug</span>
+              <input v-model="form.slug" class="a-input" maxlength="120" placeholder="留空自动生成，如 certification" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">图标</span>
+              <select v-model="form.icon" class="a-select">
                 <option value="">无</option>
                 <option value="company">Company</option>
                 <option value="news">News</option>
@@ -40,45 +33,52 @@
                 <option value="member">Steel Member</option>
                 <option value="accessory">Accessory</option>
               </select>
-            </div>
-            <div class="field">
-              <label>排序</label>
-              <input v-model.number="form.sort" type="number" />
-            </div>
-            <div class="field">
-              <label>状态</label>
-              <input :value="form.status === 'PUBLISHED' ? '已发布' : '草稿'" disabled />
-            </div>
-            <div class="field checkbox-field">
-              <label><input v-model="form.showInAboutNav" type="checkbox" /> 显示在 About Us 下拉</label>
-            </div>
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">排序</span>
+              <input v-model.number="form.sort" class="a-input" type="number" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">状态</span>
+              <input :value="form.status === 'PUBLISHED' ? '已发布' : '草稿'" class="a-input" disabled />
+            </label>
+            <label class="a-field a-check">
+              <input v-model="form.showInAboutNav" type="checkbox" />
+              <span>显示在 About Us 下拉</span>
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">页面摘要（标题下方）</span>
+              <textarea v-model="form.summary" class="a-textarea" rows="2" maxlength="500" placeholder="一句话介绍本页内容" />
+            </label>
           </div>
-          <div class="field">
-            <label>页面摘要（标题下方）</label>
-            <textarea v-model="form.summary" rows="2" maxlength="500" placeholder="一句话介绍本页内容" />
-          </div>
-        </section>
+        </Panel>
 
-        <section class="card">
-          <h2>页面正文</h2>
+        <Panel title="页面正文">
           <div class="editor-wrap">
             <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
             <Editor class="editor-body" v-model="form.contentHtml" :default-config="editorConfig" mode="default" @on-created="handleEditorCreated" />
           </div>
-        </section>
+        </Panel>
 
-        <section class="card">
-          <h2>SEO</h2>
-          <div class="field"><label>SEO 标题</label><input v-model="form.seoTitle" maxlength="200" placeholder="留空使用页面标题" /></div>
-          <div class="field"><label>SEO 描述</label><textarea v-model="form.seoDescription" rows="2" maxlength="500" /></div>
-        </section>
+        <Panel title="SEO">
+          <div class="a-form-grid">
+            <label class="a-field is-wide">
+              <span class="a-field-label">SEO 标题</span>
+              <input v-model="form.seoTitle" class="a-input" maxlength="200" placeholder="留空使用页面标题" />
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">SEO 描述</span>
+              <textarea v-model="form.seoDescription" class="a-textarea" rows="2" maxlength="500" />
+            </label>
+          </div>
+        </Panel>
 
-        <div v-if="saveError" class="save-error">{{ saveError }}</div>
+        <div v-if="saveError" class="save-error" role="alert">{{ saveError }}</div>
 
         <div class="footer-actions">
-          <button v-if="isEdit && form.status === 'PUBLISHED'" class="btn-unpublish" :disabled="saving" @click="unpublish">下线</button>
-          <button class="btn-cancel" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
-          <button class="btn-save" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中...' : '保存并发布' }}</button>
+          <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="unpublish">下线</button>
+          <button type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中…' : '保存并发布' }}</button>
         </div>
       </template>
     </div>
@@ -94,6 +94,7 @@
   </div>
 </template>
 
+
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -101,6 +102,9 @@ import '@wangeditor/editor/dist/css/style.css'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -249,35 +253,28 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-h1 { font-size: 22px; margin: 0 0 4px; }
-.sub { font-size: 12px; color: #7a8699; margin: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 40px; }
-.loading { padding: 40px; text-align: center; color: #888; }
-.card { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 18px 20px; margin-bottom: 16px; }
-.card h2 { font-size: 16px; margin: 0 0 12px; color: #2b3440; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 4px; }
-.field input, .field textarea, .field select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; font-family: inherit; }
-.field input:disabled { background: #f5f6f8; color: #888; }
-.checkbox-field label { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.checkbox-field input { width: auto; }
-.btn-cancel { background: #fff; color: #555; border: 1px solid var(--yq-gray-200); padding: 7px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-unpublish { background: #fff; color: #c0392b; border: 1px solid #f3c2c2; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-save:disabled, .btn-cancel:disabled, .btn-unpublish:disabled { opacity: 0.6; cursor: not-allowed; }
-.editor-wrap { border: 1px solid var(--yq-gray-200); border-radius: 4px; overflow: hidden; }
-.editor-toolbar { border-bottom: 1px solid var(--yq-gray-200); }
-.editor-body { height: 420px; overflow-y: auto; }
-.save-error { color: #c62828; font-size: 13px; margin-bottom: 12px; }
-.footer-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 0 0; }
-@media (max-width: 900px) {
-  .page-body { padding: 12px; }
-  .grid-2 { grid-template-columns: 1fr; }
-  .header { flex-direction: column; }
-  .editor-body { height: 320px; }
-}
+.editor-wrap { border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
+.editor-toolbar { border-bottom: 1px solid var(--line); background: var(--surface-solid); }
+.editor-body { height: 320px; overflow-y: auto; }
+.image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.image-row input[type=file] { font-size: 12px; color: var(--ink-muted); max-width: 220px; }
+.hint { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }
+.preview { width: 120px; height: 120px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
+.cover-preview { width: 260px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
+.footer-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px; display: flex; justify-content: flex-end; gap: 8px; background: rgba(247,247,245,.94); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
+.save-error { color: var(--red); background: var(--red-soft); border: 1px solid #f0c8c6; border-radius: var(--r-sm); padding: 10px 12px; font-size: 12.5px; }
+.a-form-grid .is-wide { grid-column: 1 / -1; }
+.spec-table { width: 100%; border-collapse: collapse; }
+.spec-table th { text-align: left; padding: 8px 10px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); border-bottom: 1px solid var(--line-strong); }
+.spec-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.spec-table tr:last-child td { border-bottom: none; }
+.spec-table .a-input { height: 30px; font-size: 12.5px; }
+.row-actions { display: flex; gap: 4px; }
+.row-actions button { width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: #fff; cursor: pointer; font-size: 12px; color: var(--ink); }
+.row-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.row-actions button.danger { color: var(--red); border-color: #f0c8c6; }
+@media (max-width: 700px) { .footer-actions { bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px; } }
+
+.a-check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding-top: 22px; font-size: 12.5px; color: var(--ink-2); }
+.a-check input { width: 16px; height: 16px; accent-color: var(--blue); }
 </style>

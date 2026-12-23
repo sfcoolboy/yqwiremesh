@@ -1,26 +1,56 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <h1>页面管理</h1>
-        <button v-if="canManage" class="btn-add" @click="goCreate">+ 新增页面</button>
-      </div>
-    </div>
-    <div class="page-body">
-      <div v-if="loading" class="empty">加载中...</div>
-      <div v-else class="list">
-        <div v-for="page in pages" :key="page.id" class="row">
-          <span class="icon"><NavIcon :name="page.icon || 'page'" /></span>
-          <span class="name">{{ page.title }}</span>
-          <span class="meta">/about/{{ page.slug }}</span>
-          <span :class="['status-badge', page.status === 'DRAFT' ? 'draft' : 'published']">{{ page.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
-          <span class="meta">{{ page.showInAboutNav ? '显示在 About 下拉' : '不显示在导航' }}</span>
-          <span class="meta">排序 {{ page.sort }}</span>
-          <button v-if="canManage" class="btn-edit" @click="goEdit(page)">编辑</button>
-          <button v-if="canManage" class="btn-del" @click="deleteTarget = page">删除</button>
+  <div class="a-page">
+    <PageHeader title="页面管理" desc="维护 About 下的自定义页面与导航显示">
+      <button v-if="canManage" type="button" class="a-btn a-btn-primary" @click="goCreate">新增页面</button>
+    </PageHeader>
+
+    <div class="a-stack">
+      <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
+      <Panel title="页面列表" :meta="`共 ${pages.length} 条`">
+        <template #tools>
+          <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
+        </template>
+
+        <div class="a-table-wrap">
+          <table class="a-table">
+            <thead>
+              <tr>
+                <th>页面</th>
+                <th>路径</th>
+                <th>状态</th>
+                <th>About 导航</th>
+                <th>排序</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="page in pages" :key="page.id">
+                <td>
+                  <span class="page-name">
+                    <span class="page-icon"><NavIcon :name="page.icon || 'page'" /></span>
+                    {{ page.title }}
+                  </span>
+                </td>
+                <td class="mono">/about/{{ page.slug }}</td>
+                <td><StatusTag :tone="page.status === 'DRAFT' ? 'neutral' : 'ok'">{{ page.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td>{{ page.showInAboutNav ? '显示在 About 下拉' : '不显示在导航' }}</td>
+                <td class="tnum">{{ page.sort }}</td>
+                <td class="col-actions">
+                  <div class="a-row-actions">
+                    <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="goEdit(page)">编辑</button>
+                    <button v-if="canManage" type="button" class="a-btn a-btn-text is-danger" @click="deleteTarget = page">删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!pages.length">
+                <td colspan="6">
+                  <EmptyState title="暂无自定义页面" desc="点右上角「新增页面」创建" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div v-if="!pages.length" class="empty">暂无自定义页面，点击“新增页面”创建</div>
-      </div>
+      </Panel>
     </div>
 
     <ConfirmDialog
@@ -41,6 +71,10 @@ import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import NavIcon from '../../components/NavIcon.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
 
 const router = useRouter()
 const canManage = hasPermission('page.manage')
@@ -48,10 +82,12 @@ const loading = ref(true)
 const pages = ref<any[]>([])
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
+const pageError = ref('')
 
 async function load() {
   loading.value = true
-  try { pages.value = await api.pages.adminList() } catch { pages.value = [] } finally { loading.value = false }
+  pageError.value = ''
+  try { pages.value = await api.pages.adminList() } catch (err: any) { pages.value = []; pageError.value = '加载失败：' + err.message } finally { loading.value = false }
 }
 function goCreate() { router.push('/admin/pages/new') }
 function goEdit(page: any) { router.push('/admin/pages/' + page.id) }
@@ -63,7 +99,8 @@ async function doDelete() {
     deleteTarget.value = null
     await load()
   } catch (err: any) {
-    alert('删除失败: ' + err.message)
+    pageError.value = '删除失败: ' + err.message
+    deleteTarget.value = null
   } finally { deleting.value = false }
 }
 
@@ -71,27 +108,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-h1 { font-size: 22px; margin: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.list { display: flex; flex-direction: column; gap: 8px; }
-.row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 12px 14px; }
-.icon { width: 24px; height: 24px; color: var(--yq-red); display: inline-flex; }
-.icon :deep(svg) { width: 24px; height: 24px; }
-.name { font-weight: 600; min-width: 180px; }
-.meta { color: #888; font-size: 13px; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 7px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; margin-left: auto; }
-.btn-edit, .btn-del { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
-.btn-del { color: #c0392b; border-color: #f3c2c2; }
-.status-badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; }
-.status-badge.published { background: #e8f5e9; color: #2e7d32; }
-.status-badge.draft { background: #fff3e0; color: #b26a00; }
-.empty { padding: 30px; text-align: center; color: #999; }
-@media (max-width: 900px) {
-  .page-body { padding: 12px; }
-  .row { flex-wrap: wrap; }
-  .name { min-width: 130px; }
-}
+.page-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.page-icon { display: inline-flex; width: 20px; height: 20px; color: var(--blue); }
+.page-icon :deep(svg) { width: 20px; height: 20px; }
 </style>

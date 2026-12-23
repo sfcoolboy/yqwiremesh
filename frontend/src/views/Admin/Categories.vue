@@ -1,42 +1,73 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <h1>类目管理</h1><select v-model="statusFilter" @change="resetPage" class="status-filter"><option value="ALL">全部状态</option><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select>
-        <button v-if="canParams" @click="openParamManager" class="btn-param">产品参数设置</button>
-        <button v-if="canCreateCategory" @click="openTypeSelect" class="btn-add">+ 添加类目</button>
-      </div>
+  <div class="a-page">
+    <PageHeader title="类目管理" desc="维护产品与新闻类目、导航分组和分类图片">
+      <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
+        <option value="ALL">全部状态</option>
+        <option value="PUBLISHED">已发布</option>
+        <option value="DRAFT">草稿</option>
+      </select>
+      <button v-if="canParams" type="button" class="a-btn a-btn-secondary" @click="openParamManager">产品参数设置</button>
+      <button v-if="canCreateCategory" type="button" class="a-btn a-btn-primary" @click="openTypeSelect">添加类目</button>
+    </PageHeader>
 
-      <div class="tabs">
-        <button :class="{ active: type === 'PRODUCT' }" @click="switchType('PRODUCT')">产品类目</button>
-        <button :class="{ active: type === 'NEWS' }" @click="switchType('NEWS')">新闻类目</button>
+    <div class="a-stack">
+      <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
+      <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
+      <div class="cat-tabs a-groove">
+        <button type="button" :class="['cat-tab', { active: type === 'PRODUCT' }]" @click="switchType('PRODUCT')">产品类目</button>
+        <button type="button" :class="['cat-tab', { active: type === 'NEWS' }]" @click="switchType('NEWS')">新闻类目</button>
       </div>
+    <Panel title="类目列表" :meta="'共 ' + categories.length + ' 条'">
+        <template #tools>
+          <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
+        </template>
+        <div class="a-table-wrap">
+          <table class="a-table">
+            <thead>
+              <tr>
+                <th>图片</th>
+                <th>名称</th>
+                <th>导航分组</th>
+                <th>排序</th>
+                <th>状态</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="cat in pagedCategories" :key="cat.id">
+                <td>
+                  <img v-if="cat.imageUrl" :src="cat.imageUrl" class="cat-thumb" alt="" />
+                  <span v-else class="cat-thumb is-blank" />
+                </td>
+                <td>{{ cat.nameEn }}</td>
+                <td>{{ cat.navGroupId ? navGroupName(cat.navGroupId) : '—' }}</td>
+                <td class="tnum">{{ cat.sort }}</td>
+                <td><StatusTag :tone="cat.status === 'DRAFT' ? 'neutral' : 'ok'">{{ cat.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td class="col-actions">
+                  <div class="a-row-actions">
+                    <button v-if="canViewCategory" type="button" class="a-btn a-btn-text" @click="openView(cat)">查看</button>
+                    <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="openModal(cat)">编辑</button>
+                    <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="toggleStatus(cat)">{{ cat.status === 'DRAFT' ? '发布' : '下线' }}</button>
+                    <button v-if="canDeleteCategory" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(cat)">删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!categories.length">
+                <td colspan="6"><EmptyState title="暂无类目" desc="点右上角「添加类目」开始" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <Pagination :page="page" :pages="pages" :total="categories.length" @prev="prevPage" @next="nextPage" />
+      </Panel>
     </div>
 
-    <div class="page-body">
-    <div class="list">
-      <div v-for="cat in pagedCategories" :key="cat.id" class="row">
-        <img v-if="cat.imageUrl" :src="cat.imageUrl" class="thumb" />
-        <span v-else class="thumb empty" />
-        <span class="name">{{ cat.nameEn }}</span>
-        <span :class="['status-badge', cat.status === 'DRAFT' ? 'draft' : 'published']">{{ cat.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
-        <span v-if="cat.navGroupId" class="meta nav-group-tag">{{ navGroupName(cat.navGroupId) }}</span>`r`n        <span class="meta">排序: {{ cat.sort }}</span>
-        <button v-if="canViewCategory" @click="openView(cat)" class="btn-edit">查看</button>
-        <button v-if="canEditCategory" @click="openModal(cat)" class="btn-edit">编辑</button>
-        <button v-if="canEditCategory" @click="toggleStatus(cat)" class="btn-edit">{{ cat.status === 'DRAFT' ? '发布' : '下线' }}</button>
-        <button v-if="canDeleteCategory" @click="requestDelete(cat)" class="btn-del">删除</button>
-      </div>
-      <div v-if="!categories.length" class="empty">暂无类目</div>
-    </div>
-    <PaginationBar :page="page" :pages="pages" :total="categories.length" @prev="prevPage" @next="nextPage" />
-    </div>
-
-    <div v-if="modalOpen" class="modal-overlay">
-      <div class="modal form-modal">
-        <div class="modal-header">
+    <div v-if="modalOpen" class="a-modal-overlay">
+      <div class="a-modal a-modal-lg">
+        <div class="a-modal-head">
           <h2>{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ type === 'PRODUCT' ? '产品' : '新闻' }}）</h2>
         </div>
-        <div class="modal-body">
+        <div class="a-modal-body">
         <div class="field"><label>名称（英文）*</label><input v-model="form.nameEn" /></div>
         <div v-if="type === 'PRODUCT'" class="field">
           <label>归属导航 *</label>
@@ -86,7 +117,7 @@
         <div v-if="saveError" class="save-error">{{ saveError }}</div>
         <div v-if="saveSuccess" class="save-success">已保存</div>
         </div>
-        <div class="modal-footer">
+        <div class="a-modal-foot">
           <div class="actions">
             <button v-if="editing?.status !== 'PUBLISHED'" @click="save('DRAFT')" class="btn-cancel" :disabled="saving">保存草稿</button>
             <button @click="save('PUBLISHED')" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}</button>
@@ -102,8 +133,8 @@
       @cancel="pickerVisible = false"
     />
 
-    <div v-if="typeSelectOpen" class="modal-overlay" @click.self="typeSelectOpen = false">
-      <div class="modal type-select-modal">
+    <div v-if="typeSelectOpen" class="a-modal-overlay" @click.self="typeSelectOpen = false">
+      <div class="a-modal">
         <h2>选择类目类型</h2>
         <p class="type-hint">请先选择要添加的类目类型：</p>
         <div class="type-options">
@@ -116,8 +147,8 @@
       </div>
     </div>
 
-    <div v-if="paramManagerOpen" class="modal-overlay" @click.self="closeParamManager">
-      <div class="modal param-modal">
+    <div v-if="paramManagerOpen" class="a-modal-overlay" @click.self="closeParamManager">
+      <div class="a-modal a-modal-xl param-modal">
         <div class="param-modal-header">
           <h2>产品参数设置</h2>
           <button @click="openParamEditor()" class="btn-add-param">+ 添加参数</button>
@@ -167,8 +198,8 @@
       </div>
     </div>
 
-    <div v-if="assignModalOpen" class="modal-overlay" @click.self="assignModalOpen = false">
-      <div class="modal" style="width:520px;">
+    <div v-if="assignModalOpen" class="a-modal-overlay" @click.self="assignModalOpen = false">
+      <div class="a-modal">
         <h2>分配参数到类目</h2>
         <p class="assign-hint">选择要应用参数「{{ assigningParam?.name }}」的产品类目：</p>
         <div class="assign-list">
@@ -188,8 +219,8 @@
       </div>
     </div>
 
-    <div v-if="paramEditorOpen" class="modal-overlay" @click.self="paramEditorOpen = false">
-      <div class="modal" style="width:420px;">
+    <div v-if="paramEditorOpen" class="a-modal-overlay" @click.self="paramEditorOpen = false">
+      <div class="a-modal">
         <h2>{{ editingParam?.id ? '编辑参数' : '添加参数' }}</h2>
         <div class="field"><label>参数名称 *</label><input v-model="paramForm.name" placeholder="如：Mesh Size" /></div>
         <div class="field"><label>单位</label><input v-model="paramForm.unit" placeholder="如：mm" /></div>
@@ -209,8 +240,8 @@
       </div>
     </div>
 
-    <div v-if="disableConfirmOpen" class="modal-overlay" @click.self="cancelDisable">
-      <div class="modal warning-modal">
+    <div v-if="disableConfirmOpen" class="a-modal-overlay" @click.self="cancelDisable">
+      <div class="a-modal warning-modal">
         <h2>确认停用参数</h2>
         <p class="warning-text">停用参数「{{ disableTarget?.name }}」后，以下类目将不再能设置该参数：</p>
         <ul class="warning-list">
@@ -254,7 +285,11 @@ import ImageUrlInput from '../../components/ImageUrlInput.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
-import PaginationBar from '../../components/PaginationBar.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
+import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
@@ -300,6 +335,8 @@ const modalOpen = ref(false)
 const typeSelectOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
+const pageError = ref('')
+const pageNotice = ref('')
 const saveError = ref('')
 const saveSuccess = ref('')
 const pickerVisible = ref(false)
@@ -334,6 +371,8 @@ const allAssigned = computed(
 )
 
 async function load() {
+  pageError.value = ''
+  pageNotice.value = ''
   categories.value = await api.categories.adminList(type.value)
   if (type.value === 'PRODUCT') {
     try { navGroups.value = await api.navigation.groups.publicList() } catch { navGroups.value = [] }
@@ -351,6 +390,8 @@ function openTypeSelect() {
 }
 
 async function openModal(cat?: any) {
+  pageError.value = ''
+  pageNotice.value = ''
   let currentCat = cat
   if (currentCat?.id) {
     const fresh = await api.categories.adminList(type.value)
@@ -481,9 +522,9 @@ async function toggleStatus(cat: any) {
   try {
     await api.categories.update(cat.id, { status: next })
     await load()
-    if (next === 'PUBLISHED') alert('已发布。网站将在约 2-10 分钟内自动更新。')
+    if (next === 'PUBLISHED') pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
-    alert('操作失败: ' + err.message)
+    pageError.value = ('操作失败: ' + err.message)
   }
 }
 
@@ -499,7 +540,7 @@ async function confirmDelete() {
     deleteTarget.value = null
     await load()
   } catch (err: any) {
-    alert('删除失败: ' + err.message)
+    pageError.value = ('删除失败: ' + err.message)
   }
 }
 
@@ -514,7 +555,7 @@ async function onFileSelect(event: Event, field: 'imageUrl') {
     const res = await api.upload.image(file, 'category')
     form.value[field] = res.url
   } catch (err: any) {
-    alert('上传失败: ' + err.message)
+    pageError.value = ('上传失败: ' + err.message)
   }
 }
 
@@ -529,7 +570,7 @@ async function onUrlConfirm(url: string) {
     const res = await api.upload.imageByUrl(url, 'category')
     form.value.imageUrl = res.url
   } catch (err: any) {
-    alert('添加失败: ' + err.message)
+    pageError.value = ('添加失败: ' + err.message)
   } finally {
     imageUrlLoading.value = false
   }
@@ -608,7 +649,7 @@ async function confirmDeleteParam() {
     paramsList.value = paramsList.value.filter((item: any) => item.id !== id)
     paramDeleteTarget.value = null
   } catch (err: any) {
-    alert('删除失败: ' + err.message)
+    pageError.value = ('删除失败: ' + err.message)
   }
 }
 
@@ -625,7 +666,7 @@ async function onEnableChange(param: any, event: Event) {
       Object.assign(param, updated)
     } catch (err: any) {
       target.checked = false
-      alert('操作失败: ' + err.message)
+      pageError.value = ('操作失败: ' + err.message)
     }
     return
   }
@@ -643,7 +684,7 @@ async function onEnableChange(param: any, event: Event) {
     Object.assign(param, updated)
   } catch (err: any) {
     target.checked = true
-    alert('操作失败: ' + err.message)
+    pageError.value = ('操作失败: ' + err.message)
   }
 }
 
@@ -655,7 +696,7 @@ async function confirmDisable() {
     if (param) Object.assign(param, updated)
     cancelDisable()
   } catch (err: any) {
-    alert('操作失败: ' + err.message)
+    pageError.value = ('操作失败: ' + err.message)
   }
 }
 
@@ -679,7 +720,7 @@ async function loadProductCats(param: any) {
       selectedCats.value = Array.isArray(ids) ? ids : []
     }
   } catch (err: any) {
-    alert('类目加载失败: ' + err.message)
+    pageError.value = ('类目加载失败: ' + err.message)
   }
 }
 
@@ -701,7 +742,7 @@ async function saveAssign() {
     if (param) Object.assign(param, updated)
     assignModalOpen.value = false
   } catch (err: any) {
-    alert('保存失败: ' + err.message)
+    pageError.value = ('保存失败: ' + err.message)
   } finally {
     savingAssign.value = false
   }
@@ -711,462 +752,96 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.page-header .header { margin-bottom: 0; }
-.page-header .tabs { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-h1 { font-size: 22px; }
-.btn-add {
-  background: var(--yq-red);
-  color: #fff;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.btn-gallery {
-  margin-left: 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  background: #fff;
-  color: var(--yq-gray-600);
-}
-.btn-param {
-  background: #1677ff;
-  color: #fff;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  margin-right: 8px;
-}
-.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-.tabs button {
-  padding: 7px 18px;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  background: #fff;
-  font-size: 13px;
-  cursor: pointer;
-}
-.tabs button.active {
-  background: var(--yq-red);
-  color: #fff;
-  border-color: var(--yq-red);
-}
-.list {
-  background: #fff;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 6px;
-  padding: 8px;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 4px;
-  font-size: 14px;
-}
-.row:hover { background: var(--yq-gray-50); }
-.thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.thumb.empty { background: var(--yq-gray-200); }
-.name { flex: 1; font-weight: 600; }
-.meta { font-size: 12px; color: #999; }
-.btn-edit,
-.btn-del {
-  padding: 4px 10px;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  background: #fff;
-  margin-right: 4px;
-}
-.btn-del { color: red; border-color: #fcc; }
-.empty { text-align: center; color: #999; padding: 24px; }
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.modal {
-  background: #fff;
-  padding: 24px;
-  border-radius: 4px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-  width: 480px;
-  max-width: calc(100vw - 32px);
-}
-.modal h2 { margin-bottom: 16px; }
-.form-modal {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 32px);
-  padding: 0;
-}
-.form-modal .modal-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 24px;
-}
-.form-modal .actions { flex-shrink: 0; }
-.form-modal .modal-header {
-  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
-  padding: 14px 20px;
-  flex-shrink: 0;
-}
-.form-modal .modal-header h2 { margin: 0; }
-.form-modal .modal-footer {
-  border-top: 1px solid #eef3ee;
-  padding: 12px 20px;
-  flex-shrink: 0;
-}
-.form-modal .modal-footer .actions { margin-top: 0; }
-.field { margin-bottom: 12px; }
-.field label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.field input,
-.field textarea {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  font-size: 14px;
-}
-.param-order-list {
-  overflow: hidden;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  background: #fff;
-}
-.param-order-row {
-  display: grid;
-  grid-template-columns: 24px 28px minmax(0, 1fr) auto minmax(140px, 1.1fr);
-  align-items: center;
-  gap: 8px;
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--yq-gray-100);
-  user-select: none;
-}
-.param-order-row:last-child { border-bottom: none; }
-.param-order-row:hover { background: var(--yq-gray-50); }
-.param-order-row.dragging { opacity: 0.35; }
-.param-order-row.drag-over {
-  box-shadow: inset 0 2px 0 var(--yq-red);
-  background: #fff7f6;
-}
-.drag-handle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #9aa0a6;
-  cursor: grab;
-}
-.drag-icon { width: 16px; height: 16px; }
-.param-order-index {
-  color: #9aa0a6;
-  font-size: 12px;
-  text-align: center;
-}
-.param-order-name {
-  overflow: hidden;
-  color: var(--yq-gray-800);
-  font-size: 13px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.param-order-unit { color: #888; font-size: 12px; }
-.param-order-group {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 5px 8px;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  font-size: 12px;
-  font-family: inherit;
-  cursor: text;
-  user-select: text;
-}
-.param-order-empty {
-  padding: 14px;
-  border: 1px dashed var(--yq-gray-200);
-  border-radius: 4px;
-  color: #999;
-  font-size: 13px;
-  text-align: center;
-}
-.preview {
-  width: 100px;
-  height: 100px;
-  object-fit: cover;
-  border-radius: 4px;
-  margin-top: 8px;
-  border: 1px solid #ddd;
-}
-.save-error { color: red; font-size: 13px; margin-bottom: 12px; }
-.save-success { color: #155724; font-size: 13px; margin-bottom: 12px; }
-.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.btn-save,
-.btn-confirm-disable {
-  background: var(--yq-red);
-  color: #fff;
-  border: none;
-  padding: 8px 20px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
-.status-filter { margin-left: 12px; padding: 6px 10px; border: 1px solid #d9e1ea; border-radius: 4px; font-size: 13px; }
-.status-badge { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
-.status-badge.published { background: #e8f5e9; color: #2e7d32; }
-.status-badge.draft { background: #fff3e0; color: #b26a00; }
-.btn-cancel {
-  background: var(--yq-gray-200);
-  border: none;
-  padding: 8px 20px;
-  border-radius: 4px;
-  cursor: pointer;
-}
+.cat-tabs { display: inline-flex; align-self: flex-start; padding: 3px; border-radius: var(--r-sm); gap: 2px; }
+.cat-tab { height: 30px; padding: 0 16px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); }
+.cat-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.cat-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: var(--r-xs); border: 1px solid var(--line); display: block; }
+.cat-thumb.is-blank { background: var(--groove-bg); }
 
-.param-modal {
-  width: 640px;
-  height: 800px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
-  display: flex;
-  flex-direction: column;
-  padding: 0;
+.a-modal-head h2 { margin: 0; font-size: 15px; }
+.a-modal-body .field { margin-bottom: 12px; }
+.a-modal-body .field > label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
+.a-modal-body .field input:not([type=file]):not([type=checkbox]),
+.a-modal-body .field textarea,
+.a-modal-body .field select {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm); font-size: 13px; font-family: inherit; background: #fff; color: var(--ink);
 }
-.param-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0;
-  padding: 14px 20px;
-  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
+.a-modal-body .field input:focus,
+.a-modal-body .field textarea:focus,
+.a-modal-body .field select:focus { outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--blue); }
+.a-modal-body .field input[type=file] { font-size: 12px; color: var(--ink-muted); }
+.param-order-list { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-solid); }
+.param-order-row { display: grid; grid-template-columns: 24px 28px minmax(0, 1fr) auto minmax(140px, 1.1fr); align-items: center; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--line); user-select: none; }
+.param-order-row:last-child { border-bottom: none; }
+.param-order-row:hover { background: var(--pill-bg); }
+.param-order-row.dragging { opacity: .35; }
+.param-order-row.drag-over { box-shadow: inset 0 2px 0 var(--blue); background: var(--blue-soft); }
+.drag-handle { display: inline-flex; align-items: center; justify-content: center; color: var(--ink-muted); cursor: grab; }
+.drag-icon { width: 16px; height: 16px; }
+.param-order-index { color: var(--ink-muted); font-size: 12px; text-align: center; }
+.param-order-name { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.param-order-unit { color: var(--ink-muted); font-size: 12px; }
+.param-order-group { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: 12px; font-family: inherit; }
+.param-order-empty { padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); color: var(--ink-muted); font-size: 12.5px; text-align: center; }
+.preview { width: 96px; height: 96px; object-fit: cover; border-radius: var(--r-sm); margin-top: 8px; border: 1px solid var(--line); display: block; }
+.save-error { color: var(--red); font-size: 12.5px; margin-bottom: 12px; }
+.save-success { color: var(--green); font-size: 12.5px; margin-bottom: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.a-modal-foot .actions { margin-top: 0; }
+.a-modal-body > .actions { margin-top: 16px; }
+.btn-save, .btn-confirm-disable, .btn-add-param, .btn-param, .btn-add {
+  background: var(--blue); color: #fff; border: 1px solid transparent; padding: 0 16px; height: 34px;
+  border-radius: var(--r-sm); cursor: pointer; font-size: 12.5px; font-weight: 650; white-space: nowrap;
 }
-.param-modal-header h2 { margin: 0; font-size: 18px; }
-.btn-add-param {
-  background: var(--yq-red);
-  color: #fff;
-  border: none;
-  padding: 7px 14px;
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
+.btn-save:disabled, .btn-confirm-disable:disabled { opacity: .55; cursor: not-allowed; }
+.btn-confirm-disable { background: var(--red); }
+.btn-cancel, .btn-back, .btn-gallery {
+  background: var(--surface-solid); color: var(--ink); border: 1px solid var(--line-strong);
+  padding: 0 14px; height: 34px; border-radius: var(--r-sm); cursor: pointer; font-size: 12.5px;
 }
-.param-table {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  margin-bottom: 0;
-}
+.btn-gallery { height: 28px; margin-left: 8px; }
+.a-modal-head { background: var(--surface-solid); }
+.param-modal { height: 800px; padding: 0; display: flex; flex-direction: column; }
+.param-modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--surface-solid); border-bottom: 1px solid var(--line); }
+.param-modal-header h2 { margin: 0; font-size: 15px; }
+.param-table { flex: 1; min-height: 0; overflow-y: auto; border: 0; }
 .param-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.param-table th {
-  position: sticky;
-  top: 0;
-  text-align: left;
-  padding: 10px 8px;
-  border-bottom: 2px solid var(--yq-gray-200);
-  font-size: 12px;
-  color: #888;
-  background: #fafafa;
-}
-.param-table td {
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--yq-gray-100);
-  font-size: 13px;
-  vertical-align: middle;
-}
-.param-table th:nth-child(1),
-.param-table td:nth-child(1) { width: 52px; }
-.param-table th:nth-child(3),
-.param-table td:nth-child(3) { width: 72px; }
-.param-table th:nth-child(4),
-.param-table td:nth-child(4) { width: 82px; }
-.param-table th:nth-child(5),
-.param-table td:nth-child(5) { width: 82px; }
-.param-table th:nth-child(6),
-.param-table td:nth-child(6) { width: 122px; }
-.param-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
+.param-table th { position: sticky; top: 0; text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line-strong); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); background: var(--surface-solid); z-index: 1; }
+.param-table td { padding: 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; vertical-align: middle; }
+.param-table th:nth-child(1), .param-table td:nth-child(1) { width: 52px; }
+.param-table th:nth-child(3), .param-table td:nth-child(3) { width: 72px; }
+.param-table th:nth-child(4), .param-table td:nth-child(4) { width: 82px; }
+.param-table th:nth-child(5), .param-table td:nth-child(5) { width: 82px; }
+.param-table th:nth-child(6), .param-table td:nth-child(6) { width: 122px; }
+.param-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .param-actions { white-space: nowrap; }
 .param-table tr:last-child td { border-bottom: none; }
-.btn-assign {
-  padding: 4px 10px;
-  border: 1px solid #1677ff;
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  background: #fff;
-  color: #1677ff;
+.btn-assign, .btn-edit-sm, .btn-del-sm {
+  padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: 12px;
+  cursor: pointer; background: #fff; color: var(--ink); margin-right: 4px;
 }
-.btn-assign:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  color: #ccc;
-  border-color: #ccc;
-}
-.btn-edit-sm {
-  padding: 4px 8px;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  background: #fff;
-  margin-right: 4px;
-}
-.btn-del-sm {
-  padding: 4px 8px;
-  border: 1px solid #fcc;
-  border-radius: 4px;
-  font-size: 12px;
-  cursor: pointer;
-  color: red;
-  background: #fff;
-}
-.toggle { display: inline-block; cursor: pointer; }
+.btn-assign { color: var(--blue); border-color: #b9ccf1; }
+.btn-assign:disabled { opacity: .4; cursor: not-allowed; color: var(--ink-muted); border-color: var(--line); }
+.btn-del-sm { color: var(--red); border-color: #f0c8c6; }
+.toggle { display: inline-block; cursor: pointer; vertical-align: middle; }
 .toggle input { display: none; }
-.slider {
-  display: block;
-  width: 36px;
-  height: 20px;
-  background: #ccc;
-  border-radius: 10px;
-  position: relative;
-  transition: 0.3s;
-}
-.slider::before {
-  content: '';
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  background: #fff;
-  border-radius: 50%;
-  top: 2px;
-  left: 2px;
-  transition: 0.3s;
-}
-.toggle input:checked + .slider { background: #52c41a; }
+.slider { display: block; width: 36px; height: 20px; background: #d4d4d4; border-radius: 10px; position: relative; transition: .2s; }
+.slider::before { content: ''; position: absolute; width: 16px; height: 16px; background: #fff; border-radius: 50%; top: 2px; left: 2px; transition: .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.toggle input:checked + .slider { background: var(--blue); }
 .toggle input:checked + .slider::before { transform: translateX(16px); }
-.param-modal-footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid #eef3ee; }
-.btn-back {
-  background: var(--yq-gray-200);
-  border: none;
-  padding: 8px 20px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.assign-hint { color: #555; font-size: 13px; margin-bottom: 12px; }
-.assign-list {
-  max-height: 240px;
-  overflow-y: auto;
-  border: 1px solid var(--yq-gray-200);
-  border-radius: 4px;
-  padding: 8px;
-}
-.assign-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 4px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.assign-row input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  accent-color: var(--yq-red);
-  flex-shrink: 0;
-}
-
-.warning-modal { width: 440px; }
-.warning-text { color: #d4380d; font-size: 14px; margin-bottom: 10px; }
-.warning-list {
-  padding: 10px 10px 10px 30px;
-  color: #555;
-  font-size: 13px;
-  margin-bottom: 10px;
-  background: #fff7f5;
-  border-radius: 4px;
-}
-.warning-note { color: #888; font-size: 12px; line-height: 1.6; }
-.type-select-modal { width: 400px; text-align: center; }
-.type-hint { color: #666; font-size: 13px; margin-bottom: 20px; }
-.type-options { display: flex; gap: 12px; justify-content: center; margin: 20px 0; }
-.type-btn {
-  flex: 1;
-  padding: 16px 0;
-  border: 2px solid var(--yq-gray-200);
-  border-radius: 8px;
-  background: #fff;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--yq-text);
-  transition: all 0.15s;
-}
-.type-btn:hover { border-color: var(--yq-red); color: var(--yq-red); }
-.type-btn.product:hover { border-color: #2563eb; color: #2563eb; }
-.type-btn.news:hover { border-color: #16a34a; color: #16a34a; }
-
-
-.type-select-modal { width: 400px; text-align: center; }
-.type-hint { color: #666; font-size: 13px; margin-bottom: 20px; }
-.type-options { display: flex; gap: 12px; justify-content: center; margin: 20px 0; }
-.type-btn {
-  flex: 1;
-  padding: 16px 0;
-  border: 2px solid var(--yq-gray-200);
-  border-radius: 8px;
-  background: #fff;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--yq-text);
-  transition: all 0.15s;
-}
-.type-btn:hover { border-color: var(--yq-red); color: var(--yq-red); }
-.type-btn.product:hover { border-color: #2563eb; color: #2563eb; }
-.type-btn.news:hover { border-color: #16a34a; color: #16a34a; }
+.param-modal-footer { display: flex; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--line); }
+.assign-hint { color: var(--ink-muted); font-size: 12.5px; margin: 0 0 12px; }
+.assign-list { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px; }
+.assign-row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 12.5px; cursor: pointer; }
+.assign-row input[type='checkbox'] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--blue); flex-shrink: 0; }
+.warning-text { color: var(--red); font-size: 13px; margin: 0 0 10px; }
+.warning-list { padding: 10px 10px 10px 28px; color: var(--ink-2); font-size: 12.5px; margin: 0 0 10px; background: var(--red-soft); border-radius: var(--r-sm); }
+.warning-note { color: var(--ink-muted); font-size: 12px; line-height: 1.6; }
+.type-select-modal { text-align: center; }
+.type-hint { color: var(--ink-muted); font-size: 12.5px; margin-bottom: 16px; }
+.type-options { display: flex; gap: 12px; justify-content: center; margin: 16px 0; }
+.type-btn { flex: 1; padding: 16px 0; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface-solid); cursor: pointer; font-size: 13px; font-weight: 650; color: var(--ink); transition: all .15s ease; }
+.type-btn:hover { border-color: var(--blue); color: var(--blue); box-shadow: var(--e1); }
+.type-select-modal .actions { justify-content: center; }
 </style>

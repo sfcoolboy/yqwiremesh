@@ -1,108 +1,168 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <h1>FAQ 管理</h1>
-        <div class="head-actions">
-          <button v-if="canManage && tab === 'categories'" class="btn-add" @click="openCategoryForm()">+ 新增类别</button>
-          <button v-if="canManage && tab === 'items'" class="btn-add" @click="openItemForm()">+ 新增问答</button>
-        </div>
-      </div>
-      <div class="tabs">
-        <button :class="{ active: tab === 'items' }" @click="tab = 'items'">问答管理</button>
-        <button :class="{ active: tab === 'categories' }" @click="tab = 'categories'">FAQ 类别</button>
-      </div>
-    </div>
+  <div class="a-page">
+    <PageHeader title="FAQ 管理" desc="维护 FAQ 类别与问答内容">
+      <button v-if="canManage && tab === 'categories'" type="button" class="a-btn a-btn-primary" @click="openCategoryForm()">新增类别</button>
+      <button v-if="canManage && tab === 'items'" type="button" class="a-btn a-btn-primary" @click="openItemForm()">新增问答</button>
+    </PageHeader>
 
-    <div class="page-body">
-      <div v-if="loading" class="empty">加载中...</div>
-      <template v-else>
-        <div v-if="tab === 'categories'" class="list">
-          <div v-for="category in categories" :key="category.id" class="row">
-            <span class="name">{{ category.name }}</span>
-            <span class="meta">/{{ category.slug }}</span>
-            <span class="meta">排序 {{ category.sort }}</span>
-            <span :class="['status-badge', category.status === 'DRAFT' ? 'draft' : 'published']">{{ category.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
-            <button v-if="canManage" class="btn-edit" @click="openCategoryForm(category)">编辑</button>
-            <button v-if="canManage" class="btn-del" @click="requestDeleteCategory(category)">删除</button>
+    <div class="a-stack">
+      <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
+
+      <div class="faq-tabs a-groove">
+        <button type="button" :class="['faq-tab', { active: tab === 'items' }]" @click="tab = 'items'">问答管理</button>
+        <button type="button" :class="['faq-tab', { active: tab === 'categories' }]" @click="tab = 'categories'">FAQ 类别</button>
+      </div>
+
+      <template v-if="tab === 'categories'">
+        <Panel title="FAQ 类别" :meta="'共 ' + categories.length + ' 条'">
+          <div class="a-table-wrap">
+            <table class="a-table">
+              <thead>
+                <tr>
+                  <th>类别名称</th>
+                  <th>Slug</th>
+                  <th>排序</th>
+                  <th>状态</th>
+                  <th class="col-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="category in categories" :key="category.id">
+                  <td>{{ category.name }}</td>
+                  <td class="mono">/{{ category.slug }}</td>
+                  <td class="tnum">{{ category.sort }}</td>
+                  <td><StatusTag :tone="category.status === 'DRAFT' ? 'neutral' : 'ok'">{{ category.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                  <td class="col-actions">
+                    <div class="a-row-actions">
+                      <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="openCategoryForm(category)">编辑</button>
+                      <button v-if="canManage" type="button" class="a-btn a-btn-text is-danger" @click="requestDeleteCategory(category)">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="!categories.length">
+                  <td colspan="5"><EmptyState title="暂无 FAQ 类别" desc="点右上角「新增类别」开始" /></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-          <div v-if="!categories.length" class="empty">暂无 FAQ 类别，请先新增类别</div>
-        </div>
+        </Panel>
+      </template>
 
-        <div v-else class="list">
-          <div class="filter-row">
-            <label>类别筛选</label>
-            <select v-model.number="categoryFilter" @change="loadItems">
+      <template v-else>
+        <Panel title="问答列表" :meta="'共 ' + filteredItems.length + ' 条'">
+          <template #tools>
+            <select v-model.number="categoryFilter" class="a-select" style="width: 180px" @change="loadItems">
               <option :value="0">全部类别</option>
               <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
             </select>
-            <span class="meta">共 {{ filteredItems.length }} 条</span>
+          </template>
+          <div class="a-table-wrap">
+            <table class="a-table">
+              <thead>
+                <tr>
+                  <th>类别</th>
+                  <th>问题</th>
+                  <th>排序</th>
+                  <th>状态</th>
+                  <th class="col-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in filteredItems" :key="item.id">
+                  <td>{{ item.categoryName }}</td>
+                  <td><span class="ellipsis" style="max-width: 460px">{{ item.question }}</span></td>
+                  <td class="tnum">{{ item.sort }}</td>
+                  <td><StatusTag :tone="item.status === 'DRAFT' ? 'neutral' : 'ok'">{{ item.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                  <td class="col-actions">
+                    <div class="a-row-actions">
+                      <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="openItemForm(item)">编辑</button>
+                      <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="toggleItem(item)">{{ item.status === 'DRAFT' ? '发布' : '下线' }}</button>
+                      <button v-if="canManage" type="button" class="a-btn a-btn-text is-danger" @click="requestDeleteItem(item)">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="!filteredItems.length">
+                  <td colspan="5"><EmptyState :title="categories.length ? '暂无问答' : '请先新增 FAQ 类别'" :desc="categories.length ? '切换类别或新增问答' : '切到「FAQ 类别」页签创建类别'" /></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-          <div v-for="item in filteredItems" :key="item.id" class="item-row">
-            <div class="item-main">
-              <span class="item-category">{{ item.categoryName }}</span>
-              <span :class="['status-badge', item.status === 'DRAFT' ? 'draft' : 'published']">{{ item.status === 'DRAFT' ? '草稿' : '已发布' }}</span>
-              <span class="item-question">{{ item.question }}</span>
-              <span class="meta">排序 {{ item.sort }}</span>
-            </div>
-            <div class="actions">
-              <button v-if="canManage" class="btn-edit" @click="openItemForm(item)">编辑</button>
-              <button v-if="canManage" class="btn-edit" @click="toggleItem(item)">{{ item.status === 'DRAFT' ? '发布' : '下线' }}</button>
-              <button v-if="canManage" class="btn-del" @click="requestDeleteItem(item)">删除</button>
-            </div>
-          </div>
-          <div v-if="!filteredItems.length" class="empty">{{ categories.length ? '暂无问答' : '请先在“FAQ 类别”中新增类别' }}</div>
-        </div>
+        </Panel>
       </template>
     </div>
 
-    <div v-if="categoryModalOpen" class="modal-overlay" @click.self="closeCategoryForm">
-      <div class="modal">
-        <div class="modal-header"><h2>{{ categoryEditing?.id ? '编辑 FAQ 类别' : '新增 FAQ 类别' }}</h2></div>
-        <div class="modal-body">
-          <div class="field"><label>类别名称 *</label><input v-model="categoryForm.name" maxlength="120" placeholder="如：Service & Support" /></div>
-          <div class="field"><label>Slug</label><input v-model="categoryForm.slug" maxlength="120" placeholder="留空自动生成，如 service-support" /></div>
-          <div class="field-row">
-            <div class="field"><label>排序</label><input v-model.number="categoryForm.sort" type="number" /></div>
-            <div class="field"><label>状态</label><select v-model="categoryForm.status"><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select></div>
-          </div>
-          <div v-if="categoryError" class="save-error">{{ categoryError }}</div>
+    <div v-if="categoryModalOpen" class="a-modal-overlay" @click.self="closeCategoryForm">
+      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="faq-cat-title">
+        <div class="a-modal-head">
+          <h2 id="faq-cat-title" class="a-modal-title">{{ categoryEditing?.id ? '编辑 FAQ 类别' : '新增 FAQ 类别' }}</h2>
         </div>
-        <div class="modal-footer">
-          <button class="btn-cancel" @click="closeCategoryForm">取消</button>
-          <button class="btn-save" :disabled="saving" @click="saveCategory">{{ saving ? '保存中...' : '保存' }}</button>
+        <div class="a-modal-body">
+          <div class="a-form-grid">
+            <label class="a-field is-wide">
+              <span class="a-field-label">类别名称 <span class="req">*</span></span>
+              <input v-model="categoryForm.name" class="a-input" maxlength="120" placeholder="如：Service & Support" />
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">Slug</span>
+              <input v-model="categoryForm.slug" class="a-input" maxlength="120" placeholder="留空自动生成，如 service-support" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">排序</span>
+              <input v-model.number="categoryForm.sort" class="a-input" type="number" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">状态</span>
+              <select v-model="categoryForm.status" class="a-select"><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select>
+            </label>
+          </div>
+          <p v-if="categoryError" class="a-field-error" role="alert">{{ categoryError }}</p>
+        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="closeCategoryForm">取消</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="saveCategory">{{ saving ? '保存中…' : '保存' }}</button>
         </div>
       </div>
     </div>
 
-    <div v-if="itemModalOpen" class="modal-overlay" @click.self="closeItemForm">
-      <div class="modal item-modal">
-        <div class="modal-header"><h2>{{ itemEditing?.id ? '编辑 FAQ 问答' : '新增 FAQ 问答' }}</h2></div>
-        <div class="modal-body">
-          <div class="field">
-            <label>所属类别 *</label>
-            <select v-model.number="itemForm.categoryId">
-              <option :value="null">请选择类别</option>
-              <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
-            </select>
-          </div>
-          <div class="field"><label>问题 *</label><input v-model="itemForm.question" maxlength="500" placeholder="请输入问题" /></div>
-          <div class="field">
-            <label>答案 *</label>
-            <div class="editor-wrap">
-              <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
-              <Editor class="editor-body" v-model="itemForm.answer" :default-config="editorConfig" mode="default" @on-created="handleEditorCreated" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label>排序</label><input v-model.number="itemForm.sort" type="number" /></div>
-            <div class="field"><label>状态</label><select v-model="itemForm.status"><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select></div>
-          </div>
-          <div v-if="itemError" class="save-error">{{ itemError }}</div>
+    <div v-if="itemModalOpen" class="a-modal-overlay" @click.self="closeItemForm">
+      <div class="a-modal a-modal-lg" role="dialog" aria-modal="true" aria-labelledby="faq-item-title">
+        <div class="a-modal-head">
+          <h2 id="faq-item-title" class="a-modal-title">{{ itemEditing?.id ? '编辑 FAQ 问答' : '新增 FAQ 问答' }}</h2>
         </div>
-        <div class="modal-footer">
-          <button class="btn-cancel" @click="closeItemForm">取消</button>
-          <button class="btn-save" :disabled="saving" @click="saveItem">{{ saving ? '保存中...' : '保存' }}</button>
+        <div class="a-modal-body">
+          <div class="a-form-grid">
+            <label class="a-field">
+              <span class="a-field-label">所属类别 <span class="req">*</span></span>
+              <select v-model.number="itemForm.categoryId" class="a-select">
+                <option :value="null">请选择类别</option>
+                <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+              </select>
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">排序</span>
+              <input v-model.number="itemForm.sort" class="a-input" type="number" />
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">问题 <span class="req">*</span></span>
+              <input v-model="itemForm.question" class="a-input" maxlength="500" placeholder="请输入问题" />
+            </label>
+            <div class="a-field is-wide">
+              <span class="a-field-label">答案 <span class="req">*</span></span>
+              <div class="editor-wrap">
+                <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
+                <Editor class="editor-body" v-model="itemForm.answer" :default-config="editorConfig" mode="default" @on-created="handleEditorCreated" />
+              </div>
+            </div>
+            <label class="a-field">
+              <span class="a-field-label">状态</span>
+              <select v-model="itemForm.status" class="a-select"><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select>
+            </label>
+          </div>
+          <p v-if="itemError" class="a-field-error" role="alert">{{ itemError }}</p>
+        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="closeItemForm">取消</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="saveItem">{{ saving ? '保存中…' : '保存' }}</button>
         </div>
       </div>
     </div>
@@ -125,12 +185,17 @@ import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
 
 const canManage = hasPermission('faq.manage')
 const loading = ref(true)
 const tab = ref<'items' | 'categories'>('items')
 const saving = ref(false)
 const deleting = ref(false)
+const pageError = ref('')
 const categories = ref<any[]>([])
 const items = ref<any[]>([])
 const categoryFilter = ref(0)
@@ -249,7 +314,7 @@ async function toggleItem(item: any) {
     await api.faq.updateItem(item.id, { status })
     await load()
   } catch (err: any) {
-    alert('操作失败: ' + err.message)
+    pageError.value = '操作失败: ' + err.message
   }
 }
 
@@ -269,7 +334,7 @@ async function confirmDelete() {
     deleteTarget.value = null
     await load()
   } catch (err: any) {
-    alert('删除失败: ' + err.message)
+    pageError.value = '删除失败: ' + err.message
   } finally {
     deleting.value = false
   }
@@ -280,57 +345,10 @@ onBeforeUnmount(() => editorRef.value?.destroy())
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px 0; }
-.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-h1 { font-size: 22px; margin: 0; }
-.head-actions { display: flex; gap: 8px; }
-.tabs { display: flex; gap: 6px; margin-top: 14px; border-bottom: 1px solid #e5e7eb; }
-.tabs button { border: 0; background: none; padding: 10px 16px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 2px solid transparent; }
-.tabs button.active { color: var(--yq-red); border-bottom-color: var(--yq-red); }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.list { display: flex; flex-direction: column; gap: 8px; }
-.row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 12px 14px; }
-.name { font-weight: 600; min-width: 180px; }
-.meta { color: #888; font-size: 13px; }
-.item-row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 12px 14px; }
-.item-main { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
-.item-category { font-size: 12px; color: var(--yq-red); background: #fff3ea; padding: 2px 8px; border-radius: 2px; white-space: nowrap; }
-.item-question { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.actions { display: flex; gap: 6px; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 7px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-edit, .btn-del { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
-.btn-del { color: #c0392b; border-color: #f3c2c2; }
-.filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.filter-row select { padding: 6px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; }
-.status-badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; }
-.status-badge.published { background: #e8f5e9; color: #2e7d32; }
-.status-badge.draft { background: #fff3e0; color: #b26a00; }
-.empty { padding: 30px; text-align: center; color: #999; }
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-.modal { background: #fff; width: 560px; max-width: 94vw; max-height: 90vh; overflow: auto; border-radius: 4px; }
-.item-modal { width: 760px; }
-.modal-header { padding: 16px 20px; border-bottom: 1px solid #eee; }
-.modal-header h2 { margin: 0; font-size: 17px; }
-.modal-body { padding: 18px 20px; }
-.modal-footer { padding: 12px 20px 18px; display: flex; justify-content: flex-end; gap: 10px; }
-.field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
-.field label { font-size: 13px; color: #555; }
-.field input, .field select { border: 1px solid var(--yq-gray-200); padding: 8px 10px; border-radius: 4px; font-size: 14px; }
-.field-row { display: flex; gap: 16px; }
-.field-row .field { flex: 1; }
-.field-row .field input, .field-row .field select { width: 100%; box-sizing: border-box; }
-.btn-save, .btn-cancel { border: 1px solid var(--yq-gray-200); background: #fff; padding: 7px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; }
-.btn-save { background: var(--yq-red); border-color: var(--yq-red); color: #fff; }
-.save-error { color: #c62828; font-size: 13px; }
-.editor-wrap { border: 1px solid var(--yq-gray-200); border-radius: 4px; overflow: hidden; }
-.editor-toolbar { border-bottom: 1px solid var(--yq-gray-200); }
-.editor-body { height: 240px; overflow-y: auto; }
-@media (max-width: 900px) {
-  .page-body { padding: 12px; }
-  .row, .item-row { flex-wrap: wrap; }
-  .item-main { width: 100%; flex-wrap: wrap; }
-  .actions { width: 100%; justify-content: flex-end; }
-  .field-row { flex-direction: column; gap: 0; }
-}
+.faq-tabs { display: inline-flex; align-self: flex-start; padding: 3px; border-radius: var(--r-sm); gap: 2px; }
+.faq-tab { height: 30px; padding: 0 16px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); }
+.faq-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.editor-wrap { border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
+.editor-toolbar { border-bottom: 1px solid var(--line); background: var(--surface-solid); }
+.editor-body { height: 260px; overflow-y: auto; }
 </style>

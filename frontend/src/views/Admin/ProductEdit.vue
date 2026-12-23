@@ -1,74 +1,57 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <div>
-          <h1>{{ isEdit ? '编辑产品' : '添加产品' }}</h1>
-          <p class="sub">产品基础信息、图片、分组规格与正文（正文支持插入表格）。</p>
-        </div>
-        <div class="head-actions">
-          <button class="btn-cancel" @click="goBack">返回列表</button>
-        </div>
-      </div>
-    </div>
+  <div class="a-page">
+    <PageHeader :title="isEdit ? '编辑产品' : '添加产品'" desc="产品基础信息、图片、分组规格与正文（正文支持插入表格）">
+      <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回列表</button>
+    </PageHeader>
 
-    <div class="page-body">
-      <div v-if="loading" class="loading">加载中...</div>
+    <div class="a-stack">
+      <div v-if="loading"><EmptyState title="加载中…" desc="正在读取产品资料" /></div>
       <template v-else>
-        <section class="card">
-          <h2>基础信息</h2>
-          <div class="grid-2">
-            <div class="field">
-              <label>产品名称 *</label>
-              <input v-model="form.name" placeholder="如：Hot-dip Galvanized Steel Grating" />
-            </div>
-            <div class="field">
-              <label>所属分类 *</label>
-              <select v-model.number="form.categoryId" @change="onCategoryChange">
+        <Panel title="基础信息">
+          <div class="a-form-grid">
+            <label class="a-field">
+              <span class="a-field-label">产品名称 <span class="req">*</span></span>
+              <input v-model="form.name" class="a-input" placeholder="如：Hot-dip Galvanized Steel Grating" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">所属分类 <span class="req">*</span></span>
+              <select v-model.number="form.categoryId" class="a-select" @change="onCategoryChange">
                 <option :value="null">请选择...</option>
                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.nameEn }}</option>
               </select>
-            </div>
-            <div class="field">
-              <label>排序</label>
-              <input v-model.number="form.sort" type="number" />
-            </div>
-            <div class="field">
-              <label>状态</label>
-              <input :value="form.status === 'PUBLISHED' ? '已发布' : '草稿'" disabled />
-            </div>
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">排序</span>
+              <input v-model.number="form.sort" class="a-input" type="number" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">状态</span>
+              <input :value="form.status === 'PUBLISHED' ? '已发布' : '草稿'" class="a-input" disabled />
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">短描述（详情页标题下方）</span>
+              <textarea v-model="form.description" class="a-textarea" rows="2" placeholder="一句话说明产品用途与特点" />
+            </label>
           </div>
-          <div class="field">
-            <label>短描述（详情页标题下方）</label>
-            <textarea v-model="form.description" rows="2" placeholder="一句话说明产品用途与特点" />
-          </div>
-        </section>
+        </Panel>
 
-        <section class="card">
-          <div class="card-head">
-            <h2>产品图片</h2>
-          </div>
+        <Panel title="产品图片">
           <div class="image-row">
             <input type="file" accept="image/*" :disabled="uploadingImage" @change="onFileSelect" />
-            <button class="btn-cancel" :disabled="uploadingImage" @click="pickerVisible = true">从图片库选择</button>
+            <button type="button" class="a-btn a-btn-secondary" :disabled="uploadingImage" @click="pickerVisible = true">从图片库选择</button>
             <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
           </div>
-          <div v-if="uploadingImage || imageUrlLoading" class="hint">图片处理中...</div>
+          <p v-if="uploadingImage || imageUrlLoading" class="hint">图片处理中…</p>
           <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="产品图片" />
-        </section>
+        </Panel>
 
-        <section class="card">
-          <div class="card-head">
-            <div>
-              <h2>分组规格</h2>
-              <p class="hint">按“分组 / 参数名 / 参数值 / 单位”编辑，前台按此处顺序分组展示为规格表。</p>
-            </div>
-            <div class="head-actions">
-              <button class="btn-cancel" @click="fillFromCategory">从分类参数填充</button>
-              <button class="btn-add" @click="addSpecRow">+ 添加规格行</button>
-            </div>
-          </div>
-          <div v-if="!specRows.length" class="empty">暂无规格，可点击“从分类参数填充”或手动添加。</div>
+        <Panel title="分组规格" meta="前台按此处顺序分组展示为规格表">
+          <template #tools>
+            <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="fillFromCategory">从分类参数填充</button>
+            <button type="button" class="a-btn a-btn-primary a-btn-sm" @click="addSpecRow">添加规格行</button>
+          </template>
+          <p class="hint" style="margin: 0 0 10px">按「分组 / 参数名 / 参数值 / 单位」编辑。</p>
+          <div v-if="!specRows.length" class="a-empty-inline">暂无规格，可点击「从分类参数填充」或手动添加。</div>
           <table v-else class="spec-table">
             <thead>
               <tr>
@@ -81,28 +64,25 @@
             </thead>
             <tbody>
               <tr v-for="(row, index) in specRows" :key="index">
-                <td><input v-model="row.group" placeholder="分组（可选）" /></td>
-                <td><input v-model="row.name" placeholder="如 Mesh Size" /></td>
-                <td><input v-model="row.value" placeholder="如 30x100" /></td>
-                <td><input v-model="row.unit" placeholder="如 mm" /></td>
+                <td><input v-model="row.group" class="a-input" placeholder="分组（可选）" /></td>
+                <td><input v-model="row.name" class="a-input" placeholder="如 Mesh Size" /></td>
+                <td><input v-model="row.value" class="a-input" placeholder="如 30x100" /></td>
+                <td><input v-model="row.unit" class="a-input" placeholder="如 mm" /></td>
                 <td class="row-actions">
-                  <button :disabled="index === 0" @click="moveRow(index, -1)" aria-label="上移">↑</button>
-                  <button :disabled="index === specRows.length - 1" @click="moveRow(index, 1)" aria-label="下移">↓</button>
-                  <button class="danger" @click="removeSpecRow(index)" aria-label="删除">×</button>
+                  <button type="button" :disabled="index === 0" @click="moveRow(index, -1)" aria-label="上移">↑</button>
+                  <button type="button" :disabled="index === specRows.length - 1" @click="moveRow(index, 1)" aria-label="下移">↓</button>
+                  <button type="button" class="danger" @click="removeSpecRow(index)" aria-label="删除">×</button>
                 </td>
               </tr>
             </tbody>
           </table>
-        </section>
+        </Panel>
 
-        <section class="card">
-          <div class="card-head">
-            <h2>产品正文</h2>
-            <div class="head-actions">
-              <button class="btn-cancel" type="button" @click="insertTable">插入表格</button>
-              <span class="hint">也可以使用工具栏的表格按钮；插入后点击单元格编辑内容。</span>
-            </div>
-          </div>
+        <Panel title="产品正文">
+          <template #tools>
+            <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="insertTable">插入表格</button>
+          </template>
+          <p class="hint" style="margin: 0 0 10px">也可以使用工具栏的表格按钮；插入后点击单元格编辑内容。</p>
           <div class="editor-wrap">
             <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
             <Editor
@@ -113,25 +93,18 @@
               @on-created="handleEditorCreated"
             />
           </div>
-        </section>
+        </Panel>
 
-        <section class="card">
+        <Panel>
           <GeoContentEditor v-model="form.contentSections" />
-        </section>
+        </Panel>
 
-        <div v-if="saveError" class="save-error">{{ saveError }}</div>
+        <div v-if="saveError" class="save-error" role="alert">{{ saveError }}</div>
 
         <div class="footer-actions">
-          <button
-            v-if="isEdit && form.status === 'PUBLISHED'"
-            class="btn-unpublish"
-            :disabled="saving"
-            @click="unpublish"
-          >下线</button>
-          <button class="btn-cancel" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
-          <button class="btn-save" :disabled="saving || uploadingImage || imageUrlLoading" @click="save('PUBLISHED')">
-            {{ saving ? '保存中...' : '保存并发布' }}
-          </button>
+          <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="unpublish">下线</button>
+          <button type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving || uploadingImage || imageUrlLoading" @click="save('PUBLISHED')">{{ saving ? '保存中…' : '保存并发布' }}</button>
         </div>
       </template>
     </div>
@@ -148,6 +121,7 @@
   </div>
 </template>
 
+
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
@@ -159,6 +133,9 @@ import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
 
 interface SpecRowInput {
   group: string
@@ -512,46 +489,27 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-h1 { font-size: 22px; margin: 0 0 4px; }
-.sub { font-size: 12px; color: #7a8699; margin: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 40px; }
-.loading { padding: 40px; text-align: center; color: #888; }
-.card { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 18px 20px; margin-bottom: 16px; }
-.card h2 { font-size: 16px; margin: 0 0 12px; color: #2b3440; }
-.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
-.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 4px; }
-.field input, .field textarea, .field select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; font-family: inherit; }
-.field input:disabled { background: #f5f6f8; color: #888; }
-.hint { font-size: 12px; color: #888; margin: 0; }
-.image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
-.preview { width: 160px; height: 160px; object-fit: contain; border: 1px solid var(--yq-gray-200); background: #fafafa; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 7px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-cancel { background: #fff; color: #555; border: 1px solid var(--yq-gray-200); padding: 7px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-save:disabled, .btn-cancel:disabled, .btn-unpublish:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-unpublish { background: #fff; color: #c0392b; border: 1px solid #f3c2c2; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.empty { border: 1px dashed var(--yq-gray-200); border-radius: 4px; padding: 16px; text-align: center; color: #999; font-size: 13px; }
-.spec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.spec-table th { text-align: left; padding: 8px 6px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; }
-.spec-table td { padding: 6px; border-bottom: 1px solid var(--yq-gray-100); }
-.spec-table input { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; font-family: inherit; }
-.row-actions { white-space: nowrap; }
-.row-actions button { width: 26px; height: 26px; margin-right: 4px; border: 1px solid var(--yq-gray-200); background: #fff; border-radius: 4px; cursor: pointer; }
-.row-actions button.danger { color: #c0392b; border-color: #f3c2c2; }
-.row-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
-.editor-wrap { border: 1px solid var(--yq-gray-200); border-radius: 4px; overflow: hidden; }
-.editor-toolbar { border-bottom: 1px solid var(--yq-gray-200); }
-.editor-body { height: 360px; overflow-y: hidden; }
-.save-error { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
-.footer-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 8px 0 24px; }
-@media (max-width: 900px) {
-  .grid-2 { grid-template-columns: 1fr; }
-  .spec-table { display: block; overflow-x: auto; }
-}
+.editor-wrap { border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
+.editor-toolbar { border-bottom: 1px solid var(--line); background: var(--surface-solid); }
+.editor-body { height: 320px; overflow-y: auto; }
+.image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.image-row input[type=file] { font-size: 12px; color: var(--ink-muted); max-width: 220px; }
+.hint { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }
+.preview { width: 120px; height: 120px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
+.cover-preview { width: 260px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
+.footer-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px; display: flex; justify-content: flex-end; gap: 8px; background: rgba(247,247,245,.94); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
+.save-error { color: var(--red); background: var(--red-soft); border: 1px solid #f0c8c6; border-radius: var(--r-sm); padding: 10px 12px; font-size: 12.5px; }
+.a-form-grid .is-wide { grid-column: 1 / -1; }
+.spec-table { width: 100%; border-collapse: collapse; }
+.spec-table th { text-align: left; padding: 8px 10px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); border-bottom: 1px solid var(--line-strong); }
+.spec-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.spec-table tr:last-child td { border-bottom: none; }
+.spec-table .a-input { height: 30px; font-size: 12.5px; }
+.row-actions { display: flex; gap: 4px; }
+.row-actions button { width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: #fff; cursor: pointer; font-size: 12px; color: var(--ink); }
+.row-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.row-actions button.danger { color: var(--red); border-color: #f0c8c6; }
+@media (max-width: 700px) { .footer-actions { bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px; } }
+
+.a-empty-inline { padding: 24px; text-align: center; color: var(--ink-muted); font-size: 12.5px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
 </style>
