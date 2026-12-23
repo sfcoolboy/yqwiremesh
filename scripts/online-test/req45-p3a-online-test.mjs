@@ -138,7 +138,7 @@ try {
   await page.waitForSelector('.a-modal:has-text("编辑导航")')
   await page.fill('input[placeholder="如 Cable"]', linkLabel + '-E')
   await page.click('.a-modal-foot .a-btn-primary')
-  await page.waitForTimeout(1000)
+  await waitRow(page, linkLabel + '-E', true)
   check('编辑导航成功', await page.locator(`.a-table tbody tr:not(.child-row):has-text("${linkLabel}-E")`).count() === 1)
 
   // 删除子项/父项/分组
