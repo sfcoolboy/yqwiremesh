@@ -1,231 +1,211 @@
-﻿<template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <h1>图片管理</h1>
-        <button v-if="canWatermark" class="btn-wm" @click="openWatermark">水印设置</button>
-      </div>
-      <div class="tabs">
-      <button :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
-      <button :class="{ active: tab === 'logo' }" @click="tab = 'logo'">导航 Logo</button>
-      <button :class="{ active: tab === 'page-hero' }" @click="tab = 'page-hero'">页面单图</button>
-      <button :class="{ active: tab === 'all' }" @click="tab = 'all'">所有图片</button>
-      </div>
+<template>
+  <div class="a-page image-page">
+    <PageHeader title="图片管理" desc="统一维护工厂图片、导航 Logo、页面单图与图片库；上传后按引用位置展示。">
+      <button v-if="canWatermark" type="button" class="a-btn a-btn-secondary" @click="openWatermark">水印设置</button>
+      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="tab === 'all' ? allFileInput?.click() : openModal(tab)">
+        {{ tab === 'factory' ? '添加工厂图片' : tab === 'logo' ? '上传 Logo' : tab === 'page-hero' ? '添加页面单图' : '上传图片' }}
+      </button>
+    </PageHeader>
+
+    <div class="tabs a-groove">
+      <button type="button" class="block-tab" :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
+      <button type="button" class="block-tab" :class="{ active: tab === 'logo' }" @click="tab = 'logo'">导航 Logo</button>
+      <button type="button" class="block-tab" :class="{ active: tab === 'page-hero' }" @click="tab = 'page-hero'">页面单图</button>
+      <button type="button" class="block-tab" :class="{ active: tab === 'all' }" @click="tab = 'all'">所有图片</button>
     </div>
 
-    <div class="page-body">
+    <div v-if="saveError && !modalOpen" class="a-error-text">{{ saveError }}</div>
 
-
-    <!-- 工厂图片 -->
-    <div v-if="tab === 'factory'" class="section">
-      <div class="section-header">
-        <h2>工厂图片</h2>
-        <button v-if="canCreate" @click="openModal('factory')" class="btn-add">+ 添加图片</button>
-      </div>
-      <p class="hint">比例建议 4:3（560×420），点击可放大查看原图。</p>
-      <div class="list">
-        <div v-for="img in pagedFactory" :key="img.id" class="row">
-          <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-          <span v-else class="thumb empty">未上传</span>
-          <span class="caption">{{ img.caption || '（无说明）' }}</span>
-          <span class="meta">排序: {{ img.sort }}<template v-if="img.showOnHome !== false"> · 首页展示</template><template v-if="img.showOnFactory"> · 工厂页展示</template></span>
-          <button v-if="canEdit" @click="openModal('factory', img)" class="btn-edit">编辑</button>
-          <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
-        </div>
-        <div v-if="!factoryImages.length" class="empty-row">暂无图片</div>
-      </div>
-      <PaginationBar :page="factoryPage" :pages="factoryPages" :total="factoryImages.length" @prev="factoryPrev" @next="factoryNext" />
-    </div>
-
-    <!-- 导航 Logo -->
-    <div v-if="tab === 'logo'" class="section">
-      <div class="section-header">
-        <h2>导航 Logo</h2>
-        <button v-if="canCreate" @click="openModal('logo')" class="btn-add">+ 上传 Logo</button>
-      </div>
-      <p class="hint">透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放，宽度自适应。</p>
-      <div class="list">
-        <div v-for="img in pagedLogo" :key="img.id" class="row">
-          <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" style="border-radius: 50%;" @click="preview(img.imageUrl)" />
-          <span v-else class="thumb empty">未上传</span>
-          <span class="meta">排序: {{ img.sort }}</span>
-          <button v-if="canEdit" @click="openModal('logo', img)" class="btn-edit">编辑</button>
-          <button v-if="canDelete" @click="requestDelete(img)" class="btn-del">删除引用</button>
-        </div>
-        <div v-if="!logoImages.length" class="empty-row">暂无 Logo</div>
-      </div>
-      <PaginationBar :page="logoPage" :pages="logoPages" :total="logoImages.length" @prev="logoPrev" @next="logoNext" />
-    </div>
-
-    <!-- 页面单图（各页顶部大图 / Contact 地图） -->
-    <div v-if="tab === 'page-hero'" class="section">
-      <div class="section-header">
-        <h2>页面单图</h2>
-        <button v-if="canCreate" class="btn-add" @click="openModal('page-hero')">+ 添加页面大图</button>
-      </div>
-      <p class="hint">一个页面一张的图片：各页顶部大图、Contact 页地图。首页轮播为空时会用「首页大图」兜底。</p>
-      <div class="list">
-        <div v-for="img in pageHeroImages" :key="img.id" class="row">
-          <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-          <span v-else class="thumb empty">未上传</span>
-          <span class="caption">{{ getPageLabel(img.page) }}</span>
-          <span class="meta">排序 {{ img.sort }}</span>
-          <button v-if="canEdit" class="btn-edit" @click="openModal('page-hero', img)">编辑</button>
-          <button v-if="canDelete" class="btn-del" @click="requestDelete(img)">删除引用</button>
-        </div>
-        <div v-if="!pageHeroImages.length" class="empty-row">暂无页面大图</div>
-      </div>
-
-      <div class="img-group">
-        <h3>Contact 页地图</h3>
-        <p class="hint">建议 1200×900（4:3），用于 Contact 页右侧地图区域，铺满裁切。</p>
-        <button v-if="canCreate" class="btn-add" @click="openModal('contact-map')">+ 添加地图图</button>
-        <div class="list">
-          <div v-for="img in contactMapImages" :key="img.id" class="row">
-            <img v-if="img.imageUrl" :src="img.imageUrl" class="thumb" @click="preview(img.imageUrl)" />
-            <span v-else class="thumb empty">未上传</span>
-            <span class="caption">{{ img.caption || 'Contact 地图' }}</span>
-            <span class="meta">排序 {{ img.sort }}</span>
-            <button v-if="canEdit" class="btn-edit" @click="openModal('contact-map', img)">编辑</button>
-            <button v-if="canDelete" class="btn-del" @click="requestDelete(img)">删除引用</button>
+    <Panel v-if="tab === 'factory'" title="工厂图片" :meta="`${factoryImages.length} 张`">
+      <p class="media-hint">比例建议 4:3（560×420），点击缩略图放大；「首页/工厂页」标记决定前台展示位置。</p>
+      <EmptyState v-if="!factoryImages.length" title="暂无工厂图片" desc="点击右上角「添加工厂图片」开始。" />
+      <div v-else class="media-grid">
+        <article v-for="img in pagedFactory" :key="img.id" class="media-card">
+          <button type="button" class="media-thumb" @click="img.imageUrl && preview(img.imageUrl)">
+            <img v-if="img.imageUrl" :src="img.imageUrl" alt="" loading="lazy" />
+            <span v-else class="media-empty">未上传</span>
+          </button>
+          <div class="media-body">
+            <strong class="media-title">{{ img.caption || '（无说明）' }}</strong>
+            <div class="media-tags">
+              <span class="media-tag">排序 {{ img.sort }}</span>
+              <span v-if="img.showOnHome !== false" class="media-tag is-blue">首页</span>
+              <span v-if="img.showOnFactory" class="media-tag is-green">工厂页</span>
+            </div>
           </div>
-          <div v-if="!contactMapImages.length" class="empty-row">暂无地图图</div>
+          <div class="media-actions">
+            <button v-if="canEdit" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="openModal('factory', img)">编辑</button>
+            <button v-if="canDelete" type="button" class="a-btn a-btn-danger a-btn-sm" @click="requestDelete(img)">删除引用</button>
+          </div>
+        </article>
+      </div>
+      <Pagination :page="factoryPage" :pages="factoryPages" :total="factoryImages.length" @prev="factoryPrev" @next="factoryNext" />
+    </Panel>
+
+    <Panel v-if="tab === 'logo'" title="导航 Logo" :meta="`${logoImages.length} 张`">
+      <p class="media-hint">透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放，宽度自适应。</p>
+      <EmptyState v-if="!logoImages.length" title="暂无 Logo" desc="点击右上角「上传 Logo」开始。" />
+      <div v-else class="media-grid is-logo">
+        <article v-for="img in pagedLogo" :key="img.id" class="media-card">
+          <button type="button" class="media-thumb is-round" @click="img.imageUrl && preview(img.imageUrl)">
+            <img v-if="img.imageUrl" :src="img.imageUrl" alt="" loading="lazy" />
+            <span v-else class="media-empty">未上传</span>
+          </button>
+          <div class="media-body">
+            <div class="media-tags"><span class="media-tag">排序 {{ img.sort }}</span></div>
+          </div>
+          <div class="media-actions">
+            <button v-if="canEdit" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="openModal('logo', img)">编辑</button>
+            <button v-if="canDelete" type="button" class="a-btn a-btn-danger a-btn-sm" @click="requestDelete(img)">删除引用</button>
+          </div>
+        </article>
+      </div>
+      <Pagination :page="logoPage" :pages="logoPages" :total="logoImages.length" @prev="logoPrev" @next="logoNext" />
+    </Panel>
+
+    <Panel v-if="tab === 'page-hero'" title="页面单图" :meta="`${pageHeroImages.length + contactMapImages.length} 张`">
+      <p class="media-hint">一个页面一张：各页顶部大图、首页兜底图；Contact 地图单独分组。</p>
+      <EmptyState v-if="!pageHeroImages.length" title="暂无页面单图" desc="点击右上角「添加页面单图」开始。" />
+      <div v-else class="media-grid">
+        <article v-for="img in pageHeroImages" :key="img.id" class="media-card">
+          <button type="button" class="media-thumb" @click="img.imageUrl && preview(img.imageUrl)">
+            <img v-if="img.imageUrl" :src="img.imageUrl" alt="" loading="lazy" />
+            <span v-else class="media-empty">未上传</span>
+          </button>
+          <div class="media-body">
+            <strong class="media-title">{{ getPageLabel(img.page) }}</strong>
+            <div class="media-tags"><span class="media-tag">排序 {{ img.sort }}</span></div>
+          </div>
+          <div class="media-actions">
+            <button v-if="canEdit" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="openModal('page-hero', img)">编辑</button>
+            <button v-if="canDelete" type="button" class="a-btn a-btn-danger a-btn-sm" @click="requestDelete(img)">删除引用</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="media-subhead">
+        <div>
+          <h3>Contact 页地图</h3>
+          <p class="media-hint">建议 1200×900（4:3），用于 Contact 页右侧地图区域，铺满裁切。</p>
         </div>
       </div>
-    </div>
-
-    <!-- 所有图片 -->
-    <div v-if="tab === 'all'" class="section">
-      <div class="section-header">
-        <h2>所有图片</h2>
-        <button v-if="canCreate" @click="allFileInput?.click()" class="btn-add">+ 上传图片</button>
+      <EmptyState v-if="!contactMapImages.length" title="暂无地图图" desc="点击右上角「添加页面单图」后选择地图类型。" />
+      <div v-else class="media-grid">
+        <article v-for="img in contactMapImages" :key="img.id" class="media-card">
+          <button type="button" class="media-thumb" @click="img.imageUrl && preview(img.imageUrl)">
+            <img v-if="img.imageUrl" :src="img.imageUrl" alt="" loading="lazy" />
+            <span v-else class="media-empty">未上传</span>
+          </button>
+          <div class="media-body">
+            <strong class="media-title">{{ img.caption || 'Contact 地图' }}</strong>
+            <div class="media-tags"><span class="media-tag">排序 {{ img.sort }}</span></div>
+          </div>
+          <div class="media-actions">
+            <button v-if="canEdit" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="openModal('contact-map', img)">编辑</button>
+            <button v-if="canDelete" type="button" class="a-btn a-btn-danger a-btn-sm" @click="requestDelete(img)">删除引用</button>
+          </div>
+        </article>
       </div>
-      <p class="hint">统一图片库，标注每张图被站内哪些位置引用；未被引用的可删除。</p>
-      <div class="filter-bar">
-        <button v-for="f in allFilters" :key="f.key"
-          :class="{ active: allFilter === f.key }" @click="allFilter = f.key">{{ f.label }}</button>
+    </Panel>
+
+    <Panel v-if="tab === 'all'" title="所有图片" :meta="`${filteredAllImages.length} 张`">
+      <p class="media-hint">统一图片库：标注每张图被站内哪些位置引用；未被引用的文件可删除。</p>
+      <div class="chip-row">
+        <button
+          v-for="f in allFilters"
+          :key="f.key"
+          type="button"
+          class="chip"
+          :class="{ active: allFilter === f.key }"
+          @click="allFilter = f.key; allPage = 1"
+        >{{ f.label }}</button>
       </div>
       <input type="file" accept="image/*" ref="allFileInput" @change="onAllFileSelect" style="display:none" />
-      <div class="grid">
-        <div v-for="img in pagedAllImages" :key="img.url" class="card">
-          <img v-if="img.url" :src="img.url" class="card-thumb" @click="preview(img.url)" />
-          <div class="card-body">
-            <div class="card-caption">
-              <span class="caption-text">{{ img.name }}</span>
-              <button v-if="canRename" class="btn-rename" @click="openRename(img)">重命名</button>
+      <EmptyState v-if="!pagedAllImages.length" title="暂无图片" desc="点击右上角「上传图片」或切换筛选条件。" />
+      <div v-else class="media-grid">
+        <article v-for="img in pagedAllImages" :key="img.url" class="media-card">
+          <button type="button" class="media-thumb" @click="img.url && preview(img.url)">
+            <img v-if="img.url" :src="img.url" alt="" loading="lazy" />
+          </button>
+          <div class="media-body">
+            <div class="all-title">
+              <strong class="media-title" :title="img.name">{{ img.name }}</strong>
+              <button v-if="canRename" type="button" class="link-btn" @click="openRename(img)">重命名</button>
             </div>
-            <div class="card-foot">
-              <button v-if="canCopyLink" class="btn-edit" @click="copyImageLink(img.url)">{{ copiedUrl === img.url ? '已复制' : '复制链接' }}</button>
-              <button v-if="canDeleteFile && !img.used" class="btn-del" @click="requestDeleteUnused(img)">删除文件</button>
-              <div v-else class="card-refs">
-                <span v-for="r in img.references" :key="r.label" class="ref-tag">{{ r.label }}</span>
+            <div class="media-actions">
+              <button v-if="canCopyLink" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="copyImageLink(img.url)">
+                {{ copiedUrl === img.url ? '已复制' : '复制链接' }}
+              </button>
+              <button v-if="canDeleteFile && !img.used" type="button" class="a-btn a-btn-danger a-btn-sm" @click="requestDeleteUnused(img)">删除文件</button>
+              <div v-else class="ref-tags">
+                <span v-for="r in img.references" :key="r.label" class="media-tag">{{ r.label }}</span>
               </div>
             </div>
           </div>
-        </div>
-        <div v-if="!pagedAllImages.length" class="empty-row">暂无图片</div>
+        </article>
       </div>
-      <PaginationBar :page="allPage" :pages="allPages" :total="filteredAllImages.length" @prev="allPrev" @next="allNext" />
-    </div>
-    </div>
+      <Pagination :page="allPage" :pages="allPages" :total="filteredAllImages.length" @prev="allPrev" @next="allNext" />
+    </Panel>
 
-    <!-- 弹窗 -->
-    <div v-if="modalOpen" class="modal-overlay" @click.self="closeModal">
-      <div class="modal form-modal">
-        <div class="modal-header">
-          <h2>{{ modalTitle }}</h2>
+    <div v-if="modalOpen" class="a-modal-overlay" @click.self="closeModal">
+      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="image-modal-title">
+        <div class="a-modal-head">
+          <h2 id="image-modal-title" class="a-modal-title">{{ modalTitle }}</h2>
         </div>
-        <div class="modal-body">
-        <!-- Logo 专用 -->
-        <template v-if="modalType === 'logo'">
-          <div class="field">
-            <label>Logo 图片</label>
-            <input type="file" accept="image/*" @change="onFileSelect" />
-            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <div v-if="form.imageUrl" class="preview-wrap">
-              <img :src="form.imageUrl" class="preview" />
-              <p class="size-hint">透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放，宽度自适应</p>
+        <div class="a-modal-body">
+          <div class="a-form-grid">
+            <div class="a-field is-wide">
+              <span class="a-field-label">图片文件</span>
+              <input type="file" accept="image/*" class="a-input" @change="onFileSelect" />
+              <div class="picker-row">
+                <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="pickerVisible = true">从图片库选择</button>
+                <span class="media-hint">单张不超过 {{ Math.round(MAX_IMAGE_UPLOAD_SIZE / 1024 / 1024) }}MB</span>
+              </div>
+              <div v-if="form.imageUrl" class="form-preview">
+                <img :src="form.imageUrl" alt="" />
+                <span class="media-hint">
+                  {{ modalType === 'logo' ? '透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放' : modalType === 'page-hero' ? pageHeroHint : modalType === 'contact-map' ? '推荐 1200×900（4:3）' : '推荐 560×420（4:3）' }}
+                </span>
+              </div>
             </div>
-          </div>
-          <label class="checkbox-row">
-            <span class="checkbox-label">在工厂实景页面展示</span>
-            <input v-model="form.showOnFactory" type="checkbox" class="checkbox-input" />
-          </label>
-        </template>
 
-        <!-- 工厂图片 -->
-        <template v-if="modalType === 'factory'">
-          <div class="field">
-            <label>工厂图片</label>
-            <input type="file" accept="image/*" @change="onFileSelect" />
-            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <div v-if="form.imageUrl" class="preview-wrap">
-              <img :src="form.imageUrl" class="preview" />
-              <p class="size-hint">推荐 560×420 (4:3)，点击可放大查看</p>
-            </div>
-          </div>
-          <div class="field"><label>说明文字</label><input v-model="form.caption" placeholder="如：Production Workshop" /></div>
-          <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
-          <label class="checkbox-row">
-            <span class="checkbox-label">在工厂实景页面展示</span>
-            <input v-model="form.showOnFactory" type="checkbox" class="checkbox-input" />
-          </label>
-        </template>
+            <label v-if="modalType === 'page-hero'" class="a-field">
+              <span class="a-field-label">关联页面</span>
+              <select v-model="form.page" class="a-select">
+                <option value="home">首页大图（轮播为空时使用）</option>
+                <option value="about">About 页顶部大图</option>
+              </select>
+            </label>
 
-        <!-- 页面背景图 -->
-        <template v-if="modalType === 'page-hero'">
-          <div class="field">
-            <label>背景图片</label>
-            <input type="file" accept="image/*" @change="onFileSelect" />
-            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <div v-if="form.imageUrl" class="preview-wrap">
-              <img :src="form.imageUrl" class="preview" />
-              <p class="size-hint">{{ pageHeroHint }}</p>
-            </div>
-          </div>
-          <div class="field">
-            <label>关联页面</label>
-            <select v-model="form.page">
-              <option value="home">首页大图（轮播为空时使用）</option>
-              <option value="about">About 页顶部大图</option>
-            </select>
-          </div>
-          <div class="field"><label>说明文字</label><input v-model="form.caption" placeholder="可选" /></div>
-          <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
-        </template>
+            <label v-if="modalType !== 'logo'" class="a-field">
+              <span class="a-field-label">说明文字</span>
+              <input v-model="form.caption" class="a-input" :placeholder="modalType === 'factory' ? '如：Production Workshop' : '可选'" />
+            </label>
 
-        <!-- Contact 地图 -->
-        <template v-if="modalType === 'contact-map'">
-          <div class="field">
-            <label>地图图片</label>
-            <input type="file" accept="image/*" @change="onFileSelect" />
-            <button class="btn-picker" @click="pickerVisible = true">从图片库选择</button>
-            <div v-if="form.imageUrl" class="preview-wrap">
-              <img :src="form.imageUrl" class="preview" />
-              <p class="size-hint">推荐 1200×900 (4:3)</p>
-            </div>
-          </div>
-          <div class="field"><label>说明文字</label><input v-model="form.caption" placeholder="可选" /></div>
-          <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
-        </template>
+            <label v-if="modalType !== 'logo'" class="a-field">
+              <span class="a-field-label">排序</span>
+              <input v-model.number="form.sort" type="number" class="a-input" />
+            </label>
 
-        <div v-if="saveError" class="save-error">{{ saveError }}</div>
-        <div v-if="saveSuccess" class="save-success">已保存，网站将在约 2-10 分钟内自动更新</div>
+            <label v-if="modalType === 'logo' || modalType === 'factory'" class="a-check is-wide">
+              <input v-model="form.showOnFactory" type="checkbox" />
+              <span>在工厂实景页面展示</span>
+            </label>
+          </div>
+          <div v-if="saveError" class="a-error-text">{{ saveError }}</div>
+          <div v-if="saveSuccess" class="a-success-text">已保存，网站将在约 2–10 分钟内自动更新。</div>
         </div>
-        <div class="modal-footer">
-        <div class="actions">
-          <button @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
-          <button @click="closeModal" class="btn-cancel">取消</button>
-        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="closeModal">取消</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</button>
         </div>
       </div>
     </div>
 
-    <!-- 删除确认 -->
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除图片引用"
-      :message="`确定要删除该图片在当前页签的引用吗？图片文件仍保留在「所有图片」中，可在那里删除文件。`"
+      message="确定要删除该图片在当前页签的引用吗？图片文件仍保留在「所有图片」中，可在那里删除文件。"
       :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="doDelete"
@@ -240,33 +220,28 @@
       @confirm="doDeleteUnused"
     />
 
-    <!-- 重命名弹窗 -->
-    <div v-if="renameTarget" class="modal-overlay" @click.self="closeRename">
-      <div class="modal rename-modal">
-        <h2>重命名图片</h2>
-        <div class="field">
-          <label>图片名称</label>
-          <input v-model="renameName" maxlength="100" placeholder="请输入新的图片名称"
-                 @keyup.enter="submitRename" />
+    <div v-if="renameTarget" class="a-modal-overlay" @click.self="closeRename">
+      <div class="a-modal" role="dialog" aria-modal="true">
+        <div class="a-modal-head"><h2 class="a-modal-title">重命名图片</h2></div>
+        <div class="a-modal-body">
+          <label class="a-field is-wide">
+            <span class="a-field-label">图片名称</span>
+            <input v-model="renameName" class="a-input" maxlength="100" placeholder="请输入新的图片名称" @keyup.enter="submitRename" />
+          </label>
+          <div v-if="renameError" class="a-error-text">{{ renameError }}</div>
         </div>
-        <div v-if="renameError" class="save-error">{{ renameError }}</div>
-        <div class="actions">
-          <button @click="submitRename" class="btn-save" :disabled="renaming">
-            {{ renaming ? '保存中...' : '确定' }}
-          </button>
-          <button @click="closeRename" class="btn-cancel">取消</button>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="closeRename">取消</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="renaming" @click="submitRename">{{ renaming ? '保存中…' : '确定' }}</button>
         </div>
       </div>
     </div>
 
-    <!-- 水印设置弹窗 -->
-    <div v-if="watermarkOpen" class="modal-overlay" @click.self="closeWatermark">
-      <div class="modal form-modal watermark-modal">
-        <div class="modal-header">
-          <h2>水印设置</h2>
-        </div>
-        <div class="modal-body">
-            <div class="wm-hint">所有模块默认关闭：<strong>开关立即生效</strong>（打开即按当前参数加水印，关闭即恢复原图）；下方参数改完请点「保存参数」。</div>
+    <div v-if="watermarkOpen" class="a-modal-overlay" @click.self="closeWatermark">
+      <div class="a-modal a-modal-lg" role="dialog" aria-modal="true">
+        <div class="a-modal-head"><h2 class="a-modal-title">水印设置</h2></div>
+        <div class="a-modal-body">
+          <div class="wm-hint">所有模块默认关闭：<strong>开关立即生效</strong>（打开即按当前参数加水印，关闭即恢复原图）；下方参数改完请点「保存参数」。</div>
             <div v-for="m in wmModules" :key="m.moduleCode" class="wm-module-card">
               <div class="wm-module-head">
                 <label class="wm-toggle-row">
@@ -350,27 +325,20 @@
           </div>
           <div v-if="wmError" class="save-error">{{ wmError }}</div>
         </div>
-        <div class="modal-footer">
-          <div class="actions">
-            <button class="btn-cancel" :disabled="wmRegenRunning" @click="manualRegenerate">
-              {{ wmRegenRunning ? '更新中...' : '重新生成已有图片' }}
-            </button>
-            <button @click="closeWatermark" class="btn-cancel">关闭</button>
-          </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" :disabled="wmRegenRunning" @click="manualRegenerate">
+            {{ wmRegenRunning ? '更新中…' : '重新生成已有图片' }}
+          </button>
+          <button type="button" class="a-btn a-btn-primary" @click="closeWatermark">关闭</button>
         </div>
       </div>
     </div>
 
-    <!-- 图片预览 -->
     <div v-if="previewImg" class="preview-overlay" @click="previewImg = null">
       <img :src="previewImg" class="preview-full" />
     </div>
 
-    <ImagePicker
-      :visible="pickerVisible"
-      @select="onPickImage"
-      @cancel="pickerVisible = false"
-    />
+    <ImagePicker :visible="pickerVisible" @select="onPickImage" @cancel="pickerVisible = false" />
   </div>
 </template>
 
@@ -379,7 +347,10 @@ import { ref, onMounted, computed, watch } from 'vue'
 import { api, IMAGE_SIZE_LIMIT_MESSAGE, MAX_IMAGE_UPLOAD_SIZE } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
-import PaginationBar from '../../components/PaginationBar.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
+import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
@@ -935,115 +906,70 @@ watch(allPages, (p) => {
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.page-header .header { margin-bottom: 0; }
-.page-header .tabs { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-h1 { font-size: 22px; }
-.tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid var(--yq-gray-200); padding-bottom: 0; }
-.tabs button { padding: 10px 20px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--yq-gray-600); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s; }
-.tabs button.active { color: var(--yq-red); border-bottom-color: var(--yq-red); }
-.section { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 20px; margin-bottom: 24px; }
-.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.section-header h2 { font-size: 16px; margin: 0; }
-.hint { font-size: 12px; color: #888; margin-bottom: 16px; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.list { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 8px; }
-.row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 4px; font-size: 14px; }
-.row:hover { background: var(--yq-gray-50); }
-.thumb { width: 80px; height: 60px; border-radius: 4px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--yq-gray-200); cursor: pointer; transition: transform 0.2s; }
-.thumb:hover { transform: scale(1.05); }
-.thumb.empty { display: flex; align-items: center; justify-content: center; background: var(--yq-gray-100); color: #999; font-size: 11px; }
-.quality-thumb { width: 96px; height: 48px; }
-.caption { flex: 1; font-weight: 600; }
-.meta { font-size: 12px; color: #999; }
-.btn-edit, .btn-del { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
-.btn-del { color: red; border-color: #fcc; }
-.btn-picker { margin-top: 8px; padding: 5px 12px; border: 1px solid var(--yq-gray-300); border-radius: 4px; font-size: 13px; cursor: pointer; background: #fff; color: var(--yq-gray-700); }
-.empty-row { text-align: center; color: #999; padding: 24px; }
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; padding: 24px; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); width: 480px; max-width: 90vw; max-height: 90vh; overflow-y: auto; }
-.modal h2 { margin-bottom: 16px; }
-.modal.form-modal { display: flex; flex-direction: column; max-height: calc(100vh - 32px); padding: 0; overflow: visible; }
-.modal.form-modal .modal-header { background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 20px; flex-shrink: 0; }
-.modal.form-modal .modal-header h2 { margin: 0; }
-.modal.form-modal .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; }
-.modal.form-modal .modal-footer { border-top: 1px solid #eef3ee; padding: 12px 20px; flex-shrink: 0; }
-.modal.form-modal .modal-footer .actions { margin-top: 0; justify-content: flex-end; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.field input, .field select { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }
-.preview-wrap { margin-top: 8px; }
-.preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 4px; margin-top: 8px; border: 1px solid #ddd; }
-.size-hint { font-size: 11px; color: #888; margin-top: 4px; }
-.save-error { color: red; font-size: 13px; margin-bottom: 12px; }
-.save-success { color: #155724; font-size: 13px; margin-bottom: 12px; }
-.actions { display: flex; gap: 8px; margin-top: 16px; }
-.btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
-.btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
-.preview-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 200; display: flex; align-items: center; justify-content: center; }
-.preview-full { max-width: 90vw; max-height: 90vh; border-radius: 4px; }
-.img-group { margin-bottom: 32px; }
-.img-group:last-child { margin-bottom: 0; }
-.img-group h3 { font-size: 15px; margin: 0 0 8px; color: var(--yq-gray-800); }
-.checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; line-height: 1; cursor: pointer; user-select: none; }
-.checkbox-row { height: 20px; }
-.checkbox-label { font-size: 13px; font-weight: 600; line-height: 1; color: var(--yq-gray-700); white-space: nowrap; }
-.checkbox-input { display: block; flex: none; width: 16px; height: 16px; min-width: 16px; margin: 0; padding: 0; accent-color: var(--yq-red); cursor: pointer; }
-.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.filter-bar button { padding: 6px 14px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; cursor: pointer; background: #fff; color: var(--yq-gray-600); }
-.filter-bar button.active { background: var(--yq-red); color: #fff; border-color: var(--yq-red); }
-.refs { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
-.ref-tag { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: var(--yq-gray-100); color: var(--yq-gray-700); }
-.ref-tag.unused { background: #fef0f0; color: red; }
-/* 所有图片：4 列卡片网格，浅绿边框对齐前台媒体框配色 */
-.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.card { background: #fff; border: 1px solid #dce7dc; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.25s ease, box-shadow 0.25s ease; }
-.card:hover { border-color: #c9d9cc; box-shadow: 0 8px 24px rgba(20, 40, 24, 0.08); }
-.card-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; cursor: pointer; border-bottom: 1px solid #dce7dc; transition: transform 0.2s; }
-.card-thumb:hover { transform: scale(1.03); }
-.card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.card-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; }
-.caption-text { flex: 1; min-width: 0; word-break: break-all; }
-.btn-rename { flex: 0 0 auto; padding: 3px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; color: var(--yq-gray-700); transition: color 0.2s, border-color 0.2s; }
-.btn-rename:hover { color: var(--yq-red); border-color: var(--yq-red); }
-.card-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; }
-.card-foot .btn-edit { flex: 0 0 auto; }
-.card-refs { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
-.rename-modal { width: 420px; }
-.btn-wm { background: #fff; border: 1px solid var(--yq-red); color: var(--yq-red); padding: 6px 14px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.btn-wm:hover { background: var(--yq-red); color: #fff; }
-.watermark-modal { width: 620px; }
-.wm-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--yq-gray-200); margin-bottom: 16px; }
-.wm-tabs button { padding: 8px 18px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--yq-gray-600); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.wm-tabs button.active { color: var(--yq-red); border-bottom-color: var(--yq-red); }
-.wm-form { max-width: 460px; }
-.wm-row { display: flex; gap: 16px; }
-.wm-row .field { flex: 1; min-width: 0; }
-.wm-color { width: 60px; height: 34px; padding: 2px; border: 1px solid var(--yq-gray-200); border-radius: 4px; cursor: pointer; }
-.wm-switch-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #333; }
-.wm-switch-label input { width: 16px; height: 16px; cursor: pointer; }
-.wm-toggle-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #333; cursor: pointer; }
-.toggle { display: inline-block; cursor: pointer; flex: 0 0 auto; }
+.image-page { min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-sm); }
+.block-tab { height: 30px; padding: 0 14px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; }
+.block-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.media-hint { margin: 0 0 14px; color: var(--ink-muted); font-size: 12.5px; line-height: 1.55; }
+.media-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding-bottom: 14px; }
+.media-grid.is-logo { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.media-card { display: flex; flex-direction: column; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.media-thumb { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-muted); overflow: hidden; cursor: zoom-in; }
+.media-thumb.is-round { aspect-ratio: 1 / 1; border-radius: 50%; }
+.media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media-thumb.is-round img { object-fit: contain; padding: 16px; }
+.media-empty { color: var(--ink-muted); font-size: 12px; }
+.media-body { display: flex; flex-direction: column; gap: 7px; padding: 9px 2px 0; min-width: 0; }
+.media-title { overflow: hidden; color: var(--ink); font-size: 12.5px; font-weight: 650; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.media-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.media-tag { padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-muted); font-size: 11px; white-space: nowrap; }
+.media-tag.is-blue { border-color: #c6d7f3; background: var(--blue-soft); color: var(--blue); }
+.media-tag.is-green { border-color: #cbe9b8; background: #f0f9e9; color: #4b8b22; }
+.media-actions { display: flex; gap: 6px; padding: 9px 0 2px; margin-top: auto; }
+.media-actions .a-btn { flex: 1; }
+.all-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.all-title .media-title { flex: 1; }
+.link-btn { flex: none; padding: 0; border: 0; background: none; color: var(--blue); font-size: 11.5px; cursor: pointer; }
+.ref-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.media-subhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 8px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.media-subhead h3 { margin: 0 0 4px; font-size: 13px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chip { height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-muted); font-size: 12px; cursor: pointer; }
+.chip.active { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-weight: 650; }
+.picker-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.form-preview { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.form-preview img { width: 100%; min-height: 120px; max-height: 200px; object-fit: contain; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-muted); }
+.a-check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 12.5px; cursor: pointer; }
+.a-check input { width: 16px; height: 16px; accent-color: var(--blue); }
+.preview-overlay { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; background: rgba(12, 20, 33, .88); cursor: zoom-out; }
+.preview-full { max-width: 92vw; max-height: 92vh; border-radius: var(--r-sm); }
+.wm-hint { margin-bottom: 12px; color: var(--ink-muted); font-size: 12.5px; line-height: 1.6; }
+.field { min-width: 0; margin-bottom: 10px; }
+.field label { display: block; margin-bottom: 4px; color: var(--ink-muted); font-size: 12px; font-weight: 600; }
+.field input:not([type="range"]):not([type="color"]), .field select { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--surface); color: var(--ink); font-size: 12.5px; }
+.field input[type="range"] { width: 100%; accent-color: var(--blue); }
+.wm-module-card { padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-muted); }
+.wm-module-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.wm-toggle-row { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 13px; font-weight: 650; cursor: pointer; }
+.toggle { display: inline-block; flex: 0 0 auto; cursor: pointer; }
 .toggle input { display: none; }
-.toggle .slider { display: block; width: 36px; height: 20px; background: #ccc; border-radius: 10px; position: relative; transition: 0.3s; }
-.toggle .slider::before { content: ''; position: absolute; width: 16px; height: 16px; background: #fff; border-radius: 50%; top: 2px; left: 2px; transition: 0.3s; }
-.toggle input:checked + .slider { background: #52c41a; }
+.toggle .slider { position: relative; display: block; width: 36px; height: 20px; border-radius: 10px; background: #c9d0da; transition: .2s; }
+.toggle .slider::before { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .2s; }
+.toggle input:checked + .slider { background: var(--blue); }
 .toggle input:checked + .slider::before { transform: translateX(16px); }
-.wm-success { margin-top: 12px; padding: 8px 12px; background: #f0f9eb; border: 1px solid #c2e7b0; border-radius: 4px; color: #389e0d; font-size: 13px; }
-.wm-regen { margin-top: 10px; padding: 10px 12px; background: #fafafa; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; color: #555; }
-.wm-regen-line { line-height: 1.6; }
-.wm-regen-errors { margin-top: 6px; color: #cf1322; }
-.wm-link { margin-top: 6px; padding: 0; border: none; background: none; color: var(--yq-red); font-size: 13px; cursor: pointer; text-decoration: underline; }
-.wm-missing-list { margin: 8px 0 0; padding-left: 18px; max-height: 160px; overflow: auto; color: #777; font-size: 12px; }
-.wm-missing-list li { line-height: 1.6; word-break: break-all; }
-.wm-pending { font-size: 12px; font-weight: 500; color: #d48806; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 3px; padding: 1px 6px; }
-.wm-hint { font-size: 13px; color: #888; margin-bottom: 12px; }
-.wm-module-card { border: 1px solid var(--yq-gray-200); border-radius: 4px; padding: 14px 16px; margin-bottom: 14px; }
-.wm-module-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.btn-sm { padding: 5px 14px; font-size: 13px; }
 .wm-module-body { padding-left: 24px; }
+.wm-row { display: flex; gap: 16px; }
+.wm-row .a-field { flex: 1; min-width: 0; }
+.wm-color { width: 64px; height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-xs); cursor: pointer; }
+.wm-pending { margin-left: auto; padding: 1px 6px; border: 1px solid #ffe58f; border-radius: 3px; background: #fffbe6; color: #d48806; font-size: 11.5px; font-weight: 500; }
+.wm-success { margin-top: 12px; padding: 8px 12px; border: 1px solid #c2e7b0; border-radius: var(--r-xs); background: #f0f9eb; color: #389e0d; font-size: 12.5px; }
+.wm-regen { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--surface-muted); color: var(--ink-muted); font-size: 12.5px; }
+.wm-regen-line { line-height: 1.6; }
+.wm-regen-errors { margin-top: 6px; color: var(--danger); }
+.wm-link { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--blue); font-size: 12.5px; text-decoration: underline; cursor: pointer; }
+.wm-missing-list { max-height: 160px; margin: 8px 0 0; padding-left: 18px; overflow: auto; color: var(--ink-muted); font-size: 12px; }
+.wm-missing-list li { line-height: 1.6; word-break: break-all; }
+@media (max-width: 1400px) { .media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .media-grid.is-logo { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .media-grid, .media-grid.is-logo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-row { flex-direction: column; gap: 10px; } .wm-module-body { padding-left: 0; } }
+@media (max-width: 560px) { .media-grid, .media-grid.is-logo { grid-template-columns: 1fr; } }
 </style>

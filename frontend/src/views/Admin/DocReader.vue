@@ -1,28 +1,27 @@
 <template>
-  <div class="page reader-page">
-    <div class="page-header">
-      <div class="header">
-        <button class="btn-back" @click="goBack">← 返回资料库</button>
-        <div class="title-block">
-          <h1>{{ doc?.fileName || '资料阅读' }}</h1>
-          <span v-if="doc" class="meta">
-            No.{{ padNo(doc.seqNo) }} · {{ formatSize(doc.fileSize) }} · {{ formatDateTime(doc.createTime) }}
-          </span>
-        </div>
-        <button
-          v-if="canDownload && doc"
-          class="btn-download"
-          :disabled="downloading"
-          @click="downloadDoc"
-        >
-          {{ downloading ? '下载中...' : '下载当前资料' }}
-        </button>
-      </div>
-    </div>
+  <div class="a-page reader-page">
+    <button type="button" class="a-btn a-btn-text reader-back" @click="goBack">← 返回资料库</button>
+    <PageHeader
+      :title="doc?.fileName || '资料阅读'"
+      :desc="doc ? `No.${padNo(doc.seqNo)} · ${formatSize(doc.fileSize)} · ${formatDateTime(doc.createTime)}` : ''"
+    >
+      <button
+        v-if="canDownload && doc"
+        type="button"
+        class="a-btn a-btn-primary"
+        :disabled="downloading"
+        @click="downloadDoc"
+      >
+        {{ downloading ? '下载中…' : '下载当前资料' }}
+      </button>
+    </PageHeader>
 
     <div class="reader-body">
-      <aside class="toc">
-        <div class="toc-title">目录</div>
+      <aside class="toc a-surface" :class="{ 'is-open': tocOpen }">
+        <button type="button" class="toc-head" @click="tocOpen = !tocOpen">
+          <span>目录 <b v-if="headings.length">{{ headings.length }}</b></span>
+          <span class="toc-chev">{{ tocOpen ? '收起' : '展开' }}</span>
+        </button>
         <ul v-if="headings.length" class="toc-list">
           <li
             v-for="(heading, index) in headings"
@@ -36,10 +35,13 @@
         <div v-else class="toc-empty">本文档暂无标题</div>
       </aside>
 
-      <div ref="articleWrap" class="article-wrap" @scroll="onScroll">
-        <div v-if="loading" class="loading">加载中...</div>
-        <div v-if="errorMsg" class="error-bar">{{ errorMsg }}</div>
-        <div v-if="downloadError" class="error-bar download-error">{{ downloadError }}</div>
+      <section class="article-wrap a-surface" @scroll="onScroll">
+        <div v-if="loading" class="reader-state">加载中…</div>
+        <div v-if="errorMsg" class="reader-state is-error">
+          <span>{{ errorMsg }}</span>
+          <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="goBack">返回资料库</button>
+        </div>
+        <div v-if="downloadError" class="a-error-text">{{ downloadError }}</div>
         <article
           v-if="!loading && !errorMsg"
           ref="articleEl"
@@ -47,7 +49,7 @@
           v-html="html"
           @click="onArticleClick"
         ></article>
-      </div>
+      </section>
     </div>
 
     <div v-if="previewImg" class="preview-overlay" @click="previewImg = null">
@@ -64,6 +66,7 @@ import DOMPurify from 'dompurify'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import { saveBlob } from '../../utils/download'
+import PageHeader from '../../components/Admin/PageHeader.vue'
 
 interface DocumentItem {
   id: number
@@ -86,6 +89,7 @@ const doc = ref<DocumentItem | null>(null)
 const content = ref('')
 const html = ref('')
 const headings = ref<HeadingItem[]>([])
+const tocOpen = ref(false)
 const activeIndex = ref(-1)
 const loading = ref(true)
 const errorMsg = ref('')
@@ -219,6 +223,8 @@ async function load() {
 onMounted(load)
 </script>
 
+
+
 <style scoped>
 .page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
 .page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
@@ -269,5 +275,33 @@ h1 { font-size: 20px; margin: 0; word-break: break-all; }
 @media (max-width: 768px) {
   .toc { display: none; }
   .article-wrap { padding: 16px; }
+}
+</style>
+
+
+<style scoped>
+.reader-page { display: flex; flex-direction: column; gap: 4px; }
+.reader-back { align-self: flex-start; padding-left: 0; }
+.reader-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; height: calc(100vh - 262px); min-height: 460px; align-items: stretch; }
+.toc { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); overflow-y: auto; }
+.toc-head { display: none; }
+.toc-list { list-style: none; margin: 0; padding: 0; }
+.toc-item { padding: 6px 10px; border-left: 2px solid transparent; border-radius: var(--r-xs); color: var(--ink-muted); font-size: 12.5px; line-height: 1.45; cursor: pointer; }
+.toc-item:hover { background: var(--blue-soft); color: var(--blue); }
+.toc-item.active { background: var(--blue-soft); border-left-color: var(--blue); color: var(--blue); font-weight: 650; }
+.toc-item.lv2 { padding-left: 22px; }
+.toc-item.lv3 { padding-left: 34px; font-size: 12px; }
+.toc-empty { padding: 6px 10px; color: var(--ink-muted); font-size: 12px; }
+.article-wrap { min-width: 0; padding: 24px 28px 48px; border: 1px solid var(--line); border-radius: var(--r-md); overflow-y: auto; }
+.reader-state { display: flex; align-items: center; gap: 10px; color: var(--ink-muted); font-size: 13px; }
+.reader-state.is-error { color: var(--danger); }
+@media (max-width: 900px) {
+  .reader-body { display: block; height: auto; min-height: 0; }
+  .toc { display: block; margin-bottom: 12px; overflow: visible; }
+  .toc-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 4px 2px; color: var(--ink); font-size: 13px; font-weight: 650; }
+  .toc-chev { color: var(--ink-muted); font-size: 12px; font-weight: 400; }
+  .toc-list { display: none; margin-top: 8px; }
+  .toc.is-open .toc-list { display: block; }
+  .article-wrap { padding: 16px; overflow: visible; }
 }
 </style>

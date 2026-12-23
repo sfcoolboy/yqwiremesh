@@ -1,44 +1,47 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <div class="title-row">
-          <h1>资料库</h1>
-          <span class="subtitle">上传 Markdown 文件，图片自动归入「所有图片 → 资料库」</span>
+  <div class="a-page docs-page">
+    <PageHeader title="资料库" desc="上传 Markdown 文件夹，图片自动归入「所有图片 → 资料库」；点击卡片阅读。">
+      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" :disabled="uploading" @click="pickFolder">
+        {{ uploading ? `上传中 ${uploadDone}/${uploadTotal}` : '上传文件夹' }}
+      </button>
+    </PageHeader>
+
+    <div v-if="errorMsg" class="a-error-text">{{ errorMsg }}</div>
+    <div v-if="successMsg" class="a-success-text">{{ successMsg }}</div>
+
+    <Panel title="全部资料" :meta="`共 ${total} 份`">
+      <template #tools>
+        <div class="docs-tools">
+          <input
+            v-model.trim="keyword"
+            class="a-input docs-search"
+            placeholder="按文件名搜索"
+            @keyup.enter="query"
+          />
+          <button type="button" class="a-btn a-btn-secondary" @click="query">查询</button>
+          <button type="button" class="a-btn a-btn-text" @click="resetQuery">重置</button>
         </div>
-        <button v-if="canCreate" class="btn-add" :disabled="uploading" @click="pickFolder">
-          {{ uploading ? `上传中 ${uploadDone}/${uploadTotal}` : '+ 上传文件夹' }}
-        </button>
-      </div>
-      <div class="toolbar">
-        <input
-          v-model.trim="keyword"
-          class="search-input"
-          placeholder="按文件名搜索"
-          @keyup.enter="query"
-        />
-        <button class="btn-query" @click="query">查询</button>
-        <button class="btn-reset" @click="resetQuery">重置</button>
-      </div>
-    </div>
+      </template>
 
-    <div class="page-body">
-      <div v-if="errorMsg" class="error-bar">{{ errorMsg }}</div>
-      <div v-if="successMsg" class="success-bar">{{ successMsg }}</div>
-
-      <div v-if="!records.length" class="empty">暂无资料，点击右上角上传文件夹</div>
+      <EmptyState
+        v-if="!records.length"
+        title="暂无资料"
+        desc="点击右上角「上传文件夹」，根目录放一个 Markdown 文件即可。"
+      />
 
       <div v-else class="book-grid">
-        <div
+        <article
           v-for="doc in records"
           :key="doc.id"
           class="book-card"
+          tabindex="0"
           @click="openDoc(doc)"
+          @keyup.enter="openDoc(doc)"
         >
           <span class="doc-no">No.{{ padNo(doc.seqNo) }}</span>
           <div class="book-cover">
             <span class="book-spine"></span>
-            <span class="book-title">{{ doc.fileName }}</span>
+            <span class="book-title" :title="doc.fileName">{{ doc.fileName }}</span>
           </div>
           <div class="book-body">
             <span class="book-size">{{ formatSize(doc.fileSize) }}</span>
@@ -47,31 +50,27 @@
           <div v-if="canDownload || canDelete" class="card-actions">
             <button
               v-if="canDownload"
-              class="btn-download"
+              type="button"
+              class="a-btn a-btn-secondary a-btn-sm"
               :disabled="downloadingId !== null"
               @click.stop="downloadDoc(doc)"
             >
-              {{ downloadingId === doc.id ? '下载中...' : '下载' }}
+              {{ downloadingId === doc.id ? '下载中…' : '下载' }}
             </button>
             <button
               v-if="canDelete"
-              class="btn-del"
+              type="button"
+              class="a-btn a-btn-danger a-btn-sm"
               @click.stop="requestDelete(doc)"
             >
               删除
             </button>
           </div>
-        </div>
+        </article>
       </div>
 
-      <PaginationBar
-        :page="page"
-        :pages="pages"
-        :total="total"
-        @prev="prevPage"
-        @next="nextPage"
-      />
-    </div>
+      <Pagination :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
+    </Panel>
 
     <input
       ref="folderInput"
@@ -86,7 +85,7 @@
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除资料"
-      :message="`确定要删除资料「No.${deleteTarget ? padNo(deleteTarget.seqNo) : '---'} · ${deleteTarget?.fileName || ''}」吗？删除后编号不回收，图片仍保留在图片库中、仅不再被该资料引用。`"
+      :message="`确定要删除资料「No.${deleteTarget ? padNo(deleteTarget.seqNo) : '---'} · ${deleteTarget?.fileName || ''}」吗？删除后编号不回退，图片仍保留在图片库中、仅不再被该资料引用。`"
       :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="doDelete"
@@ -101,7 +100,10 @@ import { hasPermission } from '../../utils/auth'
 import { api } from '../../api'
 import { saveBlob } from '../../utils/download'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
-import PaginationBar from '../../components/PaginationBar.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
+import Pagination from '../../components/Admin/Pagination.vue'
 
 const PAGE_SIZE = 20
 const MAX_MARKDOWN_SIZE = 5 * 1024 * 1024
@@ -323,38 +325,25 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.title-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-h1 { font-size: 22px; margin: 0; }
-.subtitle { font-size: 12px; color: #7a8699; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
-.btn-add:disabled { opacity: 0.65; cursor: not-allowed; }
-.toolbar { display: flex; gap: 8px; margin-top: 12px; }
-.search-input { width: 280px; padding: 7px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; background: #fff; }
-.btn-query { background: var(--yq-red); color: #fff; border: none; padding: 7px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-reset { background: #fff; color: var(--yq-gray-700); border: 1px solid var(--yq-gray-200); padding: 7px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.error-bar { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
-.success-bar { background: #f0f9eb; border: 1px solid #d5ecd0; color: #2e7d32; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
-.empty { text-align: center; color: #999; font-size: 13px; padding: 60px 0; }
-.book-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-.book-card { position: relative; background: #fff; border: 1px solid #dce7dc; border-radius: 8px; padding: 12px 12px 10px; cursor: pointer; transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease; display: flex; flex-direction: column; }
-.book-card:hover { border-color: #c9d9cc; box-shadow: 0 8px 24px rgba(20, 40, 24, 0.12); transform: translateY(-2px); }
-.doc-no { position: absolute; top: 8px; right: 10px; z-index: 2; font-size: 11px; font-weight: 700; color: #fff; background: rgba(139, 26, 26, 0.82); padding: 2px 7px; border-radius: 10px; letter-spacing: 0.5px; }
-.book-cover { position: relative; height: 150px; border-radius: 4px 6px 6px 4px; background: linear-gradient(135deg, #9e2b2b 0%, #7d1d1d 55%, #611515 100%); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: inset -6px 0 12px rgba(0, 0, 0, 0.25); padding: 14px; }
-.book-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.12)); }
-.book-title { color: #fff8ef; font-size: 14px; font-weight: 700; line-height: 1.45; text-align: center; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.book-body { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12px; color: #7a8699; }
-.book-size { font-weight: 600; color: #5b6b7c; }
-.card-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.btn-download { background: #fff; color: #2e6b3f; border: 1px solid #cfe3d2; border-radius: 4px; font-size: 12px; padding: 3px 10px; cursor: pointer; }
-.btn-download:hover { background: #f0f9eb; }
-.btn-download:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-del { background: #fff; color: #c0392b; border: 1px solid #f0c9c4; border-radius: 4px; font-size: 12px; padding: 3px 10px; cursor: pointer; }
-.btn-del:hover { background: #fff2f0; }
-@media (max-width: 1280px) { .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 960px) { .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .book-grid { grid-template-columns: 1fr; } .toolbar { flex-wrap: wrap; } .search-input { width: 100%; } }
+.docs-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.docs-search { width: 240px; }
+.book-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 4px 0 16px; }
+.book-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.book-card:hover { box-shadow: var(--e1), var(--edge); transform: translateY(-1px); }
+.book-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.doc-no { position: absolute; top: 18px; left: 18px; z-index: 1; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.86); border: 1px solid var(--line); color: var(--ink-muted); font-size: 11px; font-weight: 650; }
+.book-cover { position: relative; aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; padding: 30px 16px 20px; border-radius: var(--r-sm); background: linear-gradient(150deg, #f7faff 0%, #e9f1fe 55%, #dfeafc 100%); overflow: hidden; }
+.book-spine { position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(to bottom, var(--blue), #82dd2d); opacity: .7; }
+.book-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 650; line-height: 1.5; text-align: center; word-break: break-word; }
+.book-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px 0; color: var(--ink-muted); font-size: 11.5px; }
+.card-actions { display: flex; gap: 6px; padding-top: 8px; }
+.card-actions .a-btn { flex: 1; }
+@media (max-width: 1400px) { .book-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .docs-search { width: 100%; }
+  .docs-tools { width: 100%; }
+  .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .book-body { flex-direction: column; align-items: flex-start; gap: 3px; }
+}
 </style>

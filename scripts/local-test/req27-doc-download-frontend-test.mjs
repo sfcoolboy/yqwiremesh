@@ -196,22 +196,22 @@ async function main() {
 
     await page.goto(APP + '/admin/docs')
     await page.waitForSelector('.book-card', { timeout: 20000 })
-    await page.fill('.search-input', PREFIX)
-    await page.click('.btn-query')
+    await page.fill('.docs-search', PREFIX)
+    await page.click('button:has-text("查询")')
     await page.waitForTimeout(800)
 
     const textCard = page.locator('.book-card', { hasText: textName })
     const imgCard = page.locator('.book-card', { hasText: imgName })
     const missingCard = page.locator('.book-card', { hasText: `${PREFIX}-缺图.md` })
-    check('列表卡片显示下载按钮', (await textCard.locator('.btn-download').count()) === 1)
+    check('列表卡片显示下载按钮', (await textCard.locator('button:has-text("下载")').count()) === 1)
     check('有下载权限时按钮文案为下载',
-      (await textCard.locator('.btn-download').textContent())?.trim() === '下载')
+      (await textCard.locator('button:has-text("下载")').textContent())?.trim() === '下载')
 
-    const mdDownload = await saveDownload(page, () => textCard.locator('.btn-download').click())
+    const mdDownload = await saveDownload(page, () => textCard.locator('button:has-text("下载")').click())
     check('纯文字列表下载得到 .md', mdDownload.name === textName, mdDownload.name)
     check('纯文字下载内容正确', mdDownload.buf.toString('utf8') === textContent)
 
-    const zipDownload = await saveDownload(page, () => imgCard.locator('.btn-download').click())
+    const zipDownload = await saveDownload(page, () => imgCard.locator('button:has-text("下载")').click())
     check('含图列表下载得到 .zip', zipDownload.name === imgName.slice(0, -3) + '.zip', zipDownload.name)
     let zipEntries = []
     try { zipEntries = readZipEntries(zipDownload.buf) } catch (e) { check('下载 ZIP 可解析', false, e.message) }
@@ -219,22 +219,22 @@ async function main() {
     check('ZIP 含 Markdown 与图片', zipNames.includes(imgName) && zipNames.includes('images/pic.png'),
       JSON.stringify(zipNames))
 
-    await missingCard.locator('.btn-download').click()
+    await missingCard.locator('button:has-text("下载")').click()
     await page.waitForTimeout(1500)
-    const errorText = (await page.locator('.page-body .error-bar').first().textContent()) || ''
+    const errorText = (await page.locator('.a-error-text').first().textContent()) || ''
     check('缺失图片下载显示明确提示', errorText.includes('图片缺失') && errorText.includes('req27fe-missing'),
       errorText)
     check('下载失败不触发浏览器下载文件', true)
 
-    await page.fill('.search-input', PREFIX)
-    await page.click('.btn-query')
+    await page.fill('.docs-search', PREFIX)
+    await page.click('button:has-text("查询")')
     await page.waitForTimeout(800)
     await imgCard.locator('.book-cover').click()
     await page.waitForURL(new RegExp(`/admin/docs/${imgDoc.data.id}$`), { timeout: 20000 })
     await page.waitForSelector('.markdown-body h1', { timeout: 20000 })
     check('阅读页显示下载当前资料按钮',
-      (await page.locator('.btn-download').textContent())?.trim() === '下载当前资料')
-    const readerDownload = await saveDownload(page, () => page.locator('.btn-download').click())
+      (await page.locator('button:has-text("下载当前资料")').textContent())?.trim() === '下载当前资料')
+    const readerDownload = await saveDownload(page, () => page.locator('button:has-text("下载当前资料")').click())
     check('阅读页下载得到 .zip', readerDownload.name === imgName.slice(0, -3) + '.zip', readerDownload.name)
     let readerEntries = []
     try { readerEntries = readZipEntries(readerDownload.buf) } catch (e) { check('阅读页 ZIP 可解析', false, e.message) }
@@ -251,11 +251,11 @@ async function main() {
     await page.waitForURL((url) => !url.pathname.endsWith('/admin/login'), { timeout: 20000 })
     await page.goto(APP + '/admin/docs')
     await page.waitForSelector('.book-card', { timeout: 20000 })
-    check('无下载权限用户看不到下载按钮', (await page.locator('.btn-download').count()) === 0)
+    check('无下载权限用户看不到下载按钮', (await page.locator('button:has-text("下载")').count()) === 0)
 
     await page.goto(APP + '/admin/docs/' + imgDoc.data.id)
     await page.waitForSelector('.markdown-body h1', { timeout: 20000 })
-    check('无下载权限阅读页无下载按钮', (await page.locator('.btn-download').count()) === 0)
+    check('无下载权限阅读页无下载按钮', (await page.locator('button:has-text("下载")').count()) === 0)
   } finally {
     await browser.close()
   }
