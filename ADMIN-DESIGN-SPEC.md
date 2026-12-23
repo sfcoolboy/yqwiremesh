@@ -382,15 +382,15 @@
 | P1 | `Roles.vue` | `/admin/roles` | 列表 + 权限矩阵 | 已改造（查看/编辑/矩阵已验） |
 | P1 | `Inquiries.vue` | `/admin/inquiries` | 列表 + 详情弹窗 | 已改造（查询/详情/分配弹窗已验） |
 | P1 | `AuditLogs.vue` | `/admin/audit-logs` | 列表 | 已改造（筛选/重置已验） |
-| P2 | `Products.vue` | `/admin/products` | 列表 | 待改造 |
-| P2 | `ProductEdit.vue` | `/admin/products/new`、`/:id` | 编辑页 | 待改造 |
-| P2 | `Categories.vue` | `/admin/categories` | 列表 + 弹窗 | 待改造 |
-| P2 | `News.vue` | `/admin/news` | 列表 | 待改造 |
-| P2 | `NewsEdit.vue` | `/admin/news/new`、`/:id` | 编辑页 | 待改造 |
-| P2 | `HomeNewsManager.vue` | `/admin/home-news` | 多槽位编辑器 | 待改造 |
-| P2 | `Pages.vue` | `/admin/pages` | 列表 | 待改造 |
-| P2 | `PageEdit.vue` | `/admin/pages/new`、`/:id` | 编辑页 | 待改造 |
-| P2 | `Faq.vue` | `/admin/faq` | 列表 + 弹窗 | 待改造 |
+| P2 | `Products.vue` | `/admin/products` | 列表 |（P2） |
+| P2 | `ProductEdit.vue` | `/admin/products/new`、`/:id` | 编辑页 |（P2） |
+| P2 | `Categories.vue` | `/admin/categories` | 列表 + 弹窗 |（P2） |
+| P2 | `News.vue` | `/admin/news` | 列表 |（P2） |
+| P2 | `NewsEdit.vue` | `/admin/news/new`、`/:id` | 编辑页 |（P2） |
+| P2 | `HomeNewsManager.vue` | `/admin/home-news` | 多槽位编辑器 |（P2） |
+| P2 | `Pages.vue` | `/admin/pages` | 列表 |（P2） |
+| P2 | `PageEdit.vue` | `/admin/pages/new`、`/:id` | 编辑页 |（P2） |
+| P2 | `Faq.vue` | `/admin/faq` | 列表 + 弹窗 |（P2） |
 | P3 | `Navigation.vue` | `/admin/navigation` | 列表 + 弹窗 | 待改造 |
 | P3 | `HomeContent.vue` | `/admin/content/home` | 分组表单 | 待改造 |
 | P3 | `Settings.vue` | `/admin/settings` | 分组表单 | 待改造 |

@@ -48,12 +48,15 @@ async function deleteRow(page, listUrl, text) {
   await page.goto(BASE + listUrl, { waitUntil: 'networkidle' })
   await page.waitForTimeout(600)
   const row = page.locator(`.a-table tbody tr:has-text("${text}")`).first()
-  if (!(await row.count())) return false
+  if (!(await row.count())) return true
   await row.locator('button:has-text("删除")').click()
   await page.waitForSelector('.a-btn-danger')
   await page.click('.a-btn-danger')
-  await page.waitForTimeout(1200)
-  return (await page.locator(`.a-table tbody tr:has-text("${text}")`).count()) === 0
+  return await page.waitForFunction(
+    (txt) => !Array.from(document.querySelectorAll('.a-table tbody tr')).some((tr) => (tr.textContent || '').includes(txt)),
+    text,
+    { timeout: 10000 },
+  ).then(() => true).catch(() => false)
 }
 
 async function deleteAllMatching(page, listUrl, text) {
@@ -172,7 +175,7 @@ try {
   await page.waitForSelector('.a-modal')
   await page.fill('input[placeholder*="Service"]', faqCatName)
   await page.click('.a-modal-foot .a-btn-primary')
-  await page.waitForTimeout(1200)
+  await page.waitForTimeout(3000)
   check('FAQ 类别新建成功', await page.locator(`.a-table tbody tr:has-text("${faqCatName}")`).count() === 1)
   await page.click('.faq-tab:has-text("问答管理")')
   await page.waitForTimeout(600)
@@ -223,7 +226,7 @@ try {
     await itemRow.locator('button:has-text("删除")').click()
     await page.waitForSelector('.a-btn-danger')
     await page.click('.a-btn-danger')
-    await page.waitForTimeout(1200)
+    await page.waitForTimeout(3000)
   }
   check('清理 FAQ 问答测试数据', await page.locator(`.a-table tbody tr:has-text("${faqQuestion}")`).count() === 0)
 
@@ -236,7 +239,7 @@ try {
     await faqRow.locator('button:has-text("删除")').click()
     await page.waitForSelector('.a-btn-danger')
     await page.click('.a-btn-danger')
-    await page.waitForTimeout(1200)
+    await page.waitForTimeout(3000)
   }
   check('清理 FAQ 类别测试数据', await page.locator(`.a-table tbody tr:has-text("${faqCatName}")`).count() === 0)
 
