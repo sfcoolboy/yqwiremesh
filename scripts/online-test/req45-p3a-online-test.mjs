@@ -41,6 +41,15 @@ async function confirmDelete(page) {
   await page.waitForTimeout(1000)
 }
 
+async function waitRow(page, text, exists) {
+  try {
+    await page.waitForFunction(({ txt, want }) => {
+      const rows = [...document.querySelectorAll('.a-table tbody tr')]
+      return rows.some((tr) => (tr.textContent || '').includes(txt)) === want
+    }, { txt: text, want: exists }, { timeout: 12000 })
+  } catch {}
+}
+
 async function deleteNavItem(page, text) {
   await page.goto(BASE + '/admin/navigation', { waitUntil: 'networkidle' })
   await page.waitForTimeout(600)
@@ -112,6 +121,7 @@ try {
   await page.locator('.a-field:has-text("状态") select').selectOption('DRAFT')
   await page.click('.a-modal-foot .a-btn-primary')
   await page.waitForTimeout(1200)
+  await waitRow(page, linkLabel, true)
   const parentRow = page.locator(`.a-table tbody tr:not(.child-row):has-text("${linkLabel}")`).first()
   check('新增一级导航成功', await parentRow.count() === 1)
   await parentRow.locator('button:has-text("加子项")').click()
@@ -120,6 +130,7 @@ try {
   await page.fill('input[placeholder="/factory 或 https://..."]', '/news')
   await page.click('.a-modal-foot .a-btn-primary')
   await page.waitForTimeout(1200)
+  await waitRow(page, childLabel, true)
   check('新增子项成功', await page.locator(`.child-row:has-text("${childLabel}")`).count() === 1)
 
   // 编辑一级导航
@@ -133,14 +144,17 @@ try {
   // 删除子项/父项/分组
   await page.locator(`.child-row:has-text("${childLabel}")`).first().locator('button:has-text("删除")').click()
   await confirmDelete(page)
+  await waitRow(page, childLabel, false)
   check('删除子项成功', await page.locator(`.child-row:has-text("${childLabel}")`).count() === 0)
   await page.locator(`.a-table tbody tr:not(.child-row):has-text("${linkLabel}-E")`).first().locator('button:has-text("删除")').click()
   await confirmDelete(page)
+  await waitRow(page, linkLabel + '-E', false)
   check('删除一级导航成功', await page.locator(`.a-table tbody tr:has-text("${linkLabel}-E")`).count() === 0)
   await page.click('.nav-tab:has-text("导航分组")')
   await page.waitForTimeout(500)
   await page.locator(`.a-table tbody tr:has-text("${groupName}")`).first().locator('button:has-text("删除")').click()
   await confirmDelete(page)
+  await waitRow(page, groupName, false)
   check('删除分组成功', await page.locator(`.a-table tbody tr:has-text("${groupName}")`).count() === 0)
   await deleteNavItem(page, 'REQ45-NAV')
   await page.goto(BASE + '/admin/navigation', { waitUntil: 'networkidle' })
