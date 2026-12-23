@@ -123,10 +123,12 @@ try {
   const paramBtn = page.locator('button:has-text("产品参数设置")')
   if (await paramBtn.count()) {
     await paramBtn.click()
-    await page.waitForTimeout(500)
-    check('产品参数弹窗可打开', await page.locator('.a-modal:has-text("产品参数设置")').count() === 1)
-    await page.click('.param-modal-footer button:has-text("返回")')
-    await page.waitForTimeout(200)
+    await page.waitForURL('**/admin/categories/params', { timeout: 20000 })
+    await page.waitForTimeout(800)
+    check('产品参数页可打开', await page.locator('h1:has-text("产品参数设置")').count() === 1)
+    await page.click('button:has-text("返回类目列表")')
+    await page.waitForURL('**/admin/categories', { timeout: 20000 })
+    await page.waitForTimeout(600)
   }
   await page.locator('.a-table tbody tr').first().locator('button:has-text("编辑")').click()
   await page.waitForTimeout(600)

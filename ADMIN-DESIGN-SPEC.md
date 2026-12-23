@@ -385,6 +385,7 @@
 | P2 | `Products.vue` | `/admin/products` | 列表 |（P2） |
 | P2 | `ProductEdit.vue` | `/admin/products/new`、`/:id` | 编辑页 |（P2） |
 | P2 | `Categories.vue` | `/admin/categories` | 列表 + 弹窗 |（P2） |
+| P2 | `ProductParams.vue` | `/admin/categories/params` | 参数列表 + 弹窗 | 已改造（参数 CRUD/分配/停用 38/38） |
 | P2 | `News.vue` | `/admin/news` | 列表 |（P2） |
 | P2 | `NewsEdit.vue` | `/admin/news/new`、`/:id` | 编辑页 |（P2） |
 | P2 | `HomeNewsManager.vue` | `/admin/home-news` | 多槽位编辑器 |（P2） |
@@ -420,6 +421,7 @@
 | --- | --- | --- |
 | 2026-12-23 | REQ-45 | 初版：浅色珍珠玻璃令牌、外壳、页面结构、组件、动效、A-* 行为规则迁入；P0 外壳/登录落地 |
 | 2026-12-23 | REQ-45 P1 | 看板/用户/角色/询单/系统日志改造；新增功能回归硬约束；`req42` 20/20、`req43` 20/20、P1 功能 27/27 |
+| 2026-12-23 | REQ-45 优化 | 产品参数改为独立页 `/admin/categories/params`，参数新增/编辑/分配/停用/删除全部规范弹窗；添加类目合并为单弹窗（类型分段）；参数用例 38/38，P2 30/30 |
 
 
 

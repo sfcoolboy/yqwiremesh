@@ -5,6 +5,7 @@ import type { RouteRecordRaw, RouterHistory } from "vue-router";
 const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
   { prefix: "/admin/dashboard", permission: "dashboard.view" },
   { prefix: "/admin/inquiries", permission: "inquiry.view" },
+  { prefix: "/admin/categories/params", permission: "params.manage" },
   { prefix: "/admin/categories", permission: "category.view" },
   { prefix: "/admin/navigation", permission: "navigation.view" },
   { prefix: "/admin/faq", permission: "faq.view" },
@@ -48,6 +49,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "dashboard", name: "Dashboard", component: () => import("../views/Admin/Dashboard.vue") },
       { path: "inquiries", name: "Inquiries", component: () => import("../views/Admin/Inquiries.vue") },
       { path: "categories", name: "Categories", component: () => import("../views/Admin/Categories.vue") },
+      { path: "categories/params", name: "AdminProductParams", component: () => import("../views/Admin/ProductParams.vue") },
       { path: "navigation", name: "AdminNavigation", component: () => import("../views/Admin/Navigation.vue") },
       { path: "faq", name: "AdminFaq", component: () => import("../views/Admin/Faq.vue") },
       { path: "pages", name: "AdminPages", component: () => import("../views/Admin/Pages.vue") },

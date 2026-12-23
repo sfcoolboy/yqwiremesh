@@ -6,7 +6,7 @@
         <option value="PUBLISHED">已发布</option>
         <option value="DRAFT">草稿</option>
       </select>
-      <button v-if="canParams" type="button" class="a-btn a-btn-secondary" @click="openParamManager">产品参数设置</button>
+      <button v-if="canParams" type="button" class="a-btn a-btn-secondary" @click="goParams">产品参数设置</button>
       <button v-if="canCreateCategory" type="button" class="a-btn a-btn-primary" @click="openTypeSelect">添加类目</button>
     </PageHeader>
 
@@ -61,69 +61,83 @@
         <Pagination :page="page" :pages="pages" :total="categories.length" @prev="prevPage" @next="nextPage" />
       </Panel>
     </div>
-
     <div v-if="modalOpen" class="a-modal-overlay">
-      <div class="a-modal a-modal-lg">
+      <div class="a-modal a-modal-lg" role="dialog" aria-modal="true" aria-labelledby="category-modal-title">
         <div class="a-modal-head">
-          <h2>{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ type === 'PRODUCT' ? '产品' : '新闻' }}）</h2>
+          <h2 id="category-modal-title" class="a-modal-title">{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ formType === 'PRODUCT' ? '产品' : '新闻' }}）</h2>
         </div>
         <div class="a-modal-body">
-        <div class="field"><label>名称（英文）*</label><input v-model="form.nameEn" /></div>
-        <div v-if="type === 'PRODUCT'" class="field">
-          <label>归属导航 *</label>
-          <select v-model.number="form.navGroupId">
-            <option :value="null">请选择导航分组</option>
-            <option v-for="group in navGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
-          </select>
-        </div>
-        <div class="field"><label>排序</label><input v-model.number="form.sort" type="number" /></div>
-        <div class="field"><label>描述</label><textarea v-model="form.description" rows="3" /></div>
-        <GeoContentEditor v-if="type === 'PRODUCT'" v-model="form.contentSections" />
-        <div v-if="type === 'PRODUCT' && editing?.id" class="field">
-          <label>参数展示顺序</label>
-          <div v-if="categoryParams.length" class="param-order-list">
-            <div
-              v-for="(param, index) in categoryParams"
-              :key="param.id"
-              class="param-order-row"
-              :class="{
-                dragging: draggedParamIndex === index,
-                'drag-over': dragOverParamIndex === index,
-              }"
-              draggable="true"
-              @dragstart="startParamDrag(index, $event)"
-              @dragover.prevent="setParamDragOver(index)"
-              @drop.prevent="dropParam(index)"
-              @dragend="endParamDrag"
-            >
-              <span class="drag-handle" title="拖动排序">
-                <Rank class="drag-icon" />
-              </span>
-              <span class="param-order-index">{{ index + 1 }}</span>
-              <span class="param-order-name">{{ param.name }}</span>
-              <span class="param-order-unit">{{ param.unit || '无单位' }}</span>
-              <input v-model="param.group" class="param-order-group" maxlength="80" placeholder="规格分组（可选），如 Structure & Dimensions" />
+          <div class="a-form-grid">
+            <div v-if="!editing?.id" class="a-field is-wide">
+              <span class="a-field-label">类目类型</span>
+              <div class="type-seg a-groove" role="radiogroup" aria-label="类目类型">
+                <button type="button" role="radio" :aria-checked="formType === 'PRODUCT'" :class="['type-seg-item', { active: formType === 'PRODUCT' }]" @click="formType = 'PRODUCT'">产品类目</button>
+                <button type="button" role="radio" :aria-checked="formType === 'NEWS'" :class="['type-seg-item', { active: formType === 'NEWS' }]" @click="formType = 'NEWS'">新闻类目</button>
+              </div>
+            </div>
+            <label class="a-field">
+              <span class="a-field-label">名称（英文）<span class="req">*</span></span>
+              <input v-model="form.nameEn" class="a-input" maxlength="160" />
+            </label>
+            <label v-if="formType === 'PRODUCT'" class="a-field">
+              <span class="a-field-label">归属导航 <span class="req">*</span></span>
+              <select v-model.number="form.navGroupId" class="a-select">
+                <option :value="null">请选择导航分组</option>
+                <option v-for="group in navGroups" :key="group.id" :value="group.id">{{ group.name }}</option>
+              </select>
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">排序</span>
+              <input v-model.number="form.sort" class="a-input" type="number" />
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">描述</span>
+              <textarea v-model="form.description" class="a-textarea" rows="3" />
+            </label>
+            <div v-if="formType === 'PRODUCT'" class="a-field is-wide">
+              <GeoContentEditor v-model="form.contentSections" />
+            </div>
+            <div v-if="formType === 'PRODUCT' && editing?.id" class="a-field is-wide">
+              <span class="a-field-label">参数展示顺序</span>
+              <div v-if="categoryParams.length" class="param-order-list">
+                <div
+                  v-for="(param, index) in categoryParams"
+                  :key="param.id"
+                  class="param-order-row"
+                  :class="{ dragging: draggedParamIndex === index, 'drag-over': dragOverParamIndex === index }"
+                  draggable="true"
+                  @dragstart="startParamDrag(index, $event)"
+                  @dragover.prevent="setParamDragOver(index)"
+                  @drop.prevent="dropParam(index)"
+                  @dragend="endParamDrag"
+                >
+                  <span class="drag-handle" title="拖动排序"><Rank class="drag-icon" /></span>
+                  <span class="param-order-index">{{ index + 1 }}</span>
+                  <span class="param-order-name">{{ param.name }}</span>
+                  <span class="param-order-unit">{{ param.unit || '无单位' }}</span>
+                  <input v-model="param.group" class="param-order-group" maxlength="80" placeholder="规格分组（可选），如 Structure & Dimensions" />
+                </div>
+              </div>
+              <div v-else class="param-order-empty">暂无已分配参数</div>
+            </div>
+            <div class="a-field is-wide">
+              <span class="a-field-label">分类图片</span>
+              <div class="image-row">
+                <input type="file" accept="image/*" @change="onFileSelect($event, 'imageUrl')" />
+                <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="pickerVisible = true">从图片库选择</button>
+                <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
+              </div>
+              <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="分类图片预览" />
             </div>
           </div>
-          <div v-else class="param-order-empty">暂无已分配参数</div>
-        </div>
-        <div class="field">
-          <label>分类图片</label>
-          <input type="file" accept="image/*" @change="onFileSelect($event, 'imageUrl')" />
-          <button class="btn-gallery" @click="pickerVisible = true">从图片库选择</button>
-          <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
-          <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" />
-        </div>
-        <div v-if="saveError" class="save-error">{{ saveError }}</div>
-        <div v-if="saveSuccess" class="save-success">已保存</div>
+          <p v-if="saveError" class="a-field-error" role="alert">{{ saveError }}</p>
+          <p v-if="saveSuccess" class="a-success-text" role="status">{{ saveSuccess }}</p>
         </div>
         <div class="a-modal-foot">
-          <div class="actions">
-            <button v-if="editing?.status !== 'PUBLISHED'" @click="save('DRAFT')" class="btn-cancel" :disabled="saving">保存草稿</button>
-            <button @click="save('PUBLISHED')" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}</button>
-            <button v-if="editing?.status === 'PUBLISHED'" @click="unpublish" class="btn-del" :disabled="saving">下线</button>
-            <button @click="closeModal" class="btn-cancel">取消</button>
-          </div>
+          <button v-if="editing?.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}</button>
+          <button v-if="editing?.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="unpublish">下线</button>
+          <button type="button" class="a-btn a-btn-secondary" @click="closeModal">取消</button>
         </div>
       </div>
     </div>
@@ -133,127 +147,6 @@
       @cancel="pickerVisible = false"
     />
 
-    <div v-if="typeSelectOpen" class="a-modal-overlay" @click.self="typeSelectOpen = false">
-      <div class="a-modal">
-        <h2>选择类目类型</h2>
-        <p class="type-hint">请先选择要添加的类目类型：</p>
-        <div class="type-options">
-          <button class="type-btn product" @click="selectType('PRODUCT')">产品类目</button>
-          <button class="type-btn news" @click="selectType('NEWS')">新闻类目</button>
-        </div>
-        <div class="actions">
-          <button @click="typeSelectOpen = false" class="btn-cancel">取消</button>
-        </div>
-      </div>
-    </div>
-
-    <div v-if="paramManagerOpen" class="a-modal-overlay" @click.self="closeParamManager">
-      <div class="a-modal a-modal-xl param-modal">
-        <div class="param-modal-header">
-          <h2>产品参数设置</h2>
-          <button @click="openParamEditor()" class="btn-add-param">+ 添加参数</button>
-        </div>
-
-        <div class="param-table">
-          <table>
-            <thead>
-              <tr>
-                <th>序号</th>
-                <th>参数名称</th>
-                <th>单位</th>
-                <th>启用/停用</th>
-                <th>分配类目</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(p, idx) in paramsList" :key="p.id">
-                <td>{{ idx + 1 }}</td>
-                <td class="param-name">{{ p.name }}</td>
-                <td>{{ p.unit || '—' }}</td>
-                <td>
-                  <label class="toggle" :title="p.enabled ? '点击停用' : '点击启用'">
-                    <input type="checkbox" :checked="p.enabled" @change="onEnableChange(p, $event)" />
-                    <span class="slider"></span>
-                  </label>
-                </td>
-                <td>
-                  <button @click="openAssignModal(p)" class="btn-assign" :disabled="!p.enabled">分配</button>
-                </td>
-                <td class="param-actions">
-                  <button @click="openParamEditor(p)" class="btn-edit-sm">编辑</button>
-                  <button @click="requestDeleteParam(p.id)" class="btn-del-sm">删除</button>
-                </td>
-              </tr>
-              <tr v-if="paramsList.length === 0">
-                <td colspan="6" class="empty">暂无参数，点击右上角「+ 添加参数」</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="param-modal-footer">
-          <button @click="closeParamManager" class="btn-back">返回</button>
-        </div>
-      </div>
-    </div>
-
-    <div v-if="assignModalOpen" class="a-modal-overlay" @click.self="assignModalOpen = false">
-      <div class="a-modal">
-        <h2>分配参数到类目</h2>
-        <p class="assign-hint">选择要应用参数「{{ assigningParam?.name }}」的产品类目：</p>
-        <div class="assign-list">
-          <label class="assign-row">
-            <input type="checkbox" :checked="allAssigned" @change="toggleAll" />
-            <span>全选</span>
-          </label>
-          <label v-for="cat in productCats" :key="cat.id" class="assign-row">
-            <input type="checkbox" :value="cat.id" v-model="selectedCats" />
-            <span>{{ cat.nameEn }}</span>
-          </label>
-        </div>
-        <div class="actions" style="margin-top:16px;">
-          <button @click="saveAssign" class="btn-save" :disabled="savingAssign">{{ savingAssign ? '保存中...' : '保存' }}</button>
-          <button @click="assignModalOpen = false" class="btn-cancel">取消</button>
-        </div>
-      </div>
-    </div>
-
-    <div v-if="paramEditorOpen" class="a-modal-overlay" @click.self="paramEditorOpen = false">
-      <div class="a-modal">
-        <h2>{{ editingParam?.id ? '编辑参数' : '添加参数' }}</h2>
-        <div class="field"><label>参数名称 *</label><input v-model="paramForm.name" placeholder="如：Mesh Size" /></div>
-        <div class="field"><label>单位</label><input v-model="paramForm.unit" placeholder="如：mm" /></div>
-        <div class="field">
-          <label>状态</label>
-          <label class="toggle">
-            <input type="checkbox" v-model="paramForm.enabled" />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div v-if="paramError" class="save-error">{{ paramError }}</div>
-        <div v-if="paramSuccess" class="save-success">{{ paramSuccess }}</div>
-        <div class="actions">
-          <button @click="saveParam" class="btn-save">{{ savingParam ? '保存中...' : '保存' }}</button>
-          <button @click="paramEditorOpen = false" class="btn-cancel">取消</button>
-        </div>
-      </div>
-    </div>
-
-    <div v-if="disableConfirmOpen" class="a-modal-overlay" @click.self="cancelDisable">
-      <div class="a-modal warning-modal">
-        <h2>确认停用参数</h2>
-        <p class="warning-text">停用参数「{{ disableTarget?.name }}」后，以下类目将不再能设置该参数：</p>
-        <ul class="warning-list">
-          <li v-for="cat in disableTarget?.assignedCats || []" :key="cat.id">{{ cat.nameEn }}</li>
-        </ul>
-        <p class="warning-note">停用后，已分配给该类目的参数也会被取消分配。</p>
-        <div class="actions">
-          <button @click="confirmDisable" class="btn-confirm-disable">确认停用</button>
-          <button @click="cancelDisable" class="btn-cancel">取消</button>
-        </div>
-      </div>
-    </div>
     <DetailDialog
       :visible="!!viewTarget"
       title="类目详情"
@@ -267,18 +160,12 @@
       @confirm="confirmDelete"
       @cancel="cancelDelete"
     />
-    <ConfirmDialog
-      :visible="!!paramDeleteTarget"
-      title="删除参数"
-      message="确定删除该参数吗？"
-      @confirm="confirmDeleteParam"
-      @cancel="cancelDeleteParam"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageUrlInput from '../../components/ImageUrlInput.vue'
@@ -309,6 +196,9 @@ const filteredCategories = computed(() =>
 )
 const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredCategories, 20)
 const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
+const router = useRouter()
+function goParams() { router.push('/admin/categories/params') }
+const formType = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
 const viewTarget = ref<any>(null)
 const viewFields = computed(() => {
   const c = viewTarget.value
@@ -332,7 +222,6 @@ function openView(c: any) {
   viewTarget.value = c
 }
 const modalOpen = ref(false)
-const typeSelectOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
 const pageError = ref('')
@@ -346,29 +235,7 @@ const categoryParams = ref<any[]>([])
 const draggedParamIndex = ref<number | null>(null)
 const dragOverParamIndex = ref<number | null>(null)
 
-const paramManagerOpen = ref(false)
-const paramsList = ref<any[]>([])
-const paramEditorOpen = ref(false)
-const editingParam = ref<any>(null)
-const paramForm = ref({ name: '', unit: '', enabled: true })
-const paramError = ref('')
-const paramSuccess = ref('')
-const savingParam = ref(false)
-
-const assignModalOpen = ref(false)
-const assigningParam = ref<any>(null)
-const productCats = ref<any[]>([])
-const selectedCats = ref<number[]>([])
-const savingAssign = ref(false)
-
-const disableConfirmOpen = ref(false)
-const disableTarget = ref<any>(null)
 const deleteTarget = ref<any>(null)
-const paramDeleteTarget = ref<number | null>(null)
-
-const allAssigned = computed(
-  () => productCats.value.length > 0 && selectedCats.value.length === productCats.value.length,
-)
 
 async function load() {
   pageError.value = ''
@@ -386,7 +253,7 @@ function switchType(nextType: 'PRODUCT' | 'NEWS') {
 }
 
 function openTypeSelect() {
-  typeSelectOpen.value = true
+  openModal()
 }
 
 async function openModal(cat?: any) {
@@ -398,6 +265,7 @@ async function openModal(cat?: any) {
     currentCat = fresh.find((c: any) => c.id === currentCat.id) ?? currentCat
   }
   editing.value = currentCat ?? null
+  formType.value = currentCat?.type === 'NEWS' || currentCat?.type === 'PRODUCT' ? currentCat.type : type.value
   form.value = currentCat
     ? {
         nameEn: currentCat.nameEn,
@@ -409,19 +277,13 @@ async function openModal(cat?: any) {
         contentSections: currentCat.contentSections ?? '',
       }
     : { nameEn: '', navGroupId: null, status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' }
-  categoryParams.value = currentCat && type.value === 'PRODUCT' ? parseCategoryParams(currentCat.specs) : []
+  categoryParams.value = currentCat && formType.value === 'PRODUCT' ? parseCategoryParams(currentCat.specs) : []
   endParamDrag()
   saveError.value = ''
   saveSuccess.value = ''
   modalOpen.value = true
 }
 
-function selectType(nextType: 'PRODUCT' | 'NEWS') {
-  type.value = nextType
-  load()
-  typeSelectOpen.value = false
-  modalOpen.value = true
-}
 
 function navGroupName(id: number): string {
   return navGroups.value.find((item: any) => item.id === id)?.name || ''
@@ -477,7 +339,7 @@ function endParamDrag() {
 }
 
 async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
-  if (type.value === 'PRODUCT' && status === 'PUBLISHED' && !form.value.navGroupId) {
+  if (formType.value === 'PRODUCT' && status === 'PUBLISHED' && !form.value.navGroupId) {
     saveError.value = '产品类目发布前必须选择归属导航'
     return
   }
@@ -485,12 +347,14 @@ async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
   saveError.value = ''
   saveSuccess.value = ''
   try {
-    const payload: any = { ...form.value, status, type: type.value }
-    if (type.value === 'PRODUCT') {
+    const targetType = formType.value
+    const payload: any = { ...form.value, status, type: targetType }
+    if (targetType === 'PRODUCT') {
       payload.specs = JSON.stringify(categoryParams.value)
     }
     if (editing.value?.id) await api.categories.update(editing.value.id, payload)
     else await api.categories.create(payload)
+    if (type.value !== targetType) type.value = targetType
     saveSuccess.value = status === 'PUBLISHED' ? '已保存，网站将在约 2-10 分钟内自动更新' : '草稿已保存'
     await load()
 
@@ -576,178 +440,6 @@ async function onUrlConfirm(url: string) {
   }
 }
 
-async function openParamManager() {
-  paramManagerOpen.value = true
-  paramError.value = ''
-  await loadParams()
-}
-
-function closeParamManager() {
-  paramManagerOpen.value = false
-}
-
-async function loadParams() {
-  try {
-    paramsList.value = await api.categories.params.listAll()
-  } catch (err: any) {
-    paramError.value = '参数加载失败: ' + err.message
-  }
-}
-
-function openParamEditor(param?: any) {
-  editingParam.value = param ?? null
-  paramForm.value = param
-    ? { name: param.name, unit: param.unit ?? '', enabled: param.enabled ?? true }
-    : { name: '', unit: '', enabled: true }
-  paramError.value = ''
-  paramSuccess.value = ''
-  paramEditorOpen.value = true
-}
-
-async function saveParam() {
-  const name = paramForm.value.name.trim()
-  const unit = paramForm.value.unit.trim()
-  if (!name) {
-    paramError.value = '参数名称不能为空'
-    return
-  }
-
-  savingParam.value = true
-  paramError.value = ''
-  paramSuccess.value = ''
-  try {
-    const payload = { name, unit, enabled: paramForm.value.enabled }
-    if (editingParam.value?.id) {
-      const updated = await api.categories.params.update(editingParam.value.id, payload)
-      const index = paramsList.value.findIndex((item: any) => item.id === editingParam.value.id)
-      if (index >= 0) paramsList.value[index] = updated
-      paramSuccess.value = '已更新'
-    } else {
-      const created = await api.categories.params.create(payload)
-      paramsList.value.push(created)
-      paramSuccess.value = '已添加'
-    }
-    setTimeout(() => {
-      paramEditorOpen.value = false
-    }, 600)
-  } catch (err: any) {
-    paramError.value = '保存失败: ' + err.message
-  } finally {
-    savingParam.value = false
-  }
-}
-
-function requestDeleteParam(id: number) {
-  paramDeleteTarget.value = id
-}
-
-async function confirmDeleteParam() {
-  const id = paramDeleteTarget.value
-  if (id == null) return
-  try {
-    await api.categories.params.delete(id)
-    paramsList.value = paramsList.value.filter((item: any) => item.id !== id)
-    paramDeleteTarget.value = null
-  } catch (err: any) {
-    pageError.value = ('删除失败: ' + err.message)
-  }
-}
-
-function cancelDeleteParam() {
-  paramDeleteTarget.value = null
-}
-
-async function onEnableChange(param: any, event: Event) {
-  const target = event.target as HTMLInputElement
-
-  if (target.checked) {
-    try {
-      const updated = await api.categories.params.toggle(param.id)
-      Object.assign(param, updated)
-    } catch (err: any) {
-      target.checked = false
-      pageError.value = ('操作失败: ' + err.message)
-    }
-    return
-  }
-
-  try {
-    const assignedCats = await api.categories.params.getAssignedCategories(param.id)
-    if (assignedCats.length > 0) {
-      disableTarget.value = { ...param, assignedCats }
-      disableConfirmOpen.value = true
-      target.checked = true
-      return
-    }
-
-    const updated = await api.categories.params.toggle(param.id)
-    Object.assign(param, updated)
-  } catch (err: any) {
-    target.checked = true
-    pageError.value = ('操作失败: ' + err.message)
-  }
-}
-
-async function confirmDisable() {
-  if (!disableTarget.value) return
-  try {
-    const updated = await api.categories.params.toggle(disableTarget.value.id)
-    const param = paramsList.value.find((item: any) => item.id === disableTarget.value.id)
-    if (param) Object.assign(param, updated)
-    cancelDisable()
-  } catch (err: any) {
-    pageError.value = ('操作失败: ' + err.message)
-  }
-}
-
-function cancelDisable() {
-  disableConfirmOpen.value = false
-  disableTarget.value = null
-}
-
-async function openAssignModal(param: any) {
-  assigningParam.value = param
-  selectedCats.value = []
-  assignModalOpen.value = true
-  await loadProductCats(param)
-}
-
-async function loadProductCats(param: any) {
-  try {
-    productCats.value = await api.categories.listByType('PRODUCT')
-    if (param.assignedCategoryIds) {
-      const ids = JSON.parse(param.assignedCategoryIds)
-      selectedCats.value = Array.isArray(ids) ? ids : []
-    }
-  } catch (err: any) {
-    pageError.value = ('类目加载失败: ' + err.message)
-  }
-}
-
-function toggleAll(event: Event) {
-  const checked = (event.target as HTMLInputElement).checked
-  selectedCats.value = checked ? productCats.value.map((cat: any) => cat.id) : []
-}
-
-async function saveAssign() {
-  if (!assigningParam.value) return
-  savingAssign.value = true
-  try {
-    const payload = {
-      ...assigningParam.value,
-      assignedCategoryIds: JSON.stringify(selectedCats.value),
-    }
-    const updated = await api.categories.params.update(assigningParam.value.id, payload)
-    const param = paramsList.value.find((item: any) => item.id === assigningParam.value.id)
-    if (param) Object.assign(param, updated)
-    assignModalOpen.value = false
-  } catch (err: any) {
-    pageError.value = ('保存失败: ' + err.message)
-  } finally {
-    savingAssign.value = false
-  }
-}
-
 onMounted(load)
 </script>
 
@@ -757,6 +449,12 @@ onMounted(load)
 .cat-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
 .cat-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: var(--r-xs); border: 1px solid var(--line); display: block; }
 .cat-thumb.is-blank { background: var(--groove-bg); }
+
+.type-seg { display: inline-flex; align-self: flex-start; padding: 3px; border-radius: var(--r-sm); gap: 2px; }
+.type-seg-item { height: 30px; padding: 0 16px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); }
+.type-seg-item.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.image-row input[type=file] { font-size: 12px; color: var(--ink-muted); max-width: 220px; }
 
 .a-modal-head h2 { margin: 0; font-size: 15px; }
 .a-modal-body .field { margin-bottom: 12px; }
