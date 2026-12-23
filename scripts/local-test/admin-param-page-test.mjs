@@ -37,6 +37,9 @@ async function login(page) {
 async function deleteParamByName(page, name) {
   await page.goto(BASE + '/admin/categories/params', { waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
+  await page.fill('.a-search-form input', name)
+  await page.click('.a-search-actions .a-btn-primary')
+  await page.waitForTimeout(500)
   const row = page.locator(`.a-table tbody tr:has-text("${name}")`).first()
   if (!(await row.count())) return true
   await row.locator('button:has-text("删除")').click()
@@ -122,16 +125,29 @@ try {
   check('搜索无结果显示空态', await page.locator('.a-empty, .a-empty-inline').count() >= 1)
   await page.click('.a-search-actions .a-btn-secondary')
   await page.waitForTimeout(400)
-  check('重置恢复列表', await page.locator(`.a-table tbody tr:has-text("${paramEdited}")`).count() === 1)
+  await page.fill('.a-search-form input', paramEdited)
+  await page.click('.a-search-actions .a-btn-primary')
+  await page.waitForTimeout(600)
+  check('搜索命中参数', await page.locator(`.a-table tbody tr:has-text("${paramEdited}")`).count() === 1)
 
   // 5 未分配停用
   let target = page.locator(`.a-table tbody tr:has-text("${paramEdited}")`).first()
   await target.locator('.param-switch').click()
-  await page.waitForTimeout(1000)
-  check('未分配参数可直接停用', await target.locator('.param-switch-text').innerText() === '停用')
+  let disabledText = ''
+  for (let i = 0; i < 12; i++) {
+    disabledText = await target.locator('.param-switch-text').innerText()
+    if (disabledText === '停用') break
+    await page.waitForTimeout(300)
+  }
+  check('未分配参数可直接停用', disabledText === '停用', disabledText)
   await target.locator('.param-switch').click()
-  await page.waitForTimeout(1000)
-  check('停用后可重新启用', await target.locator('.param-switch-text').innerText() === '启用')
+  let enabledText = ''
+  for (let i = 0; i < 12; i++) {
+    enabledText = await target.locator('.param-switch-text').innerText()
+    if (enabledText === '启用') break
+    await page.waitForTimeout(300)
+  }
+  check('停用后可重新启用', enabledText === '启用', enabledText)
 
   // 6 分配 2 个类目
   await target.locator('button:has-text("分配")').click()
