@@ -61,12 +61,13 @@ export function getDataScope(moduleCode: string): string {
 export interface AdminSubMenu {
   path: string
   label: string
+  permission: string
 }
 
 export interface AdminMenuItem {
   path: string
   label: string
-  permission: string
+  permission?: string
   icon: string
   children?: AdminSubMenu[]
 }
@@ -75,8 +76,6 @@ export const ADMIN_MENUS: AdminMenuItem[] = [
   { path: '/admin/dashboard', label: '数据看板', permission: 'dashboard.view', icon: '/icons/01_dashboard.svg' },
   { path: '/admin/inquiries', label: '询单管理', permission: 'inquiry.view', icon: '/icons/02_inquiry.svg' },
   { path: '/admin/categories', label: '类目管理', permission: 'category.view', icon: '/icons/03_category.svg' },
-  { path: '/admin/navigation', label: '导航管理', permission: 'navigation.view', icon: '/icons/03_category.svg' },
-  { path: '/admin/faq', label: 'FAQ 管理', permission: 'faq.view', icon: '/icons/05_news.svg' },
   { path: '/admin/pages', label: '页面管理', permission: 'page.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/products', label: '产品管理', permission: 'product.view', icon: '/icons/04_product.svg' },
   { path: '/admin/news', label: '新闻管理', permission: 'news.view', icon: '/icons/05_news.svg' },
@@ -85,23 +84,35 @@ export const ADMIN_MENUS: AdminMenuItem[] = [
   { path: '/admin/users', label: '用户管理', permission: 'user.view', icon: '/icons/08_users.svg' },
   { path: '/admin/roles', label: '角色权限设置', permission: 'role.view', icon: '/icons/09_authority.svg' },
   {
-    path: '/admin/content',
-    label: '页面内容管理',
+    path: '/admin/page-config',
+    label: '页面配置',
     permission: 'settings.view',
     icon: '/icons/10_settings.svg',
     children: [
-      { path: '/admin/content/home', label: '首页内容' },
-      { path: '/admin/settings', label: '其他页面文案' },
+      { path: '/admin/navigation', label: '导航管理', permission: 'navigation.view' },
+      { path: '/admin/content/home', label: '首页内容', permission: 'settings.view' },
+      { path: '/admin/settings', label: '其他页面文案', permission: 'settings.view' },
+      { path: '/admin/faq', label: 'FAQ 页配置', permission: 'faq.view' },
     ],
   },
   { path: '/admin/email-settings', label: '邮件通知', permission: 'email.view', icon: '/icons/11_email.svg' },
   { path: '/admin/audit-logs', label: '系统日志', permission: 'audit.view', icon: '/icons/12_logs.svg' },
 ]
 
+export function visibleChildren(item: AdminMenuItem): AdminSubMenu[] {
+  return (item.children || []).filter((child) => !child.permission || hasPermission(child.permission))
+}
+
+export function canSeeMenu(item: AdminMenuItem): boolean {
+  if (item.children && item.children.length) return visibleChildren(item).length > 0
+  return Boolean(item.permission && hasPermission(item.permission))
+}
+
 export function firstAllowedPath(): string {
-  const menu = ADMIN_MENUS.find((item) => hasPermission(item.permission))
+  const menu = ADMIN_MENUS.find((item) => canSeeMenu(item))
   if (!menu) return '/admin/login'
-  if (menu.children && menu.children.length) return menu.children[0].path
+  const children = visibleChildren(menu)
+  if (children.length) return children[0].path
   return menu.path
 }
 

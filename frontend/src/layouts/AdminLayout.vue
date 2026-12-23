@@ -28,7 +28,7 @@
               </button>
               <div v-show="isOpen(item)" class="a-nav-children">
                 <RouterLink
-                  v-for="child in item.children"
+                  v-for="child in visibleChildren(item)"
                   :key="child.path"
                   :to="child.path"
                   class="a-nav-item"
@@ -67,7 +67,12 @@
         <div class="a-crumbs" aria-label="当前位置">
           <span>{{ currentGroup }}</span>
           <span class="a-crumb-sep" aria-hidden="true">›</span>
-          <span class="a-crumb-current">{{ currentLabel }}</span>
+          <template v-if="currentChild">
+            <span>{{ currentLabel }}</span>
+            <span class="a-crumb-sep" aria-hidden="true">›</span>
+            <span class="a-crumb-current">{{ currentChild.label }}</span>
+          </template>
+          <span v-else class="a-crumb-current">{{ currentLabel }}</span>
         </div>
         <div class="a-topbar-spacer" />
         <button
@@ -110,10 +115,11 @@ import '../styles/admin/index.css'
 import { api, clearToken } from '../api'
 import {
   ADMIN_MENUS,
+  canSeeMenu,
   clearCurrentUser,
   getCurrentUser,
-  hasPermission,
   saveCurrentUser,
+  visibleChildren,
   type AdminMenuItem,
   type AuthUser,
 } from '../utils/auth'
@@ -128,23 +134,21 @@ const initial = computed(() => {
   return name.trim().slice(0, 1).toUpperCase()
 })
 
-const menus = computed(() => ADMIN_MENUS.filter((item) => hasPermission(item.permission)))
+const menus = computed(() => ADMIN_MENUS.filter((item) => canSeeMenu(item)))
 
 const GROUP_ORDER = ['概览', '运营', '内容', '资源', '系统']
 const GROUP_OF: Record<string, string> = {
   '/admin/dashboard': '概览',
   '/admin/inquiries': '运营',
   '/admin/categories': '内容',
-  '/admin/navigation': '内容',
-  '/admin/faq': '内容',
   '/admin/pages': '内容',
   '/admin/products': '内容',
   '/admin/news': '内容',
+  '/admin/page-config': '内容',
   '/admin/image-manager': '资源',
   '/admin/docs': '资源',
   '/admin/users': '系统',
   '/admin/roles': '系统',
-  '/admin/content': '系统',
   '/admin/email-settings': '系统',
   '/admin/audit-logs': '系统',
 }
@@ -175,6 +179,11 @@ function menuForPath(path: string): AdminMenuItem | null {
 
 const currentMenu = computed(() => menuForPath(route.path))
 const currentLabel = computed(() => currentMenu.value?.label || '管理后台')
+const currentChild = computed(() => {
+  const menu = currentMenu.value
+  if (!menu?.children) return null
+  return menu.children.find((child) => route.path === child.path || route.path.startsWith(child.path + '/')) || null
+})
 const currentGroup = computed(() => (currentMenu.value ? GROUP_OF[currentMenu.value.path] || '系统' : '系统'))
 
 const expanded = ref<Record<string, boolean>>({})

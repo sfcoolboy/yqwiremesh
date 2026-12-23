@@ -1,6 +1,6 @@
 <template>
   <div class="a-page">
-    <PageHeader title="FAQ 管理" desc="维护 FAQ 类别与问答内容">
+    <PageHeader title="FAQ 页配置" desc="维护 FAQ 类别与问答内容">
       <button v-if="canManage && tab === 'categories'" type="button" class="a-btn a-btn-primary" @click="openCategoryForm()">新增类别</button>
       <button v-if="canManage && tab === 'items'" type="button" class="a-btn a-btn-primary" @click="openItemForm()">新增问答</button>
     </PageHeader>

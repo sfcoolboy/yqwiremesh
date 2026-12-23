@@ -123,7 +123,9 @@
 
           <div class="perm-section">
             <div class="perm-title">功能权限</div>
-            <div v-for="group in permissionGroups" :key="group.menu.permissionCode" class="perm-group">
+            <template v-for="section in permissionSections" :key="section.title">
+              <div class="perm-subtitle">{{ section.title }}</div>
+              <div v-for="group in section.groups" :key="group.menu.permissionCode" class="perm-group">
               <label class="perm-menu">
                 <input
                   type="checkbox"
@@ -132,7 +134,7 @@
                   :indeterminate="isGroupIndeterminate(group)"
                   @change="toggleGroup(group, ($event.target as HTMLInputElement).checked)"
                 />
-                <strong>{{ group.menu.permissionName }}</strong>
+                <strong>{{ permissionLabel(group.menu) }}</strong>
               </label>
               <div class="perm-actions">
                 <label class="perm-action">
@@ -154,7 +156,8 @@
                   {{ action.permissionName }}
                 </label>
               </div>
-            </div>
+              </div>
+            </template>
           </div>
           <p v-if="saveError" class="a-field-error" role="alert">{{ saveError }}</p>
         </div>
@@ -173,8 +176,10 @@
     >
       <div class="perm-view">
         <div class="perm-view-title">功能权限</div>
-        <div v-for="group in permissionGroups" :key="group.menu.permissionCode" class="perm-view-group">
-          <div class="perm-view-module">{{ group.menu.permissionName }}</div>
+        <template v-for="section in permissionSections" :key="section.title">
+          <div class="perm-view-subtitle">{{ section.title }}</div>
+          <div v-for="group in section.groups" :key="group.menu.permissionCode" class="perm-view-group">
+          <div class="perm-view-module">{{ permissionLabel(group.menu) }}</div>
           <label class="perm-view-child">
             <input type="checkbox" disabled :checked="roleChecked(group.menu.permissionCode)" />
             查询
@@ -183,7 +188,8 @@
             <input type="checkbox" disabled :checked="roleChecked(action.permissionCode)" />
             {{ action.permissionName }}
           </label>
-        </div>
+          </div>
+        </template>
       </div>
     </DetailDialog>
     <ConfirmDialog
@@ -380,6 +386,32 @@ const permissionGroups = computed(() => {
   }))
 })
 
+const PAGE_CONFIG_ORDER = ['navigation.view', 'settings.view', 'faq.view', 'home.news.view']
+const PAGE_CONFIG_LABELS: Record<string, string> = {
+  'navigation.view': '导航管理',
+  'settings.view': '首页内容与其他页面文案',
+  'faq.view': 'FAQ 页配置',
+  'home.news.view': '首页展会配置',
+}
+
+function permissionLabel(menu: PermissionItem): string {
+  return PAGE_CONFIG_LABELS[menu.permissionCode] || menu.permissionName
+}
+
+const pageConfigGroups = computed(() =>
+  PAGE_CONFIG_ORDER.flatMap((code) => {
+    const group = permissionGroups.value.find((item) => item.menu.permissionCode === code)
+    return group ? [group] : []
+  })
+)
+const permissionSections = computed(() => {
+  const others = permissionGroups.value.filter((group) => !PAGE_CONFIG_ORDER.includes(group.menu.permissionCode))
+  return [
+    { title: '页面配置', groups: pageConfigGroups.value },
+    { title: '其他功能权限', groups: others },
+  ].filter((section) => section.groups.length > 0)
+})
+
 function isChecked(code: string): boolean {
   return form.value.permissions.includes(code)
 }
@@ -532,6 +564,8 @@ onMounted(load)
 .checkbox-field .a-field-label { margin-bottom: 2px; }
 .perm-section { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .perm-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.perm-subtitle { margin: 12px 0 4px; color: var(--blue); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.perm-subtitle:first-of-type { margin-top: 6px; }
 .matrix-wrap { overflow-x: auto; }
 .matrix-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .matrix-table th { text-align: left; padding: 6px 8px; font-size: 12px; color: var(--ink-soft); border-bottom: 1px solid var(--line-strong); font-weight: 600; }
@@ -544,6 +578,7 @@ onMounted(load)
 .perm-action { font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; gap: 4px; }
 .perm-view { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
 .perm-view-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--ink); }
+.perm-view-subtitle { margin: 10px 0 4px; color: var(--blue); font-size: 12px; font-weight: 700; }
 .perm-view-group { margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .perm-view-module { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--ink-muted); margin-bottom: 2px; }
 .perm-view-child { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); line-height: 1.8; }

@@ -99,8 +99,12 @@
 .admin-shell .a-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .admin-shell .a-nav-caret { flex: none; font-size: 10px; color: var(--ink-faint); transition: transform .2s ease; }
 .admin-shell .a-nav-caret.is-open { transform: rotate(180deg); }
-.admin-shell .a-nav-children { padding: 2px 0 4px; }
-.admin-shell .a-nav-children .a-nav-item { padding-left: 40px; font-size: 12.5px; }
+.admin-shell .a-nav-children { position: relative; padding: 4px 0 6px; }
+.admin-shell .a-nav-children::before { content: ''; position: absolute; top: 3px; bottom: 8px; left: 27px; width: 1px; background: var(--line); }
+.admin-shell .a-nav-children .a-nav-item { height: 34px; padding-left: 46px; border-radius: var(--r-xs); font-size: 12.5px; font-weight: 520; }
+.admin-shell .a-nav-children .a-nav-item:hover { background: var(--surface-muted); }
+.admin-shell .a-nav-children .a-nav-item.is-active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.admin-shell .a-nav-children .a-nav-item.is-active::before { content: ''; position: absolute; left: 12px; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
 .admin-shell .a-rail-foot { padding: 10px 16px 14px; border-top: 1px solid var(--line); flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--ink-faint); }
 .admin-shell .a-rail-foot a:hover { color: var(--ink-muted); }
 
