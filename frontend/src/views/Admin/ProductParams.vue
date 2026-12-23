@@ -298,6 +298,7 @@ async function saveParam() {
     } else {
       const created = await api.categories.params.create(payload)
       params.value.push(created)
+      page.value = Math.max(1, Math.ceil(filteredParams.value.length / pageSize))
       pageNotice.value = '参数已添加'
     }
     editorOpen.value = false
@@ -316,6 +317,7 @@ async function doDelete() {
   try {
     await api.categories.params.delete(deleteTarget.value.id)
     params.value = params.value.filter((item: any) => item.id !== deleteTarget.value.id)
+    if (page.value > pages.value) page.value = pages.value
     deleteTarget.value = null
     pageNotice.value = '参数已删除'
   } catch (err: any) {
