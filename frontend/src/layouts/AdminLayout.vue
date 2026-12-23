@@ -140,7 +140,6 @@ const GROUP_OF: Record<string, string> = {
   '/admin/pages': '内容',
   '/admin/products': '内容',
   '/admin/news': '内容',
-  '/admin/home-news': '内容',
   '/admin/image-manager': '资源',
   '/admin/docs': '资源',
   '/admin/users': '系统',

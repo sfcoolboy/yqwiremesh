@@ -201,9 +201,10 @@ try {
   // 展会管理
   await page.goto(BASE + '/admin/home-news', { waitUntil: 'networkidle' })
   await page.waitForTimeout(900)
+  check('展会旧地址进入新闻页签', page.url().includes('/admin/content/home?block=news'))
   check('展会 4 个展位渲染', await page.locator('.slot-card').count() === 4)
   check('展会预览区渲染', await page.locator('.preview-card').count() === 1)
-  check('展会保存按钮可用', await page.locator('button:has-text("保存展示配置")').count() === 1)
+  check('展会保存按钮可用', await page.locator('button:has-text("保存展会配置")').count() === 1)
   await page.screenshot({ path: OUT + '/p2-home-news.png' })
 
   // 390

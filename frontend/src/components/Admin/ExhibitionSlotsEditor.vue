@@ -1,15 +1,17 @@
 <template>
-  <div class="a-page">
-    <PageHeader title="展会管理" desc="管理首页 Exhibitions 区的 4 个展位；每个展位对应 1 条展会新闻，并配置 3–4 张图">
-      <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
-        {{ saving ? '保存中…' : '保存展示配置' }}
+  <div class="exhibition-editor">
+    <div class="editor-head">
+      <div>
+        <h3>首页展会配置</h3>
+        <p>4 个展位对应首页 Exhibitions 区；每个展位 1 条已发布展会新闻 + 3–4 张竖图。少于 3 条前台不显示。</p>
+      </div>
+      <button v-if="canManage" type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
+        {{ saving ? '保存中…' : '保存展会配置' }}
       </button>
-    </PageHeader>
+      <span v-else class="readonly-hint">只读账号，无展会保存权限</span>
+    </div>
 
     <div class="a-stack">
-      <div class="slot-notice">
-        每个展位必须选择一条已发布的展会新闻，并配置 3–4 张竖图。少于 3 条合格展会时，前台整个 Exhibitions 区不会显示。
-      </div>
 
       <div class="layout">
         <div class="slots">
@@ -93,9 +95,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import PageHeader from '../../components/Admin/PageHeader.vue'
 import { api, MAX_IMAGE_UPLOAD_SIZE, IMAGE_SIZE_LIMIT_MESSAGE } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
+import { hasPermission } from '../../utils/auth'
 
 interface SlotImage {
   url: string
@@ -251,6 +253,7 @@ function validate(): string {
 }
 
 async function save() {
+  if (!canManage.value) return
   error.value = ''
   success.value = false
   const message = validate()
@@ -276,11 +279,12 @@ async function save() {
   }
 }
 
+const canManage = computed(() => hasPermission('home.news.manage'))
+
 onMounted(load)
 </script>
 
 <style scoped>
-.slot-notice { padding: 11px 14px; border: 1px solid #c6d7f3; background: var(--blue-soft); color: #1c3f73; border-radius: var(--r-sm); font-size: 12.5px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
 .slots { display: flex; flex-direction: column; gap: 16px; }
 .slot-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; }
@@ -319,5 +323,9 @@ onMounted(load)
 .preview-note { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; text-align: center; }
 @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .preview-card { position: static; } }
 @media (max-width: 700px) { .image-grid { grid-template-columns: repeat(2, 1fr); } }
+.editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.editor-head h3 { margin: 0; font-size: 14px; }
+.editor-head p { margin: 4px 0 0; color: var(--ink-muted); font-size: 12.5px; }
+.readonly-hint { color: var(--ink-muted); font-size: 12px; }
+@media (max-width: 700px) { .editor-head { flex-direction: column; } }
 </style>
-

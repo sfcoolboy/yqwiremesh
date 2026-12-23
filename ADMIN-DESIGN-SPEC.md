@@ -388,12 +388,12 @@
 | P2 | `ProductParams.vue` | `/admin/categories/params` | 参数列表 + 弹窗 | 已改造（参数 CRUD/分配/停用 38/38） |
 | P2 | `News.vue` | `/admin/news` | 列表 |（P2） |
 | P2 | `NewsEdit.vue` | `/admin/news/new`、`/:id` | 编辑页 |（P2） |
-| P2 | `HomeNewsManager.vue` | `/admin/home-news` | 多槽位编辑器 |（P2） |
+| P2 | `ExhibitionSlotsEditor.vue` | 首页内容「新闻与展会」内嵌 | 4 槽位编辑器 | 已并入（P3c 24/24；旧 `/admin/home-news` 重定向） |
 | P2 | `Pages.vue` | `/admin/pages` | 列表 |（P2） |
 | P2 | `PageEdit.vue` | `/admin/pages/new`、`/:id` | 编辑页 |（P2） |
 | P2 | `Faq.vue` | `/admin/faq` | 列表 + 弹窗 |（P2） |
 | P3 | `Navigation.vue` | `/admin/navigation` | 列表 + 弹窗 | 已改造（P3 23/23） |
-| P3 | `HomeContent.vue` | `/admin/content/home` | 分组表单 | 已改造（P3b 21/21） |
+| P3 | `HomeContent.vue` | `/admin/content/home` | 分组表单 + 展会编辑器 | 已改造（P3b 21/21；P3c 24/24） |
 | P3 | `Settings.vue` | `/admin/settings` | 分组表单 | 已改造（8 页签） |
 | P3 | `EmailSettings.vue` | `/admin/email-settings` | 表单 | 已改造（保存/恢复已验） |
 | P3 | `FactoryImages.vue` | 未挂路由 | 历史文件 | 由 P4 ImageManager 工厂页签覆盖 |

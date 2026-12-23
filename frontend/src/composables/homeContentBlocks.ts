@@ -194,11 +194,11 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'news',
     label: '新闻与展会',
-    intro: '首页新闻区文案；展会 4 标签 × 3–4 图在独立页面维护。',
+    intro: '首页展会与新闻区文案；展位新闻与图片在下方「首页展会配置」维护。',
     newsLink: true,
     groups: [
       {
-        title: '展会区（图片在展会管理）',
+        title: '展会区文案',
         fields: [
           f('home.exhibitions.title', '展会区标题', 'text', 'Exhibitions'),
           f('home.exhibitions.empty', '无展会时的提示', 'text', 'Exhibition updates are being prepared. Please check back soon.'),
@@ -208,7 +208,6 @@ export const HOME_BLOCKS: HomeBlock[] = [
         title: '新闻区',
         fields: [
           f('home.news.title', '新闻区标题', 'text', 'News & Insights'),
-          f('home.news.subtitle', '新闻区副标题', 'textarea', ''),
           f('home.news.empty', '无新闻时的提示', 'text', 'News is being updated. Please check back soon.'),
         ],
       },

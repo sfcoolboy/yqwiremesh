@@ -24,10 +24,9 @@
       <template v-if="activeBlock">
         <div class="block-intro">
           <span>{{ activeBlock.intro }}</span>
-          <RouterLink v-if="activeBlock.newsLink" to="/admin/home-news" class="a-btn a-btn-text">去展会管理 →</RouterLink>
         </div>
 
-        <div class="block-grid">
+        <div class="block-grid" :class="{ 'is-single': activeBlock.key === 'news' }">
           <div class="fields">
             <section v-for="(group, gi) in activeBlock.groups" :key="gi" class="field-group a-surface">
               <h3 v-if="group.title">{{ group.title }}</h3>
@@ -130,20 +129,9 @@
               </p>
             </section>
 
-            <div class="save-row">
-              <button
-                class="a-btn a-btn-primary btn-save"
-                :disabled="!canEdit || saving || !isDirty(activeBlock.key) || factoryOverLimit"
-                @click="saveBlock"
-              >
-                {{ saving ? '保存中…' : '保存本区块' }}
-              </button>
-              <span v-if="saveSuccess" class="ok">已保存，前台刷新即可看到</span>
-              <span v-if="saveError" class="a-error-text">{{ saveError }}</span>
-            </div>
           </div>
 
-          <div class="images">
+          <div v-if="activeBlock.key !== 'news'" class="images">
             <BlockImageList
               v-if="activeBlock.images && currentImages"
               :images="currentImages"
@@ -164,6 +152,22 @@
             </div>
           </div>
         </div>
+
+        <section v-if="activeBlock.key === 'news'" class="exhibition-embed">
+          <ExhibitionSlotsEditor />
+        </section>
+
+        <div class="save-row">
+          <button
+            class="a-btn a-btn-primary btn-save"
+            :disabled="!canEdit || saving || !isDirty(activeBlock.key) || factoryOverLimit"
+            @click="saveBlock"
+          >
+            {{ saving ? '保存中…' : '保存本区块' }}
+          </button>
+          <span v-if="saveSuccess" class="ok">已保存，前台刷新即可看到</span>
+          <span v-if="saveError" class="a-error-text">{{ saveError }}</span>
+        </div>
       </template>
     </div>
 
@@ -180,20 +184,25 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import { HOME_BLOCKS } from '../../composables/homeContentBlocks'
 import { hasPermission } from '../../utils/auth'
 import BlockImageList from '../../components/Admin/BlockImageList.vue'
+import ExhibitionSlotsEditor from '../../components/Admin/ExhibitionSlotsEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 
 const blocks = HOME_BLOCKS
 const router = useRouter()
+const route = useRoute()
 const canEdit = computed(() => hasPermission('settings.edit'))
 
-const activeKey = ref(blocks[0].key)
+const initialBlockKey = typeof route.query.block === 'string' && blocks.some((block) => block.key === route.query.block)
+  ? String(route.query.block)
+  : blocks[0].key
+const activeKey = ref(initialBlockKey)
 const settings = ref<Record<string, string>>({})
 const images = ref<any[]>([])
 const factoryImages = ref<any[]>([])
@@ -405,6 +414,7 @@ onBeforeUnmount(() => {
 .block-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
 .block-tab .dot { color: var(--blue); margin-left: 4px; }
 .block-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-muted); font-size: 12.5px; }
+.block-grid.is-single { grid-template-columns: 1fr; }
 .block-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 18px; align-items: start; }
 .fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .field-group { padding: 18px; }
@@ -428,8 +438,9 @@ onBeforeUnmount(() => {
 .factory-count { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-muted); }
 .factory-count.warn { color: var(--red-text); }
 .a-empty-inline { grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--ink-muted); font-size: 12.5px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
-.save-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; bottom: -28px; padding: 12px 0; background: linear-gradient(to top, var(--surface-solid) 70%, transparent); }
+.save-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 0; }
 .save-row .ok { color: var(--leaf-text); font-size: 12.5px; }
+.exhibition-embed { min-width: 0; }
 .images { min-width: 0; position: sticky; top: 0; }
 .image-placeholder { padding: 22px; color: var(--ink-muted); font-size: 12.5px; }
 .image-placeholder p { margin: 0 0 6px; }
@@ -440,6 +451,5 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 700px) {
   .style-row { grid-template-columns: 1fr; }
-  .save-row { bottom: -18px; }
 }
 </style>

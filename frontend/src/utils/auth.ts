@@ -80,7 +80,6 @@ export const ADMIN_MENUS: AdminMenuItem[] = [
   { path: '/admin/pages', label: '页面管理', permission: 'page.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/products', label: '产品管理', permission: 'product.view', icon: '/icons/04_product.svg' },
   { path: '/admin/news', label: '新闻管理', permission: 'news.view', icon: '/icons/05_news.svg' },
-  { path: '/admin/home-news', label: '展会管理', permission: 'home.news.view', icon: '/icons/05_news.svg' },
   { path: '/admin/image-manager', label: '图片管理', permission: 'image.view', icon: '/icons/06_image.svg' },
   { path: '/admin/docs', label: '资料库', permission: 'docs.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/users', label: '用户管理', permission: 'user.view', icon: '/icons/08_users.svg' },
