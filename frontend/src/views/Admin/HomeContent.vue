@@ -1,168 +1,170 @@
 <template>
-  <div class="page">
-    <div class="page-head">
-      <div>
-        <h1>首页内容</h1>
-        <p class="sub">首页的文案和图片都在这里改。按前台区块分页签，改完点「保存本区块」，前台刷新即可看到。</p>
-      </div>
-      <div class="head-status">
-        <span v-if="!canEdit" class="readonly">只读账号，无保存权限</span>
-        <button class="btn-link" @click="reload">重新加载</button>
-      </div>
-    </div>
+  <div class="a-page">
+    <PageHeader title="首页内容" desc="按前台区块维护文案与图片；改完点「保存本区块」，前台刷新即可看到">
+      <StatusTag v-if="!canEdit" tone="neutral">只读账号，无保存权限</StatusTag>
+      <button type="button" class="a-btn a-btn-secondary" @click="reload">重新加载</button>
+    </PageHeader>
 
-    <p v-if="loadError" class="error">{{ loadError }}</p>
+    <div class="a-stack">
+      <p v-if="loadError" class="a-error-text" role="alert">{{ loadError }}</p>
 
-    <div class="block-tabs">
-      <button
-        v-for="block in blocks"
-        :key="block.key"
-        class="block-tab"
-        :class="{ active: activeKey === block.key, dirty: isDirty(block.key) }"
-        @click="switchBlock(block.key)"
-      >
-        {{ block.label }}<span v-if="isDirty(block.key)" class="dot">•</span>
-      </button>
-    </div>
-
-    <div v-if="activeBlock" class="block-body">
-      <div class="block-intro">
-        <span>{{ activeBlock.intro }}</span>
-        <RouterLink v-if="activeBlock.newsLink" to="/admin/home-news" class="btn-link">去展会管理 →</RouterLink>
+      <div class="block-tabs a-groove">
+        <button
+          v-for="block in blocks"
+          :key="block.key"
+          type="button"
+          class="block-tab"
+          :class="{ active: activeKey === block.key, dirty: isDirty(block.key) }"
+          @click="switchBlock(block.key)"
+        >
+          {{ block.label }}<span v-if="isDirty(block.key)" class="dot" aria-label="有未保存修改">•</span>
+        </button>
       </div>
 
-      <div class="block-grid">
-        <div class="fields">
-          <div v-for="(group, gi) in activeBlock.groups" :key="gi" class="field-group">
-            <h3 v-if="group.title">{{ group.title }}</h3>
-            <p v-if="group.desc" class="group-desc">{{ group.desc }}</p>
-            <label v-for="field in group.fields" :key="field.key" class="field">
-              <span class="field-label">{{ field.label }}</span>
-              <textarea
-                v-if="field.type === 'textarea'"
-                v-model="forms[activeBlock.key][field.key]"
-                :rows="field.rows || 2"
-                :placeholder="field.placeholder"
-                :disabled="!canEdit"
-              />
-              <select
-                v-else-if="field.type === 'boolean'"
-                v-model="forms[activeBlock.key][field.key]"
-                :disabled="!canEdit"
-              >
-                <option value="true">显示</option>
-                <option value="false">不显示</option>
-              </select>
-              <input
-                v-else
-                v-model="forms[activeBlock.key][field.key]"
-                :type="field.type === 'number' ? 'number' : 'text'"
-                :placeholder="field.placeholder"
-                :disabled="!canEdit"
-              />
-              <small v-if="field.hint" class="field-hint">{{ field.hint }}</small>
-            </label>
-          </div>
+      <template v-if="activeBlock">
+        <div class="block-intro">
+          <span>{{ activeBlock.intro }}</span>
+          <RouterLink v-if="activeBlock.newsLink" to="/admin/home-news" class="a-btn a-btn-text">去展会管理 →</RouterLink>
+        </div>
 
-          <details v-if="activeBlock.styleGroups && activeBlock.styleGroups.length" class="style-panel">
-            <summary>文字样式（字号 / 颜色 / 粗细，留空 = 使用前台默认）</summary>
-            <div v-for="(group, gi) in activeBlock.styleGroups" :key="'s' + gi" class="style-group">
-              <h4>{{ group.title }}</h4>
-              <div v-for="field in group.fields" :key="field.key" class="style-row">
-                <span class="style-label">{{ field.label }}</span>
-                <template v-if="field.type === 'color'">
-                  <input
-                    type="color"
-                    class="color-input"
-                    :value="forms[activeBlock.key][field.key] || field.defaultColor || '#000000'"
-                    :disabled="!canEdit"
-                    @input="onColorInput(field.key, $event)"
-                  />
-                  <code class="style-value">{{ forms[activeBlock.key][field.key] || field.defaultColor || '默认' }}</code>
-                  <button v-if="canEdit" class="btn-clear" type="button" @click="clearStyle(field.key)">恢复默认</button>
-                </template>
-                <select
-                  v-else-if="field.type === 'weight'"
+        <div class="block-grid">
+          <div class="fields">
+            <section v-for="(group, gi) in activeBlock.groups" :key="gi" class="field-group a-surface">
+              <h3 v-if="group.title">{{ group.title }}</h3>
+              <p v-if="group.desc" class="group-desc">{{ group.desc }}</p>
+              <label v-for="field in group.fields" :key="field.key" class="a-field field">
+                <span class="a-field-label">{{ field.label }}</span>
+                <textarea
+                  v-if="field.type === 'textarea'"
                   v-model="forms[activeBlock.key][field.key]"
+                  class="a-textarea"
+                  :rows="field.rows || 2"
+                  :placeholder="field.placeholder"
+                  :disabled="!canEdit"
+                />
+                <select
+                  v-else-if="field.type === 'boolean'"
+                  v-model="forms[activeBlock.key][field.key]"
+                  class="a-select"
                   :disabled="!canEdit"
                 >
-                  <option value="">默认（{{ field.placeholder }}）</option>
-                  <option value="400">正常 400</option>
-                  <option value="500">中等 500</option>
-                  <option value="700">加粗 700</option>
+                  <option value="true">显示</option>
+                  <option value="false">不显示</option>
                 </select>
                 <input
                   v-else
                   v-model="forms[activeBlock.key][field.key]"
-                  type="number"
-                  min="10"
-                  max="72"
+                  class="a-input"
+                  :type="field.type === 'number' ? 'number' : 'text'"
                   :placeholder="field.placeholder"
                   :disabled="!canEdit"
                 />
-                <small v-if="field.hint" class="field-hint">{{ field.hint }}</small>
-              </div>
-            </div>
-          </details>
-
-          <div v-if="activeBlock.factoryPick" class="field-group">
-            <h3>选择首页展示的工厂图片（最多 4 张）</h3>
-            <p class="group-desc">图片本身在「图片管理 → 工厂图片」维护；这里只控制哪几张出现在首页，勾选后点下方「保存本区块」生效。</p>
-            <div class="factory-list">
-              <label v-for="img in factoryImages" :key="img.id" class="factory-item">
-                <input
-                  type="checkbox"
-                  :checked="isFactorySelected(img.id)"
-                  :disabled="!canEdit || (!isFactorySelected(img.id) && factorySelection.length >= 4)"
-                  @change="toggleFactory(img.id)"
-                />
-                <img :src="img.imageUrl" alt="" />
-                <span>{{ img.caption || img.title || '未命名' }}</span>
+                <small v-if="field.hint" class="a-field-hint">{{ field.hint }}</small>
               </label>
-              <div v-if="!factoryImages.length" class="empty">暂无工厂图片，请先到「图片管理 → 工厂图片」上传。</div>
+            </section>
+
+            <details v-if="activeBlock.styleGroups && activeBlock.styleGroups.length" class="style-panel a-surface">
+              <summary>文字样式（字号 / 颜色 / 粗细，留空 = 使用前台默认）</summary>
+              <div v-for="(group, gi) in activeBlock.styleGroups" :key="'s' + gi" class="style-group">
+                <h4>{{ group.title }}</h4>
+                <div v-for="field in group.fields" :key="field.key" class="style-row">
+                  <span class="style-label">{{ field.label }}</span>
+                  <template v-if="field.type === 'color'">
+                    <input
+                      type="color"
+                      class="color-input"
+                      :value="forms[activeBlock.key][field.key] || field.defaultColor || '#000000'"
+                      :disabled="!canEdit"
+                      @input="onColorInput(field.key, $event)"
+                    />
+                    <code class="style-value">{{ forms[activeBlock.key][field.key] || field.defaultColor || '默认' }}</code>
+                    <button v-if="canEdit" class="a-btn a-btn-text" type="button" @click="clearStyle(field.key)">恢复默认</button>
+                  </template>
+                  <select
+                    v-else-if="field.type === 'weight'"
+                    v-model="forms[activeBlock.key][field.key]"
+                    class="a-select"
+                    :disabled="!canEdit"
+                  >
+                    <option value="">默认（{{ field.placeholder }}）</option>
+                    <option value="400">正常 400</option>
+                    <option value="500">中等 500</option>
+                    <option value="700">加粗 700</option>
+                  </select>
+                  <input
+                    v-else
+                    v-model="forms[activeBlock.key][field.key]"
+                    class="a-input"
+                    type="number"
+                    min="10"
+                    max="72"
+                    :placeholder="field.placeholder"
+                    :disabled="!canEdit"
+                  />
+                  <small v-if="field.hint" class="a-field-hint">{{ field.hint }}</small>
+                </div>
+              </div>
+            </details>
+
+            <section v-if="activeBlock.factoryPick" class="field-group a-surface">
+              <h3>选择首页展示的工厂图片（最多 4 张）</h3>
+              <p class="group-desc">图片本身在「图片管理 → 工厂图片」维护；这里只控制哪几张出现在首页，勾选后点下方「保存本区块」生效。</p>
+              <div class="factory-list">
+                <label v-for="img in factoryImages" :key="img.id" class="factory-item">
+                  <input
+                    type="checkbox"
+                    :checked="isFactorySelected(img.id)"
+                    :disabled="!canEdit || (!isFactorySelected(img.id) && factorySelection.length >= 4)"
+                    @change="toggleFactory(img.id)"
+                  />
+                  <img :src="img.imageUrl" alt="" />
+                  <span>{{ img.caption || img.title || '未命名' }}</span>
+                </label>
+                <div v-if="!factoryImages.length" class="a-empty-inline">暂无工厂图片，请先到「图片管理 → 工厂图片」上传。</div>
+              </div>
+              <p class="factory-count" :class="{ warn: factorySelection.length > 4 }">
+                已选 {{ factorySelection.length }} / 4 张（未选 {{ Math.max(0, factoryImages.length - factorySelection.length) }} 张）
+              </p>
+              <p v-if="factorySelection.length > 4" class="a-error-text">
+                当前已选超过 4 张，请先取消勾选到 4 张以内再保存（首页只展示前 4 张）。
+              </p>
+            </section>
+
+            <div class="save-row">
+              <button
+                class="a-btn a-btn-primary btn-save"
+                :disabled="!canEdit || saving || !isDirty(activeBlock.key) || factoryOverLimit"
+                @click="saveBlock"
+              >
+                {{ saving ? '保存中…' : '保存本区块' }}
+              </button>
+              <span v-if="saveSuccess" class="ok">已保存，前台刷新即可看到</span>
+              <span v-if="saveError" class="a-error-text">{{ saveError }}</span>
             </div>
-            <p class="factory-count" :class="{ warn: factorySelection.length > 4 }">
-              已选 {{ factorySelection.length }} / 4 张（未选 {{ Math.max(0, factoryImages.length - factorySelection.length) }} 张）
-            </p>
-            <p v-if="factorySelection.length > 4" class="error">
-              当前已选超过 4 张，请先取消勾选到 4 张以内再保存（首页只展示前 4 张）。
-            </p>
           </div>
 
-          <div class="save-row">
-            <button
-              class="btn-save"
-              :disabled="!canEdit || saving || !isDirty(activeBlock.key) || factoryOverLimit"
-              @click="saveBlock"
-            >
-              {{ saving ? '保存中...' : '保存本区块' }}
-            </button>
-            <span v-if="saveSuccess" class="ok">已保存，前台刷新即可看到</span>
-            <span v-if="saveError" class="error">{{ saveError }}</span>
+          <div class="images">
+            <BlockImageList
+              v-if="activeBlock.images && currentImages"
+              :images="currentImages"
+              :type="activeBlock.images.type"
+              :page="activeBlock.images.page"
+              :min="activeBlock.images.min"
+              :max="activeBlock.images.max"
+              :hint="activeBlock.images.hint"
+              :title-label="activeBlock.images.titleLabel"
+              :subtitle-label="activeBlock.images.subtitleLabel"
+              :link-label="activeBlock.images.linkLabel"
+              @changed="loadImages"
+            />
+            <div v-else-if="!activeBlock.images" class="image-placeholder a-surface">
+              <p>这个区块没有图片。</p>
+              <p v-if="activeBlock.newsLink">展会图片请到「展会管理」维护（4 个标签，每条 3–4 张图）。</p>
+              <p v-if="activeBlock.factoryPick">工厂图片在「图片管理 → 工厂图片」上传，在本页勾选是否显示在首页。</p>
+            </div>
           </div>
         </div>
-
-        <div class="images">
-          <BlockImageList
-            v-if="activeBlock.images && currentImages"
-            :images="currentImages"
-            :type="activeBlock.images.type"
-            :page="activeBlock.images.page"
-            :min="activeBlock.images.min"
-            :max="activeBlock.images.max"
-            :hint="activeBlock.images.hint"
-            :title-label="activeBlock.images.titleLabel"
-            :subtitle-label="activeBlock.images.subtitleLabel"
-            :link-label="activeBlock.images.linkLabel"
-            @changed="loadImages"
-          />
-          <div v-else-if="!activeBlock.images" class="image-placeholder">
-            <p>这个区块没有图片。</p>
-            <p v-if="activeBlock.newsLink">展会图片请到「展会管理」维护（4 个标签，每条 3–4 张图）。</p>
-            <p v-if="activeBlock.factoryPick">工厂图片在「图片管理 → 工厂图片」上传，在本页勾选是否显示在首页。</p>
-          </div>
-        </div>
-      </div>
+      </template>
     </div>
 
     <ConfirmDialog
@@ -184,6 +186,8 @@ import { HOME_BLOCKS } from '../../composables/homeContentBlocks'
 import { hasPermission } from '../../utils/auth'
 import BlockImageList from '../../components/Admin/BlockImageList.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
 
 const blocks = HOME_BLOCKS
 const router = useRouter()
@@ -396,55 +400,46 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.page { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px; box-sizing: border-box; }
-.page-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
-.page-head h1 { margin: 0 0 6px; font-size: 22px; }
-.sub { margin: 0; color: #666; font-size: 13px; line-height: 1.6; }
-.head-status { display: flex; align-items: center; gap: 12px; }
-.readonly { font-size: 12px; color: #c0392b; }
-.btn-link { border: 0; background: transparent; color: #00a2e9; font-size: 13px; cursor: pointer; text-decoration: none; }
-.block-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid #e6e6e6; padding-bottom: 10px; margin-bottom: 14px; }
-.block-tab { padding: 8px 14px; border: 1px solid #e0e0e0; background: #fff; border-radius: 4px; font-size: 13px; cursor: pointer; color: #444; }
-.block-tab.active { background: #00a2e9; border-color: #00a2e9; color: #fff; }
-.block-tab.dirty { border-color: #e6a23c; }
-.dot { color: #e6a23c; margin-left: 4px; }
-.block-tab.active .dot { color: #fff; }
-.block-intro { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #777; background: #f7f9fa; border-radius: 4px; padding: 10px 14px; margin-bottom: 14px; }
-.block-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 18px; align-items: start; }
-.fields { display: flex; flex-direction: column; gap: 14px; }
-.field-group { background: #fff; border: 1px solid #e6e6e6; border-radius: 6px; padding: 14px 16px; }
-.field-group h3 { margin: 0 0 10px; font-size: 14px; }
-.group-desc { margin: 0 0 10px; font-size: 12px; color: #888; }
-.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-.field-label { font-size: 13px; color: #555; }
-.field input, .field textarea, .field select { padding: 7px 10px; border: 1px solid #dcdcdc; border-radius: 4px; font-size: 13px; font-family: inherit; }
-.field input:disabled, .field textarea:disabled, .field select:disabled { background: #f5f6f8; color: #777; }
-.field-hint { color: #999; font-size: 11px; }
-.save-row { display: flex; align-items: center; gap: 12px; }
-.btn-save { padding: 9px 22px; background: #00a2e9; border: 1px solid #00a2e9; color: #fff; border-radius: 4px; font-size: 14px; cursor: pointer; }
-.btn-save:disabled { opacity: .5; cursor: not-allowed; }
-.ok { color: #2e7d32; font-size: 13px; }
-.error { color: #c0392b; font-size: 13px; }
-.images { position: sticky; top: 16px; }
-.image-placeholder { background: #fff; border: 1px dashed #dcdcdc; border-radius: 6px; padding: 24px; font-size: 13px; color: #888; line-height: 1.8; }
-.factory-list { display: flex; flex-direction: column; gap: 8px; }
-.factory-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #444; }
-.factory-item img { width: 64px; height: 44px; object-fit: cover; border-radius: 3px; background: #f2f4f5; }
-.factory-count { font-size: 12px; color: #666; margin: 8px 0 0; }
-.factory-count.warn { color: #c0392b; font-weight: 600; }
-.style-panel { background: #fff; border: 1px solid #e6e6e6; border-radius: 6px; padding: 12px 16px; }
-.style-panel summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #444; }
-.style-group { margin-top: 12px; }
-.style-group h4 { margin: 0 0 8px; font-size: 13px; color: #555; }
-.style-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.style-label { width: 140px; font-size: 12px; color: #666; }
-.style-row input[type=number], .style-row select { width: 120px; padding: 6px 8px; border: 1px solid #dcdcdc; border-radius: 4px; font-size: 13px; }
-.color-input { width: 44px; height: 30px; padding: 2px; border: 1px solid #dcdcdc; border-radius: 4px; background: #fff; }
-.style-value { font-size: 12px; color: #777; }
-.btn-clear { border: 0; background: transparent; color: #00a2e9; font-size: 12px; cursor: pointer; }
-.empty { color: #999; font-size: 13px; }
+.block-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-sm); }
+.block-tab { height: 30px; padding: 0 14px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; }
+.block-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.block-tab .dot { color: var(--blue); margin-left: 4px; }
+.block-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-muted); font-size: 12.5px; }
+.block-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 18px; align-items: start; }
+.fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.field-group { padding: 18px; }
+.field-group h3 { margin: 0 0 4px; font-size: 14px; }
+.group-desc { margin: 0 0 12px; color: var(--ink-muted); font-size: 12.5px; }
+.field-group .field { margin-bottom: 12px; }
+.field-group .field:last-child { margin-bottom: 0; }
+.style-panel { padding: 14px 18px; }
+.style-panel summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.style-group { margin-top: 14px; }
+.style-group h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); }
+.style-row { display: grid; grid-template-columns: 130px auto minmax(90px, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
+.style-label { font-size: 12.5px; color: var(--ink-2); }
+.color-input { width: 34px; height: 28px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: #fff; }
+.style-value { font-family: var(--mono, monospace); font-size: 11.5px; color: var(--ink-muted); }
+.style-row .a-input { height: 30px; }
+.factory-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.factory-item { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px; background: var(--surface-solid); font-size: 12px; cursor: pointer; }
+.factory-item input { accent-color: var(--blue); }
+.factory-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-xs); display: block; }
+.factory-count { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-muted); }
+.factory-count.warn { color: var(--red-text); }
+.a-empty-inline { grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--ink-muted); font-size: 12.5px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
+.save-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; bottom: -28px; padding: 12px 0; background: linear-gradient(to top, var(--surface-solid) 70%, transparent); }
+.save-row .ok { color: var(--leaf-text); font-size: 12.5px; }
+.images { min-width: 0; position: sticky; top: 0; }
+.image-placeholder { padding: 22px; color: var(--ink-muted); font-size: 12.5px; }
+.image-placeholder p { margin: 0 0 6px; }
 @media (max-width: 1100px) {
   .block-grid { grid-template-columns: 1fr; }
   .images { position: static; }
+  .factory-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .style-row { grid-template-columns: 1fr; }
+  .save-row { bottom: -18px; }
 }
 </style>

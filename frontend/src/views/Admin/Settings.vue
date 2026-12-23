@@ -1,60 +1,62 @@
-﻿<template>
-  <div class="page">
-    <div class="page-header">
-      <h1>其他页面文案</h1>
-      <div class="tabs">
+<template>
+  <div class="a-page">
+    <PageHeader title="其他页面文案" desc="维护前台各页面的标题、说明与 SEO 文案；留空时使用页面默认值">
+      <button v-if="canEdit" type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
+        {{ saving ? '保存中…' : '保存文案' }}
+      </button>
+    </PageHeader>
+
+    <div class="a-stack">
+      <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
+      <p v-if="saved" class="a-success-text" role="status">文案已保存，网站将在约 2-10 分钟内自动更新。</p>
+
+      <div class="copy-tabs a-groove">
         <button
           v-for="tab in tabs"
           :key="tab.key"
+          type="button"
+          class="copy-tab"
           :class="{ active: activeTab === tab.key }"
           @click="activeTab = tab.key"
         >{{ tab.label }}</button>
       </div>
-    </div>
 
-    <div class="page-body">
-      <div v-if="activeTabData.seo?.length" class="copy-card seo-card">
-        <h2>SEO 标题与描述</h2>
-        <p class="hint">搜索引擎结果页显示的标题和描述，留空时使用页面默认值。</p>
-        <div class="seo-grid">
-          <div v-for="field in activeTabData.seo" :key="field.key" class="field">
-            <label>{{ field.label }}</label>
-            <textarea v-if="field.type === 'textarea'" v-model="form[field.key]" :rows="field.rows || 2" />
-            <input v-else v-model="form[field.key]" />
-            <button type="button" class="btn-reset-field" @click="resetField(field)">恢复默认</button>
-          </div>
+      <Panel v-if="activeTabData.seo?.length" title="SEO 标题与描述" meta="搜索结果页展示">
+        <p class="panel-hint">搜索引擎结果页显示的标题和描述，留空时使用页面默认值。</p>
+        <div class="a-form-grid">
+          <label v-for="field in activeTabData.seo" :key="field.key" class="a-field" :class="{ 'is-wide': field.type === 'textarea' }">
+            <span class="a-field-label">{{ field.label }}</span>
+            <textarea v-if="field.type === 'textarea'" v-model="form[field.key]" class="a-textarea" :rows="field.rows || 2" />
+            <input v-else v-model="form[field.key]" class="a-input" />
+            <button type="button" class="a-btn a-btn-text reset-field" @click="resetField(field)">恢复默认</button>
+          </label>
         </div>
-      </div>
+      </Panel>
 
       <div class="copy-columns">
-        <div v-for="card in activeTabData.cards.filter((c) => visibleFields(c).length)" :key="card.title" class="copy-card">
-          <h2>{{ card.title }}</h2>
-          <p v-if="card.desc" class="hint">{{ card.desc }}</p>
-          <div v-for="field in visibleFields(card)" :key="field.key" class="field">
-            <label>{{ field.label }}</label>
-            <textarea
-              v-if="field.type === 'textarea'"
-              v-model="form[field.key]"
-              :rows="field.rows || 2"
-              :placeholder="field.placeholder || ''"
-            />
-            <input v-else v-model="form[field.key]" :placeholder="field.placeholder || ''" />
-            <button type="button" class="btn-reset-field" @click="resetField(field)">恢复默认</button>
+        <Panel v-for="card in activeTabData.cards.filter((c) => visibleFields(c).length)" :key="card.title" :title="card.title" :meta="card.desc || ''">
+          <div class="a-form-grid">
+            <label v-for="field in visibleFields(card)" :key="field.key" class="a-field" :class="{ 'is-wide': field.type === 'textarea' }">
+              <span class="a-field-label">{{ field.label }}</span>
+              <textarea
+                v-if="field.type === 'textarea'"
+                v-model="form[field.key]"
+                class="a-textarea"
+                :rows="field.rows || 2"
+                :placeholder="field.placeholder || ''"
+              />
+              <input v-else v-model="form[field.key]" class="a-input" :placeholder="field.placeholder || ''" />
+              <button type="button" class="a-btn a-btn-text reset-field" @click="resetField(field)">恢复默认</button>
+            </label>
           </div>
-        </div>
+        </Panel>
       </div>
 
-      <div v-if="saveError" class="save-error">{{ saveError }}</div>
-      <div v-if="saved" class="save-success">文案已保存，网站将在约 2-10 分钟内自动更新。</div>
-      <div v-if="rebuild" class="rebuild-status" :class="rebuildTone">
-        最近更新：{{ rebuildTime }} · {{ rebuildLabel }}
+      <div v-if="rebuild" class="a-surface rebuild-bar">
+        <StatusTag :tone="rebuildTone === 'failed' ? 'danger' : (rebuildTone === 'warn' ? 'neutral' : 'ok')">{{ rebuildLabel }}</StatusTag>
+        <span class="rebuild-time">最近更新：{{ rebuildTime }}</span>
         <span v-if="rebuildStale" class="rebuild-hint">（历史记录，当前线上版本不受影响）</span>
-        <button v-if="rebuild.status === 'FAILED' && canEdit" class="btn-retry" @click="retryRebuild">重试</button>
-      </div>
-      <div class="actions">
-        <button v-if="canEdit" @click="save" class="btn-save" :disabled="saving">
-          {{ saving ? '保存中...' : '保存文案' }}
-        </button>
+        <button v-if="rebuild.status === 'FAILED' && canEdit" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="retryRebuild">重试</button>
       </div>
     </div>
   </div>
@@ -63,6 +65,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
 import { hasPermission } from '../../utils/auth'
 
 type FieldType = 'text' | 'textarea'
@@ -555,36 +560,19 @@ onMounted(() => { load(); loadRebuild() })
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-h1 { font-size: 22px; margin: 0; }
-.tabs { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-.tabs button { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 4px; padding: 7px 16px; font-size: 13px; cursor: pointer; color: #555; }
-.tabs button.active { background: var(--yq-red); border-color: var(--yq-red); color: #fff; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.copy-columns { column-count: 2; column-gap: 24px; }
-.copy-card { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 18px 20px; margin-bottom: 20px; break-inside: avoid; }
-.copy-card h2 { font-size: 16px; margin: 0 0 6px; color: #2b3440; }
-.hint { font-size: 12px; color: #888; margin: 0 0 14px; line-height: 1.6; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 4px; }
-.field input, .field textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; font-family: inherit; }
-.field textarea { resize: vertical; }
-.field input:focus, .field textarea:focus { outline: none; border-color: var(--yq-red); }
-.btn-reset-field { background: none; border: none; color: #8a96a6; font-size: 11px; cursor: pointer; padding: 3px 0 0; }
-.btn-reset-field:hover { color: var(--yq-red); }
-.seo-card { column-span: all; margin-bottom: 20px; }
-.seo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
-.save-error { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
-.save-success { background: #f0f9eb; border: 1px solid #d5ecd0; color: #2e7d32; padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
-.rebuild-status { padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
-.rebuild-status.ok { background: #f0f9eb; border: 1px solid #d5ecd0; color: #2e7d32; }
-.rebuild-status.failed { background: #fff2f0; border: 1px solid #ffccc7; color: #c0392b; }
-.rebuild-status.warn { background: #fffbe6; border: 1px solid #ffe58f; color: #ad6800; }
-.rebuild-hint { opacity: .85; }
-.btn-retry { margin-left: 10px; padding: 2px 10px; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 3px; cursor: pointer; }
-.actions { display: flex; justify-content: flex-end; padding-top: 4px; }
-.btn-save { background: var(--yq-red); color: #fff; border: none; padding: 9px 24px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
-@media (max-width: 1100px) { .copy-columns { column-count: 1; } .seo-grid { grid-template-columns: 1fr; } }
+.copy-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-sm); }
+.copy-tab { height: 30px; padding: 0 14px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; }
+.copy-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.panel-hint { margin: -2px 0 14px; color: var(--ink-muted); font-size: 12.5px; }
+.copy-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.copy-columns :deep(.a-panel) { min-width: 0; }
+.copy-columns .a-form-grid { grid-template-columns: 1fr; }
+.reset-field { align-self: flex-start; padding: 0; height: 22px; margin-top: -2px; color: var(--ink-muted); font-size: 11.5px; }
+.reset-field:hover { color: var(--blue); }
+.rebuild-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--r-sm); font-size: 12.5px; }
+.rebuild-time { color: var(--ink-2); }
+.rebuild-hint { color: var(--ink-muted); }
+@media (max-width: 1000px) {
+  .copy-columns { grid-template-columns: 1fr; }
+}
 </style>

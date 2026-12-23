@@ -280,10 +280,10 @@ try {
   for (const tabName of tabs) {
     await page.locator('.block-tab', { hasText: tabName }).first().click()
     await page.waitForTimeout(300)
-    await page.evaluate(() => { const p = document.querySelector('.page'); p.scrollTop = p.scrollHeight })
+    await page.evaluate(() => { const p = document.querySelector('.a-content'); p.scrollTop = p.scrollHeight })
     await page.waitForTimeout(200)
     const ok = await page.evaluate(() => {
-      const p = document.querySelector('.page')
+      const p = document.querySelector('.a-content')
       const btn = document.querySelector('.save-row .btn-save')
       const r = btn?.getBoundingClientRect()
       return getComputedStyle(p).overflowY === 'auto' && Boolean(r) && r.bottom <= window.innerHeight + 1 && r.top >= 0

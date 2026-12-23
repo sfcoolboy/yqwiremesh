@@ -392,11 +392,11 @@
 | P2 | `Pages.vue` | `/admin/pages` | 列表 |（P2） |
 | P2 | `PageEdit.vue` | `/admin/pages/new`、`/:id` | 编辑页 |（P2） |
 | P2 | `Faq.vue` | `/admin/faq` | 列表 + 弹窗 |（P2） |
-| P3 | `Navigation.vue` | `/admin/navigation` | 列表 + 弹窗 | 待改造 |
-| P3 | `HomeContent.vue` | `/admin/content/home` | 分组表单 | 待改造 |
-| P3 | `Settings.vue` | `/admin/settings` | 分组表单 | 待改造 |
-| P3 | `EmailSettings.vue` | `/admin/email-settings` | 表单 | 待改造 |
-| P3 | `FactoryImages.vue` | `/admin/factory-images` | 图片分组 | 待改造 |
+| P3 | `Navigation.vue` | `/admin/navigation` | 列表 + 弹窗 | 已改造（P3 23/23） |
+| P3 | `HomeContent.vue` | `/admin/content/home` | 分组表单 | 已改造（P3b 21/21） |
+| P3 | `Settings.vue` | `/admin/settings` | 分组表单 | 已改造（8 页签） |
+| P3 | `EmailSettings.vue` | `/admin/email-settings` | 表单 | 已改造（保存/恢复已验） |
+| P3 | `FactoryImages.vue` | 未挂路由 | 历史文件 | 由 P4 ImageManager 工厂页签覆盖 |
 | P4 | `ImageManager.vue` | `/admin/image-manager` | 网格 + 弹窗 | 待改造 |
 | P4 | `Docs.vue` | `/admin/docs` | 列表 + 上传 | 待改造 |
 | P4 | `DocReader.vue` | `/admin/docs/:id` | 阅读器 | 待改造 |
@@ -421,6 +421,7 @@
 | --- | --- | --- |
 | 2026-12-23 | REQ-45 | 初版：浅色珍珠玻璃令牌、外壳、页面结构、组件、动效、A-* 行为规则迁入；P0 外壳/登录落地 |
 | 2026-12-23 | REQ-45 P1 | 看板/用户/角色/询单/系统日志改造；新增功能回归硬约束；`req42` 20/20、`req43` 20/20、P1 功能 27/27 |
+| 2026-12-23 | REQ-45 P3 | 导航/首页内容/其他页面文案/邮件通知四页改造；导航弹窗规范化；首页内容双栏与 4 图上限保留；p3a 23/23、p3b 21/21，req42 24/24 |
 | 2026-12-23 | REQ-45 优化 | 产品参数改为独立页 `/admin/categories/params`，参数新增/编辑/分配/停用/删除全部规范弹窗；添加类目合并为单弹窗（类型分段）；参数用例 38/38，P2 30/30 |
 
 
