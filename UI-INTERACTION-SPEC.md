@@ -303,6 +303,7 @@
 | 2026-12-21 | REQ-33 首页新闻区拆分 | ① 新增 §3.10 竞品实测交互（I-xx）13 条 + AGENTS 第五节「交互必须实测」；② 标题下划线统一由 `.section-heading` 提供；③ 原「News & Insights」4 标签区更名 **Exhibitions**（后台「首页新闻展示」→「展会管理」），保留 4 槽位 × 3–4 图模型；④ 首页新增 News & Insights 网格区，照竞品 `.news_slide` 实测：3 列 2 行、卡片 `border 1px #c7c7c7` + `box-shadow 0 11px 13px rgba(0,0,0,.08)`、内边距 `25px 6% 55px`、标题 24px/#000 两行截断、日期 18px/#b4b4b4（YY-MM-DD）、Learn More 21px/#36A9E1、图 hover `scale(1.1)/.35s`；数据取已发布新闻按 `publishDate` 倒序前 6 条，无需后台单独配置 |
 | 2026-12-22 | REQ-34b 询单面板二次对齐竞品 | ① 修复展开时页面横移：去掉 `overflow:hidden` 锁屏（竞品不锁，改用面板自身滚动）；② 入口按钮即面板标题栏——点开后原地升到面板顶部，箭头 180° 翻转，面板自下向上以 `max-height .32s` 展开；③ 去掉输入框/下拉框左侧蓝色竖条，改为 1px `#E5E5E5` + `border-radius:25px` 胶囊；④ Send 填充改竞品绿 `#86C953`（hover `#74B545`），高 34px 胶囊；⑤ 面板宽 340、标题栏高 46、正文字号 12/13（竞品实测）；⑥ 面板展开时右侧社交/回顶竖排按钮淡出避免遮挡；⑦ 后台「页面内容管理」隐藏 22 个前台未引用的文案键，卡片自动收起；⑧ 更新失败状态超过 24h 显示为琥珀色「历史记录」，仍可重试 |
 | 2026-12-22 | REQ-34 首页细节 + 询单面板 | ① Logo 文字改主色 `#00A2E9`；② About 图区 `min-height:980px`（竞品实测 980，≤1200 视口 760）；③ Factory 标题→图片间距 100px（竞品实测）；④ 询单入口改为竞品式右下角 360×54 蓝色标签（上箭头，hover `#0077B3`），点击向上展开 360px 面板：55px 蓝底标题栏+×、字段高 39px/13px、左侧 3px 主色竖条；⑤ 三个电话字段合并为 `Phone / WhatsApp / WeChat`，新增 Country 下拉（选填）；⑥ 必填框（Name/Email/Message）在表单聚焦且为空时描红 `#E60012`；⑦ Send 按钮带右箭头（hover 右移 4px）；⑧ 面板上滑 24px + 淡入 `.3s cubic-bezier(.22,.61,.36,1)`；⑨ 后台询单表格 `table-layout:fixed`，固定列宽 96/150/96 与 sticky right 偏移对齐 |
+| 2026-12-23 | REQ-44 行业应用底部渐变 | 新增 `.application-card::after` 底部渐变层：高 38%（381→145px），终点 `#C0C0C0`，按竞品烘焙渐变实测曲线设 6 个色标（0% 100%、13% 89%、26% 70%、53% 27%、79% 3%、100% 0 的 `rgba(192,192,192)`）；标题加 `z-index:2`。与竞品实测像素最大差值 2/255，见 `docs/ours-ref/req44-*` |
 
 ---
 
@@ -329,4 +330,5 @@
 | D-01 | 仍用 `window.confirm` / `window.alert` | `views/Admin/Navigation.vue:227,228,254,255` | 改 `ConfirmDialog` + 行内错误条，随下一次导航相关需求修 |
 | D-02 | 固定 CTA 与右下内容重叠（竞品同样固定悬浮，属预期） | `PublicFloating.vue` | 已改吸底全宽条，重叠范围与竞品一致 |
 | D-03 | 后台缺少稳定 `data-locator` 令牌，UI 自动化只能靠 CSS 类名 | 全后台 | 后续需求统一引入 `data-locator` |
+| D-04 | 应用卡底部灰色渐变：竞品烘焙在图片内（图片自带 `#C0C0C0` 渐隐），我方用 CSS `::after` 图层实现（有意偏离，用户 2026-12-23 明确要求） | `views/Public/Home.vue` `.application-card::after` | 已按竞品实测曲线实现，像素最大差值 2/255，保留 |
 
