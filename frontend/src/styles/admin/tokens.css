@@ -1,0 +1,84 @@
+/* 管理后台设计令牌（珍珠玻璃 · 仅浅色）——只作用于 .admin-shell */
+.admin-shell {
+  --ink: #101418;
+  --ink-muted: #596368;
+  --ink-soft: #7e888c;
+  --ink-faint: #99a2a5;
+  --leaf-text: #58a021;
+
+  --blue: #236de9;
+  --blue-hover: #1d61d5;
+  --blue-soft: rgba(35, 109, 233, .1);
+  --lime: #82dd2d;
+  --lime-soft: rgba(130, 221, 45, .14);
+  --red: #ff5a50;
+  --red-text: #e0443b;
+  --red-soft: rgba(255, 90, 80, .11);
+  --focus: rgba(35, 109, 233, .8);
+
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-xl: 24px;
+
+  --shade: 46, 58, 62;
+  --line: rgba(var(--shade), .085);
+  --line-strong: rgba(var(--shade), .11);
+  --glass-line: rgba(255, 255, 255, .88);
+  --glass-line-soft: rgba(255, 255, 255, .7);
+
+  --e1: 0 1px 2px rgba(var(--shade), .05), 0 5px 14px rgba(var(--shade), .04);
+  --e2: 0 1px 3px rgba(var(--shade), .06), 0 12px 30px rgba(var(--shade), .055);
+  --e3: 0 2px 6px rgba(var(--shade), .07), 0 22px 50px rgba(var(--shade), .08);
+  --e-accent: 0 1px 2px rgba(20, 66, 148, .28), 0 8px 18px rgba(35, 109, 233, .24);
+  --e-accent-hover: 0 1px 2px rgba(20, 66, 148, .32), 0 12px 24px rgba(35, 109, 233, .3);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .92);
+  --edge-strong: inset 0 1px 0 rgba(255, 255, 255, .98);
+
+  --stage: #dfe3e2;
+  --canvas: #f6f8f7;
+  --rail-bg: rgba(250, 251, 250, .92);
+  --pill-bg: linear-gradient(145deg, rgba(255, 255, 255, .93), rgba(246, 251, 249, .62));
+  --pill-inset: inset 0 -1px 0 rgba(105, 122, 128, .08);
+  --float-bg: rgba(246, 248, 247, .96);
+  --float-inset: inset 0 0 0 1px rgba(120, 132, 135, .13), inset 0 1px 0 rgba(255, 255, 255, .72);
+  --surface: linear-gradient(145deg, rgba(255, 255, 255, .97), rgba(249, 252, 251, .93));
+  --surface-solid: #fbfcfc;
+  --groove-bg: rgba(225, 231, 229, .5);
+  --groove-inset: inset 0 1px 0 rgba(255, 255, 255, .46);
+  --input-bg: rgba(255, 255, 255, .78);
+  --hover-bg: rgba(var(--shade), .045);
+  --press-bg: rgba(var(--shade), .075);
+  --overlay: rgba(16, 20, 24, .26);
+
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --fs-display-xl: 56px;
+  --fs-display-l: 40px;
+  --fs-display-m: 28px;
+  --track-eyebrow: .14em;
+
+  --tick: rgba(var(--shade), .22);
+  --tick-strong: rgba(var(--shade), .5);
+  --plate-bg: rgba(21, 24, 26, .9);
+  --plate-ink: #f2f5f4;
+  --plate-soft: rgba(255, 255, 255, .56);
+
+  --cat-1-bg: #f6e7c4; --cat-1-ink: #7a5a16;
+  --cat-2-bg: #d7e7fb; --cat-2-ink: #275a96;
+  --cat-3-bg: #e4dcf7; --cat-3-ink: #5b4597;
+  --cat-4-bg: #f7dce1; --cat-4-ink: #94384c;
+  --cat-5-bg: #d8f0dc; --cat-5-ink: #2d7140;
+
+  --ambient-a: rgba(130, 221, 45, .07);
+  --ambient-b: rgba(35, 109, 233, .055);
+
+  --ease-premium: cubic-bezier(.16, 1, .3, 1);
+
+  --rail-w: 232px;
+  --topbar-h: 64px;
+  --control-h: 36px;
+  --control-h-sm: 30px;
+  --row-h: 48px;
+  --cell-px: 16px;
+}

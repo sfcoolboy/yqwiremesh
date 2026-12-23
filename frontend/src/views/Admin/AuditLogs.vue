@@ -1,40 +1,65 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <h1>系统日志</h1>
-        <span class="hint">{{ isSelfOnly ? '当前数据范围：仅本人操作' : '记录登录与后台操作' }}</span>
-      </div>
-      <div class="toolbar">
-        <input v-if="!isSelfOnly" v-model="filterUsername" class="filter-input" placeholder="按用户名筛选" @keyup.enter="search" />
-        <select v-model="filterAction" class="filter-select">
-          <option value="">全部操作</option>
-          <option v-for="a in actionOptions" :key="a" :value="a">{{ a }}</option>
-        </select>
-        <button class="btn-query" @click="search">查询</button>
-        <button class="btn-reset" @click="reset">重置</button>
-      </div>
-    </div>
-    <div class="page-body">
-    <table class="data-table">
-      <thead>
-        <tr><th>时间</th><th>用户</th><th>操作</th><th>详情</th><th>IP</th><th>结果</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="log in logs" :key="log.id">
-          <td class="nowrap">{{ formatDateTime(log.createTime) }}</td>
-          <td>{{ log.username || '—' }}</td>
-          <td class="nowrap">{{ log.action }}</td>
-          <td class="detail-cell" :title="log.detail">{{ log.detail || '—' }}</td>
-          <td class="nowrap">{{ displayIp(log.ip) }}</td>
-          <td>
-            <span class="badge" :class="log.success ? 'ok' : 'fail'">{{ log.success ? '成功' : '失败' }}</span>
-          </td>
-        </tr>
-        <tr v-if="!logs.length"><td colspan="6" class="empty">暂无日志</td></tr>
-      </tbody>
-    </table>
-    <PaginationBar :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
+  <div class="a-page">
+    <PageHeader title="系统日志" :desc="isSelfOnly ? '当前数据范围：仅本人操作' : '记录登录与后台操作'" />
+
+    <div class="a-stack">
+      <form class="a-search-form a-surface" @submit.prevent="search">
+        <label v-if="!isSelfOnly" class="a-field">
+          <span class="a-field-label">用户名</span>
+          <input v-model="filterUsername" class="a-input" placeholder="按用户名筛选" />
+        </label>
+        <label class="a-field is-wide">
+          <span class="a-field-label">操作</span>
+          <select v-model="filterAction" class="a-select">
+            <option value="">全部操作</option>
+            <option v-for="a in actionOptions" :key="a" :value="a">{{ a }}</option>
+          </select>
+        </label>
+        <div class="a-search-actions">
+          <button type="button" class="a-btn a-btn-secondary" @click="reset">重置</button>
+          <button type="submit" class="a-btn a-btn-primary">查询</button>
+        </div>
+      </form>
+
+      <Panel title="日志列表" :meta="`共 ${total} 条`">
+        <template #tools>
+          <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
+        </template>
+
+        <div class="a-table-wrap">
+          <table class="a-table">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>用户</th>
+                <th>操作</th>
+                <th>详情</th>
+                <th>IP</th>
+                <th>结果</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="log in logs" :key="log.id">
+                <td class="mono">{{ formatDateTime(log.createTime) }}</td>
+                <td>{{ log.username || '—' }}</td>
+                <td>{{ log.action }}</td>
+                <td><span class="a-cell-ellipsis" :title="log.detail">{{ log.detail || '—' }}</span></td>
+                <td class="mono">{{ displayIp(log.ip) }}</td>
+                <td>
+                  <StatusTag :tone="log.success ? 'ok' : 'danger'">{{ log.success ? '成功' : '失败' }}</StatusTag>
+                </td>
+              </tr>
+              <tr v-if="!logs.length">
+                <td colspan="6">
+                  <EmptyState title="暂无日志" desc="调整筛选条件后再试" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <Pagination :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
+      </Panel>
     </div>
   </div>
 </template>
@@ -43,7 +68,11 @@
 import { computed, ref, onMounted } from 'vue'
 import { api } from '../../api'
 import { getDataScope } from '../../utils/auth'
-import PaginationBar from '../../components/PaginationBar.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
+import Pagination from '../../components/Admin/Pagination.vue'
 
 const logs = ref<any[]>([])
 const page = ref(1)
@@ -125,32 +154,3 @@ function displayIp(ip: string) {
 
 onMounted(load)
 </script>
-
-<style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.page-header .header { margin-bottom: 0; }
-.page-header .toolbar { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
-h1 { font-size: 22px; }
-.hint { font-size: 12px; color: #999; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-.filter-input, .filter-select { padding: 6px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; font-family: inherit; }
-.filter-input { width: 200px; }
-.btn-query, .btn-reset { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.btn-query { background: var(--yq-red); color: #fff; border: none; }
-.btn-reset { background: #fff; border: 1px solid var(--yq-gray-200); }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; overflow: hidden; }
-.data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; }
-.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); }
-.nowrap { white-space: nowrap; }
-.detail-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-.badge.ok { background: #d4edda; color: #155724; }
-.badge.fail { background: #f8d7da; color: #721c24; }
-.empty { text-align: center; color: #999; padding: 20px !important; }
-.pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; font-size: 13px; color: #666; }
-.pagination button { padding: 5px 14px; border: 1px solid var(--yq-gray-200); border-radius: 4px; background: #fff; font-size: 13px; cursor: pointer; }
-.pagination button:disabled { opacity: 0.45; cursor: not-allowed; }
-</style>

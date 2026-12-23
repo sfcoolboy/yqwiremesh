@@ -1,101 +1,124 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header">
-        <h1>角色权限设置</h1>
-        <button v-if="canCreate" @click="openCreate()" class="btn-add">+ 新建角色</button>
-      </div>
-    </div>
-    <div class="page-body">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>角色名称</th>
-            <th>角色编码</th>
-            <th>类型</th>
-            <th>用户数</th>
-            <th>功能权限</th>
-            <th>数据范围</th>
-            <th>负责人能力</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in roles" :key="r.id">
-            <td>{{ r.roleName }}</td>
-            <td class="code-cell">{{ r.roleCode }}</td>
-            <td>
-              <span class="badge" :class="r.systemRole ? 'system' : 'custom'">{{ r.systemRole ? '系统角色' : '自定义角色' }}</span>
-            </td>
-            <td>{{ r.userCount }}</td>
-            <td>{{ r.permissions?.length || 0 }} 项</td>
-            <td>{{ dataScopeText(r) }}</td>
-            <td>{{ assignableText(r) }}</td>
-            <td>
-              <button v-if="canView" @click="openView(r)" class="btn-edit">查看</button>
-              <button v-if="canEdit" @click="openEdit(r)" class="btn-edit">编辑</button>
-              <button v-if="canCreate" @click="openClone(r)" class="btn-edit">克隆</button>
-              <button v-if="canDelete && !r.systemRole" @click="deleteTarget = r" class="btn-del">删除</button>
-            </td>
-          </tr>
-          <tr v-if="!roles.length"><td colspan="8" class="empty">暂无角色</td></tr>
-        </tbody>
-      </table>
+  <div class="a-page">
+    <PageHeader title="角色权限设置" desc="按角色配置功能权限、数据范围与负责人能力">
+      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="openCreate()">新建角色</button>
+    </PageHeader>
+
+    <div class="a-stack">
+      <Panel title="角色列表" :meta="'共 ' + roles.length + ' 条'">
+        <template #tools>
+          <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
+        </template>
+
+        <div class="a-table-wrap">
+          <table class="a-table">
+            <thead>
+              <tr>
+                <th>角色名称</th>
+                <th>角色编码</th>
+                <th>类型</th>
+                <th>用户数</th>
+                <th>功能权限</th>
+                <th>数据范围</th>
+                <th>负责人能力</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in roles" :key="r.id">
+                <td>{{ r.roleName }}</td>
+                <td class="mono">{{ r.roleCode }}</td>
+                <td><StatusTag :tone="r.systemRole ? 'info' : 'neutral'">{{ r.systemRole ? '系统角色' : '自定义角色' }}</StatusTag></td>
+                <td class="tnum">{{ r.userCount }}</td>
+                <td>{{ r.permissions?.length || 0 }} 项</td>
+                <td>{{ dataScopeText(r) }}</td>
+                <td>{{ assignableText(r) }}</td>
+                <td class="col-actions">
+                  <div class="a-row-actions">
+                    <button v-if="canView" type="button" class="a-btn a-btn-text" @click="openView(r)">查看</button>
+                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="openEdit(r)">编辑</button>
+                    <button v-if="canCreate" type="button" class="a-btn a-btn-text" @click="openClone(r)">克隆</button>
+                    <button v-if="canDelete && !r.systemRole" type="button" class="a-btn a-btn-text is-danger" @click="deleteTarget = r">删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!roles.length">
+                <td colspan="8">
+                  <EmptyState title="暂无角色" desc="点右上角「新建角色」开始" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Panel>
     </div>
 
-    <div v-if="modalOpen" class="modal-overlay">
-      <div class="modal form-modal">
-        <div class="modal-header">
-          <h2>{{ editingId ? '编辑角色' : '新建角色' }}</h2>
+    <div v-if="modalOpen" class="a-modal-overlay" @click.self="modalOpen = false">
+      <div class="a-modal a-modal-lg" role="dialog" aria-modal="true" aria-labelledby="role-modal-title">
+        <div class="a-modal-head">
+          <h2 id="role-modal-title" class="a-modal-title">{{ editingId ? '编辑角色' : '新建角色' }}</h2>
+          <p class="a-modal-sub">保存后立即生效；系统角色不可删除</p>
         </div>
-        <div class="modal-body">
-          <div class="field"><label>角色名称 *</label><input v-model="form.roleName" maxlength="100" /></div>
-          <div class="field">
-            <label>角色编码{{ editingId ? '（不可修改）' : '（留空自动生成）' }}</label>
-            <input v-model="form.roleCode" :disabled="!!editingId" maxlength="50" placeholder="如 SALES_ASSISTANT" />
-          </div>
-          <div class="field"><label>描述</label><input v-model="form.description" maxlength="200" /></div>
-          <div class="field checkbox-field" v-if="!isSuperAdminEditing">
-            <label><input type="checkbox" v-model="form.active" /> 启用该角色</label>
+        <div class="a-modal-body">
+          <div class="a-form-grid">
+            <label class="a-field">
+              <span class="a-field-label">角色名称 <span class="req">*</span></span>
+              <input v-model="form.roleName" class="a-input" maxlength="100" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">角色编码{{ editingId ? '（不可修改）' : '（留空自动生成）' }}</span>
+              <input v-model="form.roleCode" class="a-input" :disabled="!!editingId" maxlength="50" placeholder="如 SALES_ASSISTANT" />
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">描述</span>
+              <input v-model="form.description" class="a-input" maxlength="200" />
+            </label>
+            <label v-if="!isSuperAdminEditing" class="a-field is-wide checkbox-field">
+              <span class="a-field-label">状态</span>
+              <span class="a-row" style="gap: 6px"><input type="checkbox" class="a-checkbox" v-model="form.active" /> 启用该角色</span>
+            </label>
           </div>
 
           <div class="perm-section">
             <div class="perm-title">数据权限</div>
-            <table class="matrix-table">
-              <thead>
-                <tr>
-                  <th>模块</th>
-                  <th>数据范围</th>
-                  <th v-if="hasAssigneeModule">可作为负责人</th>
-                  <th v-if="hasAssigneeModule">必须填工作邮箱</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="m in modules" :key="m.moduleCode">
-                  <td>{{ m.moduleName }}</td>
-                  <td>
-                    <select v-model="form.dataScopes[m.moduleCode]" class="matrix-select">
-                      <option v-for="code in moduleScopeOptions(m)" :key="code" :value="code">
-                        {{ scopeText(code) }}
-                      </option>
-                    </select>
-                  </td>
-                  <template v-if="m.supportAssignee">
-                    <td class="matrix-cell">
-                      <input type="checkbox" v-model="form.capabilities[m.moduleCode].assignable" />
+            <div class="matrix-wrap">
+              <table class="matrix-table">
+                <thead>
+                  <tr>
+                    <th>模块</th>
+                    <th>数据范围</th>
+                    <th v-if="hasAssigneeModule">可作为负责人</th>
+                    <th v-if="hasAssigneeModule">必须填工作邮箱</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="m in modules" :key="m.moduleCode">
+                    <td>{{ m.moduleName }}</td>
+                    <td>
+                      <select v-model="form.dataScopes[m.moduleCode]" class="a-select matrix-select">
+                        <option v-for="code in moduleScopeOptions(m)" :key="code" :value="code">
+                          {{ scopeText(code) }}
+                        </option>
+                      </select>
                     </td>
-                    <td class="matrix-cell">
-                      <input
-                        type="checkbox"
-                        v-model="form.capabilities[m.moduleCode].requireWorkEmail"
-                        :disabled="!form.capabilities[m.moduleCode].assignable"
-                      />
-                    </td>
-                  </template>
-                </tr>
-                <tr v-if="!modules.length"><td colspan="4" class="empty">暂无已注册的数据模块</td></tr>
-              </tbody>
-            </table>
+                    <template v-if="m.supportAssignee">
+                      <td class="matrix-cell">
+                        <input type="checkbox" class="a-checkbox" v-model="form.capabilities[m.moduleCode].assignable" />
+                      </td>
+                      <td class="matrix-cell">
+                        <input
+                          type="checkbox"
+                          class="a-checkbox"
+                          v-model="form.capabilities[m.moduleCode].requireWorkEmail"
+                          :disabled="!form.capabilities[m.moduleCode].assignable"
+                        />
+                      </td>
+                    </template>
+                  </tr>
+                  <tr v-if="!modules.length"><td colspan="4"><EmptyState title="暂无已注册的数据模块" /></td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div class="perm-section">
@@ -104,6 +127,7 @@
               <label class="perm-menu">
                 <input
                   type="checkbox"
+                  class="a-checkbox"
                   :checked="isGroupAllChecked(group)"
                   :indeterminate="isGroupIndeterminate(group)"
                   @change="toggleGroup(group, ($event.target as HTMLInputElement).checked)"
@@ -114,6 +138,7 @@
                 <label class="perm-action">
                   <input
                     type="checkbox"
+                    class="a-checkbox"
                     :checked="isChecked(group.menu.permissionCode)"
                     @change="togglePermission(group.menu.permissionCode, ($event.target as HTMLInputElement).checked)"
                   />
@@ -122,6 +147,7 @@
                 <label v-for="action in group.actions" :key="action.permissionCode" class="perm-action">
                   <input
                     type="checkbox"
+                    class="a-checkbox"
                     :checked="isChecked(action.permissionCode)"
                     @change="togglePermission(action.permissionCode, ($event.target as HTMLInputElement).checked)"
                   />
@@ -130,13 +156,11 @@
               </div>
             </div>
           </div>
-          <div v-if="saveError" class="save-error">{{ saveError }}</div>
+          <p v-if="saveError" class="a-field-error" role="alert">{{ saveError }}</p>
         </div>
-        <div class="modal-footer">
-          <div class="actions">
-            <button @click="save" class="btn-save" :disabled="saving">{{ saving ? '保存中...' : '保存' }}</button>
-            <button @click="modalOpen = false" class="btn-cancel">取消</button>
-          </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="modalOpen = false">取消</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</button>
         </div>
       </div>
     </div>
@@ -165,7 +189,7 @@
     <ConfirmDialog
       :visible="!!deleteTarget"
       title="删除角色"
-      :message="`确定要删除角色「${deleteTarget?.roleName || ''}」吗？删除前必须先迁移该角色下的用户。`"
+      :message="'确定要删除角色「' + (deleteTarget?.roleName || '') + '」吗？删除前必须先迁移该角色下的用户。'"
       :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="doDelete"
@@ -179,6 +203,10 @@ import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
 
 interface RoleDetail {
   id: number
@@ -500,54 +528,24 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.header { display: flex; justify-content: space-between; align-items: center; }
-h1 { font-size: 22px; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; overflow: hidden; }
-.data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; }
-.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); }
-.code-cell { font-family: monospace; color: #555; }
-.badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-.badge.system { background: #e8f0ff; color: #2b4d9e; }
-.badge.custom { background: #eef3ee; color: #2f6b2f; }
-.btn-edit, .btn-del { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; margin-right: 4px; }
-.btn-del { color: red; border-color: #fcc; }
-.empty { text-align: center; color: #999; padding: 20px !important; }
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); width: 680px; max-width: 92vw; }
-.form-modal { display: flex; flex-direction: column; max-height: calc(100vh - 32px); padding: 0; }
-.form-modal .modal-header { background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 20px; flex-shrink: 0; }
-.form-modal .modal-header h2 { margin: 0; font-size: 16px; }
-.form-modal .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px; }
-.form-modal .modal-footer { border-top: 1px solid #eef3ee; padding: 12px 20px; flex-shrink: 0; }
-.form-modal .actions { display: flex; gap: 8px; justify-content: flex-end; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.field input, .field select { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }
-.checkbox-field label { font-weight: 400; display: flex; align-items: center; gap: 6px; }
-.checkbox-field input { width: auto; }
-.perm-section { margin-top: 16px; border-top: 1px solid var(--yq-gray-100); padding-top: 12px; }
-.matrix-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.matrix-table th { text-align: left; padding: 6px 8px; font-size: 12px; color: #888; border-bottom: 1px solid var(--yq-gray-200); font-weight: 600; }
-.matrix-table td { padding: 6px 8px; border-bottom: 1px solid var(--yq-gray-100); vertical-align: middle; }
-.matrix-select { width: 100%; padding: 6px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; background: #fff; }
-.matrix-cell { text-align: center; width: 110px; }
-.matrix-cell input[type='checkbox'] { width: auto; }
+.a-table { min-width: 1320px; }
+.checkbox-field .a-field-label { margin-bottom: 2px; }
+.perm-section { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .perm-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
-.perm-group { padding: 8px 0; border-bottom: 1px dashed var(--yq-gray-100); }
+.matrix-wrap { overflow-x: auto; }
+.matrix-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.matrix-table th { text-align: left; padding: 6px 8px; font-size: 12px; color: var(--ink-soft); border-bottom: 1px solid var(--line-strong); font-weight: 600; }
+.matrix-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.matrix-select { height: var(--control-h-sm); padding: 0 28px 0 9px; font-size: 12.5px; border-radius: var(--r-xs); }
+.matrix-cell { text-align: center; width: 110px; }
+.perm-group { padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .perm-menu { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .perm-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-left: 22px; margin-top: 6px; }
-.perm-action { font-size: 12px; color: #555; display: flex; align-items: center; gap: 4px; }
-.save-error { color: red; font-size: 13px; margin-top: 12px; }
-.btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
-.btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
-.perm-view { margin-top: 14px; border-top: 1px solid #eef3ee; padding-top: 12px; }
-.perm-view-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #2b3440; }
+.perm-action { font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; gap: 4px; }
+.perm-view { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.perm-view-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--ink); }
 .perm-view-group { margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.perm-view-module { flex-basis: 100%; font-size: 13px; font-weight: 600; color: #3d4a5a; margin-bottom: 2px; }
-.perm-view-child { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #5b6b7c; line-height: 1.8; }
+.perm-view-module { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--ink-muted); margin-bottom: 2px; }
+.perm-view-child { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); line-height: 1.8; }
 .perm-view-child input { margin: 0; }
 </style>

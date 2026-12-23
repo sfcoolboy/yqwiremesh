@@ -129,7 +129,7 @@ try {
     if (!d) return null
     const t = document.querySelector('.hscroll-track')
     const th = document.querySelector('.hscroll-thumb')
-    const w = document.querySelector('.table-wrap')
+    const w = document.querySelector('.a-table-wrap')
     const rd = d.getBoundingClientRect()
     return {
       h: Math.round(rd.height),
@@ -143,7 +143,7 @@ try {
   check('D1 吸底滚动条存在且高 18', !!dock && dock.h === 18, JSON.stringify(dock))
   check('D2 固定在视口底部', !!dock && dock.bottom === dock.vh, dock ? `${dock.bottom}/${dock.vh}` : '')
 
-  await admin.evaluate(() => { document.querySelector('.page-body').scrollTop = 99999 })
+  await admin.evaluate(() => { document.querySelector('.a-content').scrollTop = 99999 })
   await admin.waitForTimeout(250)
   const afterScroll = await admin.evaluate(() => {
     const d = document.querySelector('.hscroll-dock')
@@ -153,7 +153,7 @@ try {
   check('D3 页面滚动后仍吸底', afterScroll.exists && afterScroll.bottom === afterScroll.vh, JSON.stringify(afterScroll))
 
   const box = await admin.locator('.hscroll-thumb').boundingBox()
-  const before = await admin.evaluate(() => document.querySelector('.table-wrap').scrollLeft)
+  const before = await admin.evaluate(() => document.querySelector('.a-table-wrap').scrollLeft)
   if (box) {
     await admin.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await admin.mouse.down()
@@ -161,13 +161,13 @@ try {
     await admin.mouse.up()
   }
   await admin.waitForTimeout(250)
-  const after = await admin.evaluate(() => document.querySelector('.table-wrap').scrollLeft)
+  const after = await admin.evaluate(() => document.querySelector('.a-table-wrap').scrollLeft)
   check('D4 拖动滑块联动表格', before === 0 && after > 0, `${before} -> ${after}`)
 
-  await admin.evaluate(() => { document.querySelector('.table-wrap').scrollLeft = 0 })
+  await admin.evaluate(() => { document.querySelector('.a-table-wrap').scrollLeft = 0 })
   await admin.waitForTimeout(200)
   const thumbLeftBefore = await admin.evaluate(() => Math.round(document.querySelector('.hscroll-thumb').getBoundingClientRect().x))
-  await admin.evaluate(() => { document.querySelector('.table-wrap').scrollLeft = 300 })
+  await admin.evaluate(() => { document.querySelector('.a-table-wrap').scrollLeft = 300 })
   await admin.waitForTimeout(200)
   const thumbLeftAfter = await admin.evaluate(() => Math.round(document.querySelector('.hscroll-thumb').getBoundingClientRect().x))
   check('D5 表格滚动联动滑块', thumbLeftAfter > thumbLeftBefore, `${thumbLeftBefore} -> ${thumbLeftAfter}`)

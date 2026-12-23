@@ -1,29 +1,31 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <h1>
-        数据概览
-        <select v-model.number="overviewYear" class="month-select">
+  <div class="a-page">
+    <PageHeader title="数据概览" desc="询单、流量与搜索表现">
+      <label class="a-field" style="width: 130px">
+        <span class="a-field-label">年份</span>
+        <select v-model.number="overviewYear" class="a-select">
           <option v-for="y in availableYears" :key="y" :value="y">{{ y }}年</option>
         </select>
-      </h1>
-      <div class="stats-grid" v-if="canOverview">
-        <div class="stat-card"><strong>{{ stats.total ?? 0 }}</strong><span>询单总数</span></div>
-        <div class="stat-card sales-only" v-if="canOverview"><strong>{{ stats.mine ?? 0 }}</strong><span>我负责的</span></div>
-        <div class="stat-card"><strong>{{ overviewUv }}</strong><span>UV总数</span></div>
-        <div class="stat-card"><strong>{{ overviewPv }}</strong><span>PV总数</span></div>
-      </div>
-    </div>
-    <div class="page-body">
+      </label>
+    </PageHeader>
 
-    <div class="chart-section" v-if="canTraffic">
+    <div class="a-stack">
+      <div class="a-metrics" v-if="canOverview">
+        <div class="a-metric a-surface"><span class="a-metric-label">询单总数</span><div class="a-metric-value">{{ stats.total ?? 0 }}</div></div>
+        <div class="a-metric a-surface" v-if="canOverview"><span class="a-metric-label">我负责的</span><div class="a-metric-value">{{ stats.mine ?? 0 }}</div></div>
+        <div class="a-metric a-surface"><span class="a-metric-label">UV 总数</span><div class="a-metric-value">{{ overviewUv }}</div></div>
+        <div class="a-metric a-surface"><span class="a-metric-label">PV 总数</span><div class="a-metric-value">{{ overviewPv }}</div></div>
+      </div>
+
+
+    <div class="chart-section a-panel a-surface" v-if="canTraffic">
       <div class="chart-head">
         <h2 class="chart-title">
           流量统计
-          <select v-model.number="visitYear" class="month-select">
+          <select v-model.number="visitYear" class="a-select month-select">
             <option v-for="y in visitYears" :key="y" :value="y">{{ y }}年</option>
           </select>
-          <select v-if="visitPeriod === 'daily'" v-model.number="visitMonth" class="month-select">
+          <select v-if="visitPeriod === 'daily'" v-model.number="visitMonth" class="a-select month-select">
             <option v-for="m in monthOptions" :key="m" :value="m">{{ m }}月</option>
           </select>
         </h2>
@@ -64,15 +66,15 @@
         <svg class="line-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="visitLineAreaGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#1a7f37" stop-opacity="0.22" />
-              <stop offset="100%" stop-color="#1a7f37" stop-opacity="0" />
+              <stop offset="0%" class="area-stop" stop-opacity="0.22" />
+              <stop offset="100%" class="area-stop" stop-opacity="0" />
             </linearGradient>
           </defs>
           <path :d="visitAreaPath" fill="url(#visitLineAreaGradient)" />
           <polyline
             :points="visitLinePoints"
             fill="none"
-            stroke="#1a7f37"
+            class="line-stroke"
             stroke-width="2"
             vector-effect="non-scaling-stroke"
           />
@@ -109,14 +111,14 @@
       </div>
     </div>
 
-    <div class="chart-section" v-if="canInquiryStats">
+    <div class="chart-section a-panel a-surface" v-if="canInquiryStats">
       <div class="chart-head">
         <h2 class="chart-title">
           询单统计
-          <select v-model.number="selectedYear" class="month-select">
+          <select v-model.number="selectedYear" class="a-select month-select">
             <option v-for="y in availableYears" :key="y" :value="y">{{ y }}年</option>
           </select>
-          <select v-if="inquiryPeriod === 'daily'" v-model.number="selectedMonth" class="month-select">
+          <select v-if="inquiryPeriod === 'daily'" v-model.number="selectedMonth" class="a-select month-select">
             <option v-for="m in monthOptions" :key="m" :value="m">{{ m }}月</option>
           </select>
         </h2>
@@ -151,15 +153,15 @@
         <svg class="line-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="lineAreaGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#8B1A1A" stop-opacity="0.22" />
-              <stop offset="100%" stop-color="#8B1A1A" stop-opacity="0" />
+              <stop offset="0%" class="area-stop" stop-opacity="0.22" />
+              <stop offset="100%" class="area-stop" stop-opacity="0" />
             </linearGradient>
           </defs>
           <path :d="areaPath" fill="url(#lineAreaGradient)" />
           <polyline
             :points="linePoints"
             fill="none"
-            stroke="#8B1A1A"
+            class="line-stroke"
             stroke-width="2"
             vector-effect="non-scaling-stroke"
           />
@@ -196,7 +198,7 @@
       </div>
     </div>
 
-    <div class="chart-section" v-if="canSeo">
+    <div class="chart-section a-panel a-surface" v-if="canSeo">
       <div class="chart-head">
         <h2 class="chart-title">SEO 关键词</h2>
         <span class="chart-sub">来源：Google Search Console（近 28 天）</span>
@@ -222,7 +224,7 @@
       </div>
     </div>
 
-    <div class="chart-section" v-if="canAi">
+    <div class="chart-section a-panel a-surface" v-if="canAi">
       <div class="chart-head">
         <h2 class="chart-title">AI 来源</h2>
         <span class="chart-sub">近 30 天 · referrer 归因</span>
@@ -255,6 +257,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
 import { api } from '../../api'
 import type { DeviceSource } from '../../utils/device'
 import { hasPermission } from '../../utils/auth'
@@ -657,72 +660,62 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.page-header h1 { margin-bottom: 16px; }
-.page-header .stats-grid { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-h1 { font-size: 22px; margin-bottom: 20px; }
-h2 { font-size: 16px; margin-bottom: 20px; color: var(--yq-gray-800); }
-.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
-.stat-card { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 20px; text-align: center; }
-.stat-card.sales-only { border-left: 3px solid var(--yq-red); }
-.stat-card strong { display: block; font-size: 32px; color: var(--yq-red); }
-.stat-card span { font-size: 12px; color: #888; text-transform: uppercase; }
-.chart-section { background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; padding: 20px; margin-bottom: 24px; }
-.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.chart-head h2 { margin-bottom: 0; }
-.chart-title { display: flex; align-items: center; gap: 8px; }
-.month-select { padding: 4px 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-family: var(--font-sans); font-size: 13px; color: var(--yq-gray-800); background: #fff; cursor: pointer; }
-.month-select:focus { outline: none; border-color: var(--yq-red); }
-.chart-sub { font-size: 12px; color: #999; }
-.chart-head-right { display: flex; align-items: center; gap: 16px; }
-.chart-toggle { display: inline-flex; border: 1px solid var(--yq-gray-200); border-radius: 4px; overflow: hidden; }
-.chart-toggle button { padding: 5px 14px; border: none; background: #fff; font-size: 12px; color: #666; cursor: pointer; }
-.chart-toggle button + button { border-left: 1px solid var(--yq-gray-200); }
-.chart-toggle button.active { background: var(--yq-red); color: #fff; }
-.trend-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
-.trend-card { background: var(--yq-gray-50); border: 1px solid var(--yq-gray-100); border-radius: 6px; padding: 14px 16px; }
-.trend-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; }
-.trend-value { display: block; margin-top: 4px; font-size: 26px; color: var(--yq-gray-900); }
-.trend-value.up { color: #1a7f37; }
-.trend-value.down { color: #c0392b; }
-.trend-value.flat { color: #888; }
-.trend-hint { display: block; margin-top: 2px; font-size: 11px; color: #999; }
+.chart-section { padding: 18px 20px; margin-bottom: 0; }
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.chart-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.month-select { width: auto; height: var(--control-h-sm); padding: 0 28px 0 9px; font-size: 12.5px; border-radius: var(--r-xs); }
+.chart-sub { font-size: 12px; color: var(--ink-soft); }
+.chart-head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.chart-toggle { display: inline-flex; padding: 2px; border-radius: var(--r-sm); background: var(--groove-bg); border: 1px solid var(--glass-line-soft); }
+.chart-toggle button { height: 26px; padding: 0 12px; border-radius: var(--r-xs); font-size: 12px; color: var(--ink-muted); background: transparent; }
+.chart-toggle button.active { background: var(--pill-bg); color: var(--ink); box-shadow: var(--e1); font-weight: 650; }
+.trend-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.trend-card { background: var(--groove-bg); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; }
+.trend-label { font-size: 11px; color: var(--ink-soft); letter-spacing: .06em; }
+.trend-value { display: block; margin-top: 4px; font-family: var(--font-mono); font-size: 26px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.trend-value.up { color: var(--leaf-text); }
+.trend-value.down { color: var(--red-text); }
+.trend-value.flat { color: var(--ink-soft); }
+.trend-hint { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-faint); }
 .daily-chart { display: flex; align-items: flex-end; gap: 3px; padding-top: 8px; }
 .line-chart { position: relative; height: 220px; padding-bottom: 24px; }
 .line-svg { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - 24px); width: 100%; }
+.area-stop { stop-color: var(--blue); }
+.line-stroke { stroke: var(--blue); }
 .line-points { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - 24px); }
-.line-point { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--yq-red); transform: translate(-50%, 50%); box-shadow: 0 0 0 2px #fff; }
+.line-point { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); transform: translate(-50%, 50%); box-shadow: 0 0 0 2px var(--surface-solid); }
 .line-labels { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; }
-.line-label { position: absolute; transform: translateX(-50%); font-size: 9px; color: #999; white-space: nowrap; }
+.line-label { position: absolute; transform: translateX(-50%); font-size: 9px; color: var(--ink-faint); white-space: nowrap; }
 .day-bar-wrap { flex: 1; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
-.day-bar { width: 100%; max-width: 18px; background: var(--yq-red); border-radius: 2px 2px 0 0; min-height: 2px; transition: height 0.3s; }
-.day-bar.empty { background: var(--yq-gray-200); }
-.day-bar-value { font-size: 9px; font-weight: 600; color: var(--yq-gray-600); }
-.day-label { font-size: 9px; color: #999; white-space: nowrap; }
-@media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; } }
+.day-bar { width: 100%; max-width: 18px; background: var(--blue); border-radius: 2px 2px 0 0; min-height: 2px; transition: height .3s; }
+.day-bar.empty { background: var(--groove-bg); }
+.day-bar-value { font-size: 9px; font-weight: 600; color: var(--ink-muted); }
+.day-label { font-size: 9px; color: var(--ink-faint); white-space: nowrap; }
 .device-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.device-tabs button { padding: 5px 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; background: #fff; font-size: 12px; color: #666; cursor: pointer; }
-.device-tabs button.active { border-color: var(--yq-red); color: var(--yq-red); background: #fff5f5; }
-.device-tabs small { margin-left: 4px; color: #999; }
+.device-tabs button { height: 30px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--input-bg); font-size: 12px; color: var(--ink-muted); }
+.device-tabs button.active { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.device-tabs small { margin-left: 4px; color: var(--ink-soft); }
 .seo-list { display: flex; flex-direction: column; gap: 10px; }
 .seo-row { display: grid; grid-template-columns: 180px 1fr 56px 150px; align-items: center; gap: 12px; }
-.seo-query { font-size: 13px; color: var(--yq-gray-800); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seo-bar-wrap { height: 10px; background: var(--yq-gray-50); border-radius: 5px; overflow: hidden; }
-.seo-bar { height: 100%; background: var(--yq-red); border-radius: 5px; min-width: 2px; }
-.seo-clicks { font-size: 13px; font-weight: 600; color: var(--yq-gray-900); text-align: right; }
-.seo-meta { font-size: 11px; color: #999; text-align: right; }
-.seo-empty { padding: 24px 0; text-align: center; color: #999; font-size: 13px; }
+.seo-query { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seo-bar-wrap { height: 10px; background: var(--groove-bg); border-radius: 5px; overflow: hidden; }
+.seo-bar { height: 100%; background: var(--blue); border-radius: 5px; min-width: 2px; }
+.seo-clicks { font-size: 13px; font-weight: 600; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.seo-meta { font-size: 11px; color: var(--ink-soft); text-align: right; }
+.seo-empty { padding: 24px 0; text-align: center; color: var(--ink-soft); font-size: 13px; }
 .ai-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
-.ai-stat { background: var(--yq-gray-50); border: 1px solid var(--yq-gray-100); border-radius: 6px; padding: 12px 14px; }
-.ai-stat strong { display: block; font-size: 24px; line-height: 1.2; color: var(--yq-gray-900); }
-.ai-stat span { display: block; margin-top: 2px; font-size: 12px; color: #666; }
-.ai-stat small { display: block; margin-top: 2px; font-size: 11px; color: #999; }
+.ai-stat { background: var(--groove-bg); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; }
+.ai-stat strong { display: block; font-family: var(--font-mono); font-size: 24px; line-height: 1.2; color: var(--ink); }
+.ai-stat span { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-muted); }
+.ai-stat small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-faint); }
 .ai-row { grid-template-columns: 180px 1fr 56px 180px; }
 @media (max-width: 900px) {
   .ai-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ai-row { grid-template-columns: 1fr; gap: 6px; }
   .ai-row .seo-clicks, .ai-row .seo-meta { text-align: left; }
+  .trend-row { grid-template-columns: 1fr; }
+  .seo-row { grid-template-columns: 1fr 1fr; }
+  .seo-bar-wrap { grid-column: 1 / -1; }
+  .seo-meta { text-align: left; }
 }
 </style>

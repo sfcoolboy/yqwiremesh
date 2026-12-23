@@ -1,0 +1,41 @@
+/* 材质层：四种玻璃配方 + 槽 */
+.admin-shell .a-rail {
+  background: var(--rail-bg);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+.admin-shell .a-pill {
+  border: 1px solid var(--glass-line);
+  background: var(--pill-bg);
+  box-shadow: var(--e2), var(--edge-strong), var(--pill-inset);
+  backdrop-filter: blur(22px) saturate(1.18);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+}
+.admin-shell .a-float {
+  border: 1px solid var(--glass-line);
+  background: var(--float-bg);
+  box-shadow: var(--e3), var(--float-inset);
+  backdrop-filter: blur(28px) saturate(1.08);
+  -webkit-backdrop-filter: blur(28px) saturate(1.08);
+}
+.admin-shell .a-surface {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--edge), var(--e1);
+}
+.admin-shell .a-groove {
+  border: 1px solid var(--glass-line-soft);
+  background: var(--groove-bg);
+  box-shadow: var(--groove-inset);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .admin-shell .a-rail,
+  .admin-shell .a-pill,
+  .admin-shell .a-float {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .admin-shell .a-rail,
+  .admin-shell .a-float { background: var(--surface-solid); }
+}

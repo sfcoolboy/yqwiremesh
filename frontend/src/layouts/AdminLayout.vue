@@ -1,58 +1,112 @@
 <template>
-  <div class="admin-layout">
-    <aside class="sidebar">
-      <div class="sidebar-logo">源钧泉管理后台v1.0</div>
-      <nav class="sidebar-nav">
-        <template v-for="item in menus" :key="item.path">
-          <div v-if="item.children && item.children.length" class="nav-group">
-            <button
-              type="button"
-              class="nav-item nav-parent"
-              :class="{ active: isGroupActive(item) }"
-              :aria-expanded="isOpen(item)"
-              @click="toggleGroup(item.path)"
-            >
-              <img v-if="item.icon" :src="item.icon" :alt="item.label" class="nav-icon" />
-              <span class="nav-label">{{ item.label }}</span>
-              <span class="nav-caret" :class="{ open: isOpen(item) }">▾</span>
-            </button>
-            <div v-show="isOpen(item)" class="nav-children">
-              <RouterLink
-                v-for="child in item.children"
-                :key="child.path"
-                :to="child.path"
-                class="nav-item nav-child"
-                :class="{ active: isActive(child.path) }"
+  <div class="admin-shell" :class="{ 'is-mobile-open': mobileOpen }">
+    <aside class="a-rail">
+      <div class="a-rail-brand">
+        <span class="a-brand-mark" aria-hidden="true"><span class="a-brand-dot" /></span>
+        <div class="a-brand-text">
+          <div class="a-brand-name">源钧泉</div>
+          <div class="a-brand-sub">管理后台 v1.0</div>
+        </div>
+      </div>
+
+      <nav ref="navRef" class="a-rail-nav" aria-label="主导航">
+        <span ref="thumbRef" class="a-nav-thumb a-pill" aria-hidden="true" />
+        <div v-for="group in navGroups" :key="group.label" class="a-nav-group">
+          <div class="a-nav-group-title">{{ group.label }}</div>
+          <template v-for="item in group.items" :key="item.path">
+            <div v-if="item.children && item.children.length">
+              <button
+                type="button"
+                class="a-nav-item"
+                :class="{ 'is-active': isGroupActive(item) }"
+                :aria-expanded="isOpen(item)"
+                @click="toggleGroup(item.path)"
               >
-                <span class="nav-label">{{ child.label }}</span>
-              </RouterLink>
+                <img v-if="item.icon" :src="item.icon" :alt="item.label" class="a-nav-ico" />
+                <span class="a-nav-label">{{ item.label }}</span>
+                <span class="a-nav-caret" :class="{ 'is-open': isOpen(item) }">▾</span>
+              </button>
+              <div v-show="isOpen(item)" class="a-nav-children">
+                <RouterLink
+                  v-for="child in item.children"
+                  :key="child.path"
+                  :to="child.path"
+                  class="a-nav-item"
+                  :class="{ 'is-active': isActive(child.path) }"
+                >
+                  <span class="a-nav-label">{{ child.label }}</span>
+                </RouterLink>
+              </div>
             </div>
-          </div>
-          <RouterLink
-            v-else
-            :to="item.path"
-            class="nav-item"
-            :class="{ active: isActive(item.path) }"
-          >
-            <img v-if="item.icon" :src="item.icon" :alt="item.label" class="nav-icon" />
-            <span class="nav-label">{{ item.label }}</span>
-          </RouterLink>
-        </template>
+            <RouterLink
+              v-else
+              :to="item.path"
+              class="a-nav-item"
+              :class="{ 'is-active': isActive(item.path) }"
+            >
+              <img v-if="item.icon" :src="item.icon" :alt="item.label" class="a-nav-ico" />
+              <span class="a-nav-label">{{ item.label }}</span>
+            </RouterLink>
+          </template>
+        </div>
       </nav>
-      <div class="sidebar-footer">
-        <span>{{ user?.displayName }} ({{ roleLabel }})</span>
-        <button @click="logout" class="logout-btn">退出登录</button>
+
+      <div class="a-rail-foot">
+        <span>v1.0</span>
+        <RouterLink to="/">返回官网</RouterLink>
       </div>
     </aside>
-    <main class="main-content">
-      <router-view />
-    </main>
+
+    <div v-if="mobileOpen" class="a-rail-scrim" aria-hidden="true" @click="mobileOpen = false" />
+
+    <div class="a-workspace">
+      <header class="a-topbar">
+        <button type="button" class="a-icon-btn a-topbar-toggle" aria-label="打开导航" @click="mobileOpen = true">
+          <span aria-hidden="true">☰</span>
+        </button>
+        <div class="a-crumbs" aria-label="当前位置">
+          <span>{{ currentGroup }}</span>
+          <span class="a-crumb-sep" aria-hidden="true">›</span>
+          <span class="a-crumb-current">{{ currentLabel }}</span>
+        </div>
+        <div class="a-topbar-spacer" />
+        <button
+          ref="chipRef"
+          type="button"
+          class="a-user-chip"
+          aria-haspopup="menu"
+          :aria-expanded="menuOpen"
+          @click="toggleMenu"
+        >
+          <span class="a-avatar" aria-hidden="true">{{ initial }}</span>
+          <span class="a-user-meta">
+            <span class="a-user-name">{{ user?.displayName || user?.username }}</span>
+            <span class="a-user-role">{{ roleLabel }}</span>
+          </span>
+          <span style="color: var(--ink-soft); font-size: 11px" aria-hidden="true">▾</span>
+        </button>
+
+        <div v-if="menuOpen" ref="popRef" class="a-menu-pop a-float" role="menu">
+          <div class="a-menu-head">
+            <div style="font-weight: 680">{{ user?.displayName || user?.username }}</div>
+            <div class="soft" style="font-size: 12px">@{{ user?.username }} · {{ roleLabel }}</div>
+          </div>
+          <RouterLink to="/" class="a-menu-item" role="menuitem">返回官网</RouterLink>
+          <button type="button" class="a-menu-item is-danger" role="menuitem" @click="logout">退出登录</button>
+        </div>
+      </header>
+
+      <main class="a-content">
+        <RouterView />
+      </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import '../styles/admin/index.css'
 import { api, clearToken } from '../api'
 import {
   ADMIN_MENUS,
@@ -65,14 +119,69 @@ import {
 } from '../utils/auth'
 
 const router = useRouter()
+const route = useRoute()
+
 const user = computed(() => getCurrentUser())
-const roleLabel = computed(() => user.value.roleName || user.value.role || '')
+const roleLabel = computed(() => user.value?.roleName || user.value?.role || '')
+const initial = computed(() => {
+  const name = user.value?.displayName || user.value?.username || '?'
+  return name.trim().slice(0, 1).toUpperCase()
+})
+
 const menus = computed(() => ADMIN_MENUS.filter((item) => hasPermission(item.permission)))
+
+const GROUP_ORDER = ['概览', '运营', '内容', '资源', '系统']
+const GROUP_OF: Record<string, string> = {
+  '/admin/dashboard': '概览',
+  '/admin/inquiries': '运营',
+  '/admin/categories': '内容',
+  '/admin/navigation': '内容',
+  '/admin/faq': '内容',
+  '/admin/pages': '内容',
+  '/admin/products': '内容',
+  '/admin/news': '内容',
+  '/admin/home-news': '内容',
+  '/admin/image-manager': '资源',
+  '/admin/docs': '资源',
+  '/admin/users': '系统',
+  '/admin/roles': '系统',
+  '/admin/content': '系统',
+  '/admin/email-settings': '系统',
+  '/admin/audit-logs': '系统',
+}
+
+const navGroups = computed(() => {
+  const map = new Map<string, AdminMenuItem[]>()
+  for (const item of menus.value) {
+    const group = GROUP_OF[item.path] || '系统'
+    const list = map.get(group) || []
+    list.push(item)
+    map.set(group, list)
+  }
+  return GROUP_ORDER.filter((label) => map.has(label)).map((label) => ({
+    label,
+    items: map.get(label) || [],
+  }))
+})
+
+function menuForPath(path: string): AdminMenuItem | null {
+  for (const item of ADMIN_MENUS) {
+    if (path === item.path || path.startsWith(item.path + '/')) return item
+    for (const child of item.children || []) {
+      if (path === child.path || path.startsWith(child.path + '/')) return item
+    }
+  }
+  return null
+}
+
+const currentMenu = computed(() => menuForPath(route.path))
+const currentLabel = computed(() => currentMenu.value?.label || '管理后台')
+const currentGroup = computed(() => (currentMenu.value ? GROUP_OF[currentMenu.value.path] || '系统' : '系统'))
 
 const expanded = ref<Record<string, boolean>>({})
 
 function isActive(path: string): boolean {
-  return router.currentRoute.value.path === path || router.currentRoute.value.path.startsWith(path + '/')
+  return route.path === path || route.path.startsWith(path + '/')
 }
 
 function isGroupActive(item: AdminMenuItem): boolean {
@@ -85,64 +194,104 @@ function isOpen(item: AdminMenuItem): boolean {
 
 function toggleGroup(path: string): void {
   expanded.value[path] = !expanded.value[path]
+  nextTick(syncThumb)
 }
 
+const mobileOpen = ref(false)
+
+const navRef = ref<HTMLElement | null>(null)
+const thumbRef = ref<HTMLElement | null>(null)
+
+function syncThumb(): void {
+  const nav = navRef.value
+  const thumb = thumbRef.value
+  if (!nav || !thumb) return
+  const active = nav.querySelector<HTMLElement>('.a-nav-item.is-active')
+  if (!active) {
+    thumb.classList.remove('is-on')
+    return
+  }
+  const rect = active.getBoundingClientRect()
+  const navRect = nav.getBoundingClientRect()
+  const top = rect.top - navRect.top + nav.scrollTop
+  thumb.style.transform = `translateY(${top}px)`
+  thumb.style.height = `${rect.height}px`
+  thumb.classList.add('is-on')
+}
+
+const chipRef = ref<HTMLElement | null>(null)
+const popRef = ref<HTMLElement | null>(null)
+const menuOpen = ref(false)
+
+function openMenu(): void {
+  menuOpen.value = true
+  document.addEventListener('pointerdown', onOutside, true)
+  document.addEventListener('keydown', onMenuKey)
+}
+
+function closeMenu(refocus = false): void {
+  menuOpen.value = false
+  document.removeEventListener('pointerdown', onOutside, true)
+  document.removeEventListener('keydown', onMenuKey)
+  if (refocus) chipRef.value?.focus()
+}
+
+function toggleMenu(): void {
+  if (menuOpen.value) closeMenu()
+  else openMenu()
+}
+
+function onOutside(event: PointerEvent): void {
+  const target = event.target as Node
+  if (chipRef.value?.contains(target) || popRef.value?.contains(target)) return
+  closeMenu()
+}
+
+function onMenuKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape') closeMenu(true)
+}
+
+let observer: ResizeObserver | null = null
+
 watch(
-  () => router.currentRoute.value.path,
+  () => route.path,
   () => {
+    mobileOpen.value = false
+    closeMenu()
     for (const item of ADMIN_MENUS) {
-      if (item.children?.some((child) => isActive(child.path))) {
-        expanded.value[item.path] = true
-      }
+      if (item.children?.some((child) => isActive(child.path))) expanded.value[item.path] = true
     }
+    nextTick(syncThumb)
   },
   { immediate: true }
 )
 
-function logout() {
+function logout(): void {
+  closeMenu()
   clearToken()
   clearCurrentUser()
   router.push('/admin/login')
 }
 
 onMounted(async () => {
-  // 升级兼容：旧登录态没有 permissions 字段时，用 /auth/me 刷新一次。
   const current = getCurrentUser()
-  if (!current.permissions || !current.permissions.length) {
+  if (!current?.permissions || !current.permissions.length) {
     try {
       const fresh = (await api.auth.me()) as AuthUser
       saveCurrentUser(fresh)
     } catch {
-      // 401 时 request 层会跳转登录页。
+      // 401 时请求层会跳转登录页
     }
   }
+  nextTick(syncThumb)
+  observer = new ResizeObserver(() => syncThumb())
+  if (navRef.value) observer.observe(navRef.value)
+  window.addEventListener('resize', syncThumb)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('resize', syncThumb)
+  closeMenu()
 })
 </script>
-
-<style scoped>
-.admin-layout { display: block; min-height: 100vh; }
-.sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 220px; background: var(--yq-red); color: #fff; padding: 20px 0; display: flex; flex-direction: column; }
-.sidebar-logo { font-size: 18px; font-weight: 700; color: #fff; padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.25); }
-.sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
-.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: rgba(255,255,255,0.85); text-decoration: none; font-size: 14px; transition: all 0.15s; }
-.nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; }
-.nav-item { position: relative; }
-.nav-parent { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
-.nav-caret { flex: 0 0 auto; font-size: 11px; opacity: .8; transition: transform .2s ease; }
-.nav-caret.open { transform: rotate(180deg); }
-.nav-children { padding: 2px 0 4px; }
-.nav-child { padding-left: 48px; font-size: 13px; color: rgba(255,255,255,0.78); }
-.nav-child.active { font-weight: 600; }
-/* 激活态左侧指示条用伪元素绘制，不占布局，保证所有菜单文字左对齐一致 */
-.nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #fff; }
-/* 图标列固定宽度，保证所有菜单文字起始位置左对齐一致，尺寸不随压缩变化 */
-.nav-icon { flex: 0 0 18px; width: 18px; height: 18px; display: block; }
-.nav-label { flex: 1; }
-.sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.25); font-size: 12px; color: rgba(255,255,255,0.9); }
-.sidebar-footer span { display: block; margin-bottom: 8px; }
-.logout-btn { background: transparent; border: 1px solid rgba(255,255,255,0.5); color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; }
-.logout-btn:hover { background: rgba(255,255,255,0.2); border-color: #fff; }
-/* 有界 flex 列（需求 13）：页面名称区固定，内容区在页面内部独立滚动 */
-.main-content { background: var(--yq-gray-50); padding: 0; margin-left: 220px; height: 100vh; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-@media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; padding: 16px; } }
-</style>

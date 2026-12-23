@@ -1,89 +1,141 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div class="header"><h1>用户管理</h1><button v-if="canCreate" @click="openModal()" class="btn-add">+ 添加用户</button></div>
+  <div class="a-page">
+    <PageHeader title="用户管理" desc="维护后台账号、角色与启用状态">
+      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="openModal()">新增用户</button>
+    </PageHeader>
+
+    <div class="a-stack">
+      <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
+
+      <Panel title="用户列表" :meta="`共 ${users.length} 条`">
+        <template #tools>
+          <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
+        </template>
+
+        <div class="a-table-wrap">
+          <table class="a-table">
+            <thead>
+              <tr>
+                <th>用户名</th>
+                <th>姓名</th>
+                <th>工号</th>
+                <th>工作邮箱</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="u in pagedUsers" :key="u.id">
+                <td>{{ u.username }}</td>
+                <td>{{ u.displayName || '—' }}</td>
+                <td>{{ u.employeeNumber || '—' }}</td>
+                <td>
+                  <a v-if="u.workEmail" :href="`mailto:${u.workEmail}`" class="a-link a-cell-ellipsis">{{ u.workEmail }}</a>
+                  <span v-else class="soft">—</span>
+                </td>
+                <td>{{ u.roleName || roleLabel(u.role) }}</td>
+                <td>
+                  <StatusTag :tone="u.active ? 'ok' : 'danger'">{{ u.active ? '启用' : '禁用' }}</StatusTag>
+                </td>
+                <td class="col-actions">
+                  <div class="a-row-actions">
+                    <button v-if="canView" type="button" class="a-btn a-btn-text" @click="openView(u)">查看</button>
+                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="openModal(u)">编辑</button>
+                    <button v-if="canEdit && u.id !== currentUserId" type="button" class="a-btn a-btn-text" @click="openPwdModal(u)">重置密码</button>
+                    <button v-if="canDelete && u.id !== currentUserId" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(u)">删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!users.length">
+                <td colspan="7">
+                  <EmptyState title="还没有用户" desc="点右上角「新增用户」开始" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <Pagination :page="page" :pages="pages" :total="users.length" @prev="prevPage" @next="nextPage" />
+      </Panel>
     </div>
-    <div class="page-body">
-    <table class="data-table">
-      <thead><tr><th>用户名</th><th>姓名</th><th>工号</th><th>工作邮箱</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
-      <tbody>
-        <tr v-for="u in pagedUsers" :key="u.id">
-          <td>{{ u.username }}</td>
-          <td>{{ u.displayName || '—' }}</td>
-          <td>{{ u.employeeNumber || '—' }}</td>
-          <td class="email-cell">
-            <a v-if="u.workEmail" :href="`mailto:${u.workEmail}`">{{ u.workEmail }}</a>
-            <span v-else>—</span>
-          </td>
-          <td>{{ u.roleName || roleLabel(u.role) }}</td>
-          <td><span class="badge" :class="u.active ? 'active' : 'inactive'">{{ u.active ? '启用' : '禁用' }}</span></td>
-          <td>
-            <button v-if="canView" @click="openView(u)" class="btn-edit">查看</button>
-            <button v-if="canEdit" @click="openModal(u)" class="btn-edit">编辑</button>
-            <button v-if="canEdit && u.id !== currentUserId" @click="openPwdModal(u)" class="btn-pwd">重置密码</button>
-            <button v-if="canDelete && u.id !== currentUserId" @click="requestDelete(u)" class="btn-del">删除</button>
-          </td>
-        </tr>
-        <tr v-if="!users.length"><td colspan="7" class="empty">暂无用户</td></tr>
-      </tbody>
-    </table>
-    <PaginationBar :page="page" :pages="pages" :total="users.length" @prev="prevPage" @next="nextPage" />
-    </div>
-    <div v-if="modalOpen" class="modal-overlay">
-      <div class="modal form-modal">
-        <div class="modal-header">
-          <h2>{{ editing?.id ? '编辑用户' : '添加用户' }}</h2>
+
+    <div v-if="modalOpen" class="a-modal-overlay" @click.self="modalOpen = false">
+      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+        <div class="a-modal-head">
+          <h2 id="user-modal-title" class="a-modal-title">{{ editing?.id ? '编辑用户' : '新增用户' }}</h2>
+          <p class="a-modal-sub">保存后立即生效</p>
         </div>
-        <div class="modal-body">
-        <div class="field"><label>用户名 *</label><input v-model="form.username" /></div>
-        <div class="field"><label>姓名</label><input v-model="form.displayName" /></div>
-        <div class="field"><label>工号</label><input v-model="form.employeeNumber" maxlength="50" /></div>
-        <div class="field">
-          <label>工作邮箱{{ selectedRoleRequireEmail ? ' *' : '' }}</label>
-          <input v-model="form.workEmail" type="email" maxlength="150" placeholder="name@yqwiremesh.com" />
-        </div>
-        <div class="field"><label>角色</label>
-          <select v-model="form.roleId">
-            <option v-for="r in roleOptions" :key="r.id" :value="r.id">{{ r.roleName }}</option>
-          </select>
-        </div>
-        <div class="field"><label>状态</label>
-          <select v-model="form.active">
-            <option :value="true">启用</option>
-            <option :value="false">停用</option>
-          </select>
-        </div>
-        <div class="field"><label>密码{{ editing?.id ? '（留空不修改）' : ' *' }}</label><input v-model="form.password" type="password" /></div>
-        <div v-if="saveError" class="save-error">{{ saveError }}</div>
-        </div>
-        <div class="modal-footer">
-          <div class="actions">
-            <button @click="save" class="btn-save">{{ saving ? '保存中...' : '保存' }}</button>
-            <button @click="modalOpen = false" class="btn-cancel">取消</button>
-        </div>
-        </div>
-      </div>
-    </div>
-    <div v-if="pwdModalOpen" class="modal-overlay">
-      <div class="modal pwd-modal">
-        <div class="modal-header">
-          <h2>重置密码</h2>
-        </div>
-        <div class="modal-body">
-          <p class="pwd-info">{{ pwdTarget?.displayName || pwdTarget?.username }}</p>
-          <div class="field"><label>新密码 *</label><input v-model="newPassword" type="password" placeholder="至少 6 位" /></div>
-          <div class="field"><label>确认新密码 *</label><input v-model="confirmPassword" type="password" /></div>
-          <div v-if="pwdError" class="error">{{ pwdError }}</div>
-          <div v-if="pwdSuccess" class="success">密码已重置</div>
-        </div>
-        <div class="modal-footer">
-          <div class="actions">
-            <button @click="confirmResetPassword" class="btn-save" :disabled="resetting">{{ resetting ? '处理中...' : '确定重置' }}</button>
-            <button @click="closePwdModal" class="btn-cancel">取消</button>
+        <div class="a-modal-body">
+          <div class="a-form-grid">
+            <label class="a-field">
+              <span class="a-field-label">用户名 <span class="req">*</span></span>
+              <input v-model="form.username" class="a-input" autocomplete="off" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">姓名</span>
+              <input v-model="form.displayName" class="a-input" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">工号</span>
+              <input v-model="form.employeeNumber" class="a-input" maxlength="50" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">工作邮箱{{ selectedRoleRequireEmail ? ' *' : '' }}</span>
+              <input v-model="form.workEmail" class="a-input" type="email" maxlength="150" placeholder="name@yqwiremesh.com" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">角色</span>
+              <select v-model="form.roleId" class="a-select">
+                <option v-for="r in roleOptions" :key="r.id" :value="r.id">{{ r.roleName }}</option>
+              </select>
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">状态</span>
+              <select v-model="form.active" class="a-select">
+                <option :value="true">启用</option>
+                <option :value="false">禁用</option>
+              </select>
+            </label>
+            <label class="a-field is-wide">
+              <span class="a-field-label">密码{{ editing?.id ? '（留空不修改）' : ' *' }}</span>
+              <input v-model="form.password" class="a-input" type="password" autocomplete="new-password" />
+            </label>
           </div>
+          <p v-if="saveError" class="a-field-error" role="alert">{{ saveError }}</p>
+        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="modalOpen = false">取消</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</button>
         </div>
       </div>
     </div>
+
+    <div v-if="pwdModalOpen" class="a-modal-overlay" @click.self="closePwdModal">
+      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="pwd-modal-title">
+        <div class="a-modal-head">
+          <h2 id="pwd-modal-title" class="a-modal-title">重置密码</h2>
+          <p class="a-modal-sub">{{ pwdTarget?.displayName || pwdTarget?.username }}</p>
+        </div>
+        <div class="a-modal-body">
+          <label class="a-field">
+            <span class="a-field-label">新密码 <span class="req">*</span></span>
+            <input v-model="newPassword" class="a-input" type="password" autocomplete="new-password" placeholder="至少 6 位" />
+          </label>
+          <label class="a-field" style="margin-top: 12px">
+            <span class="a-field-label">确认新密码 <span class="req">*</span></span>
+            <input v-model="confirmPassword" class="a-input" type="password" autocomplete="new-password" />
+          </label>
+          <p v-if="pwdError" class="a-field-error" role="alert">{{ pwdError }}</p>
+          <p v-if="pwdSuccess" class="a-success-text">密码已重置</p>
+        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="closePwdModal">取消</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="resetting" @click="confirmResetPassword">{{ resetting ? '处理中…' : '确定重置' }}</button>
+        </div>
+      </div>
+    </div>
+
     <DetailDialog
       :visible="!!viewTarget"
       title="用户详情"
@@ -106,7 +158,11 @@ import { ref, computed, onMounted } from 'vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
-import PaginationBar from '../../components/PaginationBar.vue'
+import PageHeader from '../../components/Admin/PageHeader.vue'
+import Panel from '../../components/Admin/Panel.vue'
+import StatusTag from '../../components/Admin/StatusTag.vue'
+import EmptyState from '../../components/Admin/EmptyState.vue'
+import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
 
@@ -121,6 +177,7 @@ const modalOpen = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
 const saveError = ref('')
+const pageError = ref('')
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
 const viewTarget = ref<any>(null)
@@ -152,9 +209,14 @@ const roleOptions = ref<any[]>([])
 const selectedRoleRequireEmail = computed(() => !!roleOptions.value.find((r: any) => r.id === form.value.roleId)?.requireWorkEmail)
 
 async function load() {
-  users.value = await api.users.list()
-  roleOptions.value = await api.users.roleOptions()
-  resetPage()
+  pageError.value = ''
+  try {
+    users.value = await api.users.list()
+    roleOptions.value = await api.users.roleOptions()
+    resetPage()
+  } catch (err: any) {
+    pageError.value = '加载失败：' + err.message
+  }
 }
 
 function defaultRoleId(): number {
@@ -271,7 +333,8 @@ async function doDelete() {
     deleteTarget.value = null
     await load()
   } catch (err: any) {
-    alert('删除失败: ' + err.message)
+    pageError.value = '删除失败: ' + err.message
+    deleteTarget.value = null
   } finally {
     deleting.value = false
   }
@@ -284,83 +347,3 @@ function roleLabel(r: string) {
 
 onMounted(load)
 </script>
-
-<style scoped>
-.page { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-.page-header { flex-shrink: 0; background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%); padding: 14px 24px; }
-.page-header .header { margin-bottom: 0; }
-.page-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; }
-.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-h1 { font-size: 22px; }
-.btn-add { background: var(--yq-red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--yq-gray-200); border-radius: 6px; overflow: hidden; }
-.data-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--yq-gray-200); font-size: 12px; color: #888; }
-.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--yq-gray-100); }
-.email-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.email-cell a { color: var(--yq-red); text-decoration: none; }
-.email-cell a:hover { text-decoration: underline; }
-.btn-edit, .btn-del { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; margin-right: 4px; }
-.btn-del { color: red; border-color: #fcc; }
-.btn-pwd { padding: 4px 10px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; margin-right: 4px; }
-.btn-pwd:hover { border-color: var(--yq-red); color: var(--yq-red); }
-.pwd-info { font-size: 13px; color: #666; margin-bottom: 14px; }
-.error { color: red; font-size: 13px; margin-bottom: 12px; }
-.success { color: #155724; font-size: 13px; margin-bottom: 12px; }
-.badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-.badge.active { background: #d4edda; color: #155724; }
-.badge.inactive { background: var(--yq-gray-200); color: #666; }
-.empty { text-align: center; color: #999; padding: 20px !important; }
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; padding: 24px; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); width: 420px; max-width: 90vw; }
-.modal h2 { margin-bottom: 16px; }
-.form-modal {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 32px);
-  padding: 0;
-}
-.form-modal .modal-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 24px;
-}
-.form-modal .actions { flex-shrink: 0; }
-.form-modal .modal-header {
-  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
-  padding: 14px 20px;
-  flex-shrink: 0;
-}
-.form-modal .modal-header h2 { margin: 0; }
-.form-modal .modal-footer {
-  border-top: 1px solid #eef3ee;
-  padding: 12px 20px;
-  flex-shrink: 0;
-}
-.form-modal .modal-footer .actions { margin-top: 0; justify-content: flex-end; }
-.pwd-modal {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-.pwd-modal .modal-body { padding: 0 24px 24px; }
-.pwd-modal .modal-header {
-  background: linear-gradient(180deg, #e8f0ff 0%, #f3f7ff 100%);
-  padding: 14px 20px;
-  flex-shrink: 0;
-}
-.pwd-modal .modal-header h2 { margin: 0; }
-.pwd-modal .modal-footer {
-  border-top: 1px solid #eef3ee;
-  padding: 12px 20px;
-  flex-shrink: 0;
-}
-.pwd-modal .modal-footer .actions { margin-top: 0; justify-content: flex-end; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.field input, .field select { width: 100%; padding: 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 14px; }
-.save-error { color: red; font-size: 13px; margin-bottom: 12px; }
-.actions { display: flex; gap: 8px; margin-top: 16px; }
-.btn-save { background: var(--yq-red); color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
-.btn-cancel { background: var(--yq-gray-200); border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
-</style>
