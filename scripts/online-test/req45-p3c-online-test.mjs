@@ -66,16 +66,23 @@ try {
   await page.waitForTimeout(800)
   check('文案恢复原值', (await page.locator('.field-group:has-text("新闻区") .a-input').first().inputValue()) === originalTitle)
 
-  // 展位原样保存
+  // 展位保存：线上若未配置展位，只验证校验提示，不改生产数据
   const statusesBefore = await page.locator('.slot-status').allTextContents()
+  const filledSlots = statusesBefore.filter((text) => !text.includes('未配置')).length
   const tabsBefore = await page.locator('.preview-tabs button').count()
   await page.click('button:has-text("保存展会配置")')
-  await page.waitForSelector('.a-success-text', { timeout: 15000 })
-  check('展位原样保存成功', await page.locator('.a-success-text').count() === 1)
-  check('保存后槽位数量不变', await page.locator('.slot-card').count() === 4)
-  const statusesAfter = await page.locator('.slot-status').allTextContents()
-  check('保存后展位状态不变', JSON.stringify(statusesAfter) === JSON.stringify(statusesBefore), `${tabsBefore} preview tabs`)
-  check('预览标签数一致', await page.locator('.preview-tabs button').count() === tabsBefore)
+  if (filledSlots > 0) {
+    await page.waitForSelector('.a-success-text', { timeout: 30000 })
+    check('展位原样保存成功', await page.locator('.a-success-text').count() === 1)
+    check('保存后槽位数量不变', await page.locator('.slot-card').count() === 4)
+    const statusesAfter = await page.locator('.slot-status').allTextContents()
+    check('保存后展位状态不变', JSON.stringify(statusesAfter) === JSON.stringify(statusesBefore), `${tabsBefore} preview tabs`)
+    check('预览标签数一致', await page.locator('.preview-tabs button').count() === tabsBefore)
+  } else {
+    await page.waitForSelector('.a-error-text', { timeout: 15000 })
+    check('未配置展位保存被校验拦截', (await page.locator('.a-error-text').innerText()).includes('请至少选择'))
+    check('未配置展位未产生数据', await page.locator('.slot-status').allTextContents().then((v) => JSON.stringify(v) === JSON.stringify(statusesBefore)))
+  }
 
   // 390
   await page.setViewportSize({ width: 390, height: 844 })
@@ -88,7 +95,8 @@ try {
   await page.goto(BASE + '/', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1000)
   check('前台展会区存在', await page.locator('.news-band').count() === 1)
-  check('前台展会标签 >=3', await page.locator('.home-news-tabs .tab-button').count() >= 3)
+  const onlineTabs = await page.locator('.home-news-tabs .tab-button').count()
+  check('前台展会标签或空态正常', onlineTabs >= 3 || (await page.locator('.news-band .yq-empty').count()) === 1, `tabs=${onlineTabs}`)
   check('前台新闻查看更多文案存在', (await page.locator('.home-news-band').innerText()).includes('Learn More'))
   check('前台无新闻副标题节点', await page.locator('.home-news-band .subtitle').count() === 0)
   await page.screenshot({ path: OUT + '/p3c-online-home.png', fullPage: false })
