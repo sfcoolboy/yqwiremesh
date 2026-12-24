@@ -75,10 +75,10 @@ export interface AdminMenuItem {
 export const ADMIN_MENUS: AdminMenuItem[] = [
   { path: '/admin/dashboard', label: '数据看板', permission: 'dashboard.view', icon: '/icons/01_dashboard.svg' },
   { path: '/admin/inquiries', label: '询单管理', permission: 'inquiry.view', icon: '/icons/02_inquiry.svg' },
-  { path: '/admin/categories', label: '类目管理', permission: 'category.view', icon: '/icons/03_category.svg' },
-  { path: '/admin/pages', label: '页面管理', permission: 'page.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/products', label: '产品管理', permission: 'product.view', icon: '/icons/04_product.svg' },
   { path: '/admin/news', label: '新闻管理', permission: 'news.view', icon: '/icons/05_news.svg' },
+  { path: '/admin/categories', label: '类目管理', permission: 'category.view', icon: '/icons/03_category.svg' },
+  { path: '/admin/pages', label: '页面管理', permission: 'page.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/image-manager', label: '图片管理', permission: 'image.view', icon: '/icons/06_image.svg' },
   { path: '/admin/docs', label: '资料库', permission: 'docs.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/users', label: '用户管理', permission: 'user.view', icon: '/icons/08_users.svg' },

@@ -35,7 +35,7 @@
         <div v-else class="toc-empty">本文档暂无标题</div>
       </aside>
 
-      <section class="article-wrap a-surface" @scroll="onScroll">
+      <section class="article-wrap a-surface">
         <div v-if="loading" class="reader-state">加载中…</div>
         <div v-if="errorMsg" class="reader-state is-error">
           <span>{{ errorMsg }}</span>
@@ -59,7 +59,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
@@ -94,8 +94,10 @@ const activeIndex = ref(-1)
 const loading = ref(true)
 const errorMsg = ref('')
 const previewImg = ref<string | null>(null)
-const articleWrap = ref<HTMLElement | null>(null)
 const articleEl = ref<HTMLElement | null>(null)
+let scrollRoot: HTMLElement | null = null
+let scrollTarget: number | null = null
+let scrollTimer: number | undefined
 const downloading = ref(false)
 const downloadError = ref('')
 const canDownload = computed(() => hasPermission('docs.download'))
@@ -149,22 +151,34 @@ function assignHeadingIds() {
 function scrollTo(index: number) {
   const element = document.getElementById('doc-h-' + index)
   if (element) {
-    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    scrollTarget = index
     activeIndex.value = index
+    window.clearTimeout(scrollTimer)
+    scrollTimer = window.setTimeout(() => { scrollTarget = null }, 1200)
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 }
 
 function onScroll() {
-  const wrap = articleWrap.value
-  if (!wrap) return
+  if (scrollTarget !== null) {
+    activeIndex.value = scrollTarget
+    return
+  }
+  if (!scrollRoot) return
   const nodes = articleEl.value?.querySelectorAll('h1, h2, h3')
   if (!nodes || !nodes.length) return
-  const top = wrap.getBoundingClientRect().top + 72
+  const top = scrollRoot.getBoundingClientRect().top + 72
   let current = 0
   nodes.forEach((node, index) => {
     if (node.getBoundingClientRect().top <= top) current = index
   })
   activeIndex.value = current
+}
+
+function bindScroll() {
+  scrollRoot = document.querySelector('.a-content') as HTMLElement | null
+  if (scrollRoot) scrollRoot.addEventListener('scroll', onScroll, { passive: true })
+  else window.addEventListener('scroll', onScroll)
 }
 
 function onArticleClick(event: MouseEvent) {
@@ -220,7 +234,16 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  bindScroll()
+})
+
+onBeforeUnmount(() => {
+  window.clearTimeout(scrollTimer)
+  if (scrollRoot) scrollRoot.removeEventListener('scroll', onScroll)
+  else window.removeEventListener('scroll', onScroll)
+})
 </script>
 
 
@@ -282,8 +305,8 @@ h1 { font-size: 20px; margin: 0; word-break: break-all; }
 <style scoped>
 .reader-page { display: flex; flex-direction: column; gap: 4px; }
 .reader-back { align-self: flex-start; padding-left: 0; }
-.reader-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; height: calc(100vh - 262px); min-height: 460px; align-items: stretch; }
-.toc { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); overflow-y: auto; }
+.reader-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.toc { position: sticky; top: 16px; align-self: start; min-width: 0; max-height: calc(100vh - 190px); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); overflow-y: auto; }
 .toc-head { display: none; }
 .toc-list { list-style: none; margin: 0; padding: 0; }
 .toc-item { padding: 6px 10px; border-left: 2px solid transparent; border-radius: var(--r-xs); color: var(--ink-muted); font-size: 12.5px; line-height: 1.45; cursor: pointer; }
@@ -292,12 +315,12 @@ h1 { font-size: 20px; margin: 0; word-break: break-all; }
 .toc-item.lv2 { padding-left: 22px; }
 .toc-item.lv3 { padding-left: 34px; font-size: 12px; }
 .toc-empty { padding: 6px 10px; color: var(--ink-muted); font-size: 12px; }
-.article-wrap { min-width: 0; padding: 24px 28px 48px; border: 1px solid var(--line); border-radius: var(--r-md); overflow-y: auto; }
+.article-wrap { min-width: 0; padding: 24px 28px 48px; border: 1px solid var(--line); border-radius: var(--r-md); overflow: visible; }
 .reader-state { display: flex; align-items: center; gap: 10px; color: var(--ink-muted); font-size: 13px; }
 .reader-state.is-error { color: var(--danger); }
 @media (max-width: 900px) {
   .reader-body { display: block; height: auto; min-height: 0; }
-  .toc { display: block; margin-bottom: 12px; overflow: visible; }
+  .toc { display: block; position: static; max-height: none; margin-bottom: 12px; overflow: visible; }
   .toc-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 4px 2px; color: var(--ink); font-size: 13px; font-weight: 650; }
   .toc-chev { color: var(--ink-muted); font-size: 12px; font-weight: 400; }
   .toc-list { display: none; margin-top: 8px; }

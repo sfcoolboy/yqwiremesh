@@ -102,8 +102,12 @@ try {
   const secondToc = page.locator('.toc-item').nth(1)
   const secondText = (await secondToc.innerText()).trim()
   await secondToc.click()
-  await page.waitForTimeout(700)
-  const activeAfter = await page.locator('.toc-item.active').innerText()
+  let activeAfter = ''
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(400)
+    activeAfter = await page.locator('.toc-item.active').innerText()
+    if (activeAfter.trim() === secondText) break
+  }
   check('目录点击高亮', activeAfter.trim() === secondText && activeBefore !== activeAfter, `${activeBefore} -> ${activeAfter}`)
 
   // 移动端目录折叠

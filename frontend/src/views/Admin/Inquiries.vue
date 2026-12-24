@@ -56,7 +56,7 @@
               <col style="width:80px">
               <col style="width:170px">
               <col style="width:96px">
-              <col v-if="canAssign" style="width:150px">
+              <col v-if="canAssign" style="width:96px">
               <col style="width:96px">
             </colgroup>
             <thead>
@@ -71,7 +71,7 @@
                 <th>询单内容</th>
                 <th>来源</th>
                 <th>IP地址</th>
-                <th class="sticky-col col-status" :style="{ right: canAssign ? '246px' : '96px' }">状态</th>
+                <th class="sticky-col col-status" :style="{ right: canAssign ? '192px' : '96px' }">状态</th>
                 <th v-if="canAssign" class="sticky-col col-assign" :style="{ right: '96px' }">分配给</th>
                 <th class="sticky-col col-detail">详情</th>
               </tr>
@@ -88,12 +88,14 @@
                 <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
                 <td><StatusTag :tone="q.source === 'mobile' ? 'info' : q.source === 'desktop' ? 'ok' : 'neutral'">{{ sourceLabel(q.source) }}</StatusTag></td>
                 <td class="mono ip-cell">{{ q.ip || '—' }}</td>
-                <td class="sticky-col col-status" :style="{ right: canAssign ? '246px' : '96px' }">
+                <td class="sticky-col col-status" :style="{ right: canAssign ? '192px' : '96px' }">
                   <StatusTag :tone="statusTone(q.status)">{{ statusLabel(q.status) }}</StatusTag>
                 </td>
                 <td v-if="canAssign" class="sticky-col col-assign" :style="{ right: '96px' }">
-                  <span v-if="q.assignedTo" class="soft" style="margin-right: 8px">{{ userName(q.assignedTo) }}</span>
-                  <button type="button" class="a-btn a-btn-text" @click="openAssign(q)">{{ q.assignedTo ? '重新分配' : '分配' }}</button>
+                  <div class="assign-cell">
+                    <span v-if="q.assignedTo" class="assign-name" :title="userName(q.assignedTo)">{{ userName(q.assignedTo) }}</span>
+                    <button type="button" class="a-btn a-btn-text assign-btn" @click="openAssign(q)">{{ q.assignedTo ? '改派' : '分配' }}</button>
+                  </div>
                 </td>
                 <td class="sticky-col col-detail">
                   <button type="button" class="a-btn a-btn-text" @click="openDetail(q)">查看</button>
@@ -418,7 +420,7 @@ onBeforeUnmount(() => {
 .table-panel { border-radius: var(--r-lg); overflow: hidden; }
 .a-table-wrap { padding-bottom: 0; scrollbar-width: none; }
 .a-table-wrap::-webkit-scrollbar { width: 0; height: 0; }
-.a-table-fixed { min-width: 1840px; table-layout: fixed; border-spacing: 0; }
+.a-table.a-table-fixed { width: 1684px; min-width: 1684px; table-layout: fixed; border-spacing: 0; }
 .a-table-fixed th { white-space: normal; overflow: hidden; text-wrap: balance; }
 .a-table-fixed td { white-space: normal; overflow: hidden; text-wrap: balance; }
 .a-table-fixed td.mono { white-space: nowrap; }
@@ -429,6 +431,10 @@ onBeforeUnmount(() => {
 .sticky-col { position: sticky; z-index: 2; background: var(--surface-solid); box-shadow: -8px 0 8px -8px rgba(0, 0, 0, .18); white-space: nowrap; }
 .a-table thead .sticky-col { z-index: 3; background: var(--surface-solid); }
 .col-detail { right: 0; }
+.col-assign { white-space: normal; }
+.assign-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.assign-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: 12px; line-height: 1.35; }
+.assign-btn { height: auto; padding: 0; font-size: 12px; line-height: 1.35; }
 
 .hscroll-dock { position: fixed; left: var(--rail-w); right: 0; bottom: 0; height: 18px; z-index: 60; background: var(--canvas); border-top: 1px solid var(--line); display: flex; align-items: center; padding: 0 12px; box-sizing: border-box; }
 .hscroll-track { position: relative; width: 100%; height: 10px; border-radius: 5px; background: rgba(var(--shade), .1); cursor: pointer; }

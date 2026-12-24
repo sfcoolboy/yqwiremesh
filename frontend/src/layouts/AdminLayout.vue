@@ -140,10 +140,10 @@ const GROUP_ORDER = ['概览', '运营', '内容', '资源', '系统']
 const GROUP_OF: Record<string, string> = {
   '/admin/dashboard': '概览',
   '/admin/inquiries': '运营',
+  '/admin/products': '运营',
+  '/admin/news': '运营',
   '/admin/categories': '内容',
   '/admin/pages': '内容',
-  '/admin/products': '内容',
-  '/admin/news': '内容',
   '/admin/page-config': '内容',
   '/admin/image-manager': '资源',
   '/admin/docs': '资源',
