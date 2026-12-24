@@ -1,3 +1,4 @@
+// 产品列表线上验收：分类树/组点击/分页/移动端
 import { createRequire } from 'node:module'
 const req = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = req('playwright')
