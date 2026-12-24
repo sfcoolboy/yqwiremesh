@@ -188,6 +188,9 @@ public class WatermarkController {
         if ("center".equalsIgnoreCase(mode)) {
             return "单条居中";
         }
+        if ("top-left".equalsIgnoreCase(mode)) {
+            return "左上角";
+        }
         if ("tile".equalsIgnoreCase(mode)) {
             return "平铺";
         }

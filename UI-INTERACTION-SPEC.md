@@ -100,7 +100,7 @@
 | P-CARD-01 | 卡片结构固定：图（4:3 或 3:4）→ 标题 → 一句副文案 → 「Read more →」；整卡可点，链接文案在三处（Featured / Applications / News）保持同名。 |
 | P-CARD-02 | 卡片 hover：仅图片 `scale(1.1)`（`.35s ease`，见 I-CARD-01 实测）+ 标题变主色；**不做位移、不做阴影突变**，避免布局抖动。 |
 | P-CARD-03 | 未配图卡片用 `--color-primary-deep` 底色 + 白字，标题/副标题/链接三件套齐全，保证信息可读。 |
-| P-CARD-04 | 一行卡片数：Featured 固定 3 列，Applications 固定 5 列（≤1200 变 3 列，≤900 变 2 列），响应式下**不得出现半个卡片**。 |
+| P-CARD-04 | 一行卡片数：Featured 固定 3 列（满宽），Applications 固定 5 列（桌面满宽，≤1200 缩间距、≤768 横滑），响应式下**不得出现半个卡片**。 |
 
 ### 3.5 标签页（News & Insights）
 
@@ -181,14 +181,14 @@
 - 容器 1464 居中；左侧分类栏 396，栏间距 68，右侧主区 1000。
 - 右侧产品网格固定 **3 列**，外层间距 15px 13px；每卡 `padding:9px`、整卡浅灰 `#F6F6F6`、圆角 0。
 - 每页 **12** 条；单页也显示分页；移动端隐藏左侧树，改为顶部“Product Classification”折叠面板，无横向滚动。
-- H1：1920 下 56px；≤1440 40px；≤1280 32px；≤560 20px；简介 18px。
+- H1：1920 下 37px；≤1440 28px；≤1280 24px；≤560 20px；简介 18px。
 
 **产品卡（必须逐项一致）**
 | 项 | 规范值 |
 |---|---|
 | 卡片 | `background:#F6F6F6; padding:9px; border:0; border-radius:0` 无阴影 |
 | 内层 | `background:transparent; padding:0;` 高度撑满 |
-| 图片 | 1:1 方图，`object-fit:contain`，底色 `#F6F6F6`，容器 `overflow:hidden`；hover `scale(1.1)`、`.35s ease` |
+| 图片 | 4:3 横图，`object-fit:contain`，底色 `#fff`，容器 `overflow:hidden`；hover `scale(1.1)`、`.35s ease` |
 | 标题 | 16px / 400 / `#797979` / 行高 20px；居中，最多 2 行，最小高度 40px；hover `#FF9055` |
 | MORE | 13px / 400 / `#FF9055` / 行高 19px；大写，上距 6px、底部 padding 9px |
 | 链接 | 整卡跳 `/products/:category/:slug`；hover 只变标题色，不改变卡片底色 |
@@ -207,7 +207,7 @@
 
 **成果样本**：`docs/competitor-ref/home-applications-online-1440-v2.png`（线上）、`docs/admin-ref/home-applications-light-v3.png`（本地）；以 1920 视口验收。
 
-- 区块：白底，容器 1464 居中；5 列，gap 25，卡片 `aspect-ratio:268/381`，圆角 0，图片 `object-fit:cover`，hover `scale(1.1)`、`.35s ease`。
+- 区块：白底，**满宽 100%**（不套 1464 容器）；5 列，gap 30，卡片 `aspect-ratio:268/381`，圆角 0，图片 `object-fit:cover`，hover `scale(1.1)`、`.35s ease`；1920 下单卡约 360px。
 - 标题：区块标题沿用 G 系列 64px / 400 / `#29364E` + 90×2px `#00A2E9` 下划线；卡片标题默认 20px / 400 / `#36A9E1`，**左对齐**，底部 `padding:25px 8%`，hover `bottom:0→10px`、`.35s ease`。
 - **底部双色浅灰渐变遮罩**（必须有肉眼可见层）：
   - CSS 变量：`--app-overlay-start-rgb:255,255,255`、`--app-overlay-start-opacity:0`、`--app-overlay-end-rgb:232,232,232`、`--app-overlay-end-opacity:1`、`--app-overlay-height:30%`（默认）。
@@ -215,6 +215,31 @@
   - 后台字段：`overlayStartColor`（默认 `#ffffff`）、`overlayStartOpacity`（默认 0，0–100）、`overlayEndColor`（默认 `#e8e8e8`）、`overlayEndOpacity`（默认 100，0–100）、`overlayHeight`（默认 30，20–70）；保存后刷新前台立即生效，不依赖静态重建。
   - 兼容：旧 `overlayColor` / `overlayOpacity` 作为结束色回退，新字段优先。
 - 后台字段必须同时加入 `PublicSettingController.PUBLIC_KEYS` 与 `PageContentController` 白名单；任何一侧缺失都会导致“后台改了前台不变”。
+
+### 3.13 首页三图区（Featured）
+
+**成果样本**：竞品首页 Industry Applications 上方三张横幅（1920 下满宽，约 626×501/卡）。
+
+- 区块：**满宽 100%**，不套 1464 容器；3 列，gap 20；1920 下单卡约 626px。
+- 卡片：`aspect-ratio:5/4`，圆角 0，图片 `object-fit:cover`；文案右对齐叠在图上。
+- 移动端 ≤768：保留 16px 左右内边距，单列，比例改 `4/5`。
+
+### 3.14 产品模块水印「左上角」
+
+- 水印排列模式新增 `top-left`（后台显示「左上角（品牌标识）」）。
+- 位置：贴图片左上，左边距/上边距均约图片宽度的 4%；**固定水平、不旋转**。
+- 推荐产品模块参数：文字 `YQ Wire Mesh`、颜色 `#00A2E9`、透明度 100%、字号 5%、左上角。
+- 开关在「后台 → 水印设置 → 产品」；开启后产品列表/详情图统一生效，关闭恢复原图。
+
+### 3.15 首页四大满宽模块（2026-12-24）
+
+首页 **三图区、行业应用、展会区、工厂展示区** 四个展示模块统一满宽 100%，不套 `--yq-container`；仅这些模块例外，header/产品页主区/about/footer/News & Insights 等仍走 1464 容器。
+
+- 三图区：3 列 gap 20，`aspect-ratio:5/4`；1920 单卡 627×501。
+- 行业应用：5 列 gap 30，`aspect-ratio:268/381`；1920 单卡 360×512。
+- 展会区（Exhibitions tabs）：3 图并排 gap 20，`aspect-ratio:587/580`；1920 单图 627×619。
+- 工厂展示：4 列 gap 20，`aspect-ratio:4/3`；1920 单卡 465×349，标题/按钮居中。
+- ≤768：三图区、展会区、工厂展示区保留 16px 左右内边距；行业应用保持全宽横滑。
 
 ---
 

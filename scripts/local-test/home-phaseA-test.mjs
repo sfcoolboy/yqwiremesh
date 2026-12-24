@@ -36,7 +36,29 @@ try {
     const card = document.querySelector('.application-card').getBoundingClientRect()
     return { wrap: Math.round(wrap.width), card: Math.round(card.width), radius: getComputedStyle(document.querySelector('.application-card')).borderRadius }
   })
-  check('1920 行业应用容器/卡片', appSpec.wrap === 1464 && appSpec.card === 273 && appSpec.radius === '0px', JSON.stringify(appSpec))
+  check('1920 行业应用满宽/卡片', appSpec.wrap === 1920 && appSpec.card === 360 && appSpec.radius === '0px', JSON.stringify(appSpec))
+  const featSpec = await page.evaluate(() => {
+    const wrap = document.querySelector('.featured-inner').getBoundingClientRect()
+    const card = document.querySelector('.featured-card').getBoundingClientRect()
+    return { wrap: Math.round(wrap.width), card: Math.round(card.width), gap: getComputedStyle(document.querySelector('.featured-grid')).gap }
+  })
+  check('1920 三图区满宽/卡片', featSpec.wrap === 1920 && featSpec.card === 627 && featSpec.gap === '20px', JSON.stringify(featSpec))
+  const fullSpec = await page.evaluate(() => {
+    const factoryWrap = document.querySelector('.factory-inner').getBoundingClientRect()
+    const factoryCard = document.querySelector('.factory-card').getBoundingClientRect()
+    const expoWrap = document.querySelector('.news-inner').getBoundingClientRect()
+    const expoCard = document.querySelector('.news-image').getBoundingClientRect()
+    return {
+      factoryWrap: Math.round(factoryWrap.width),
+      factoryCard: Math.round(factoryCard.width),
+      factoryGap: getComputedStyle(document.querySelector('.factory-grid')).gap,
+      expoWrap: Math.round(expoWrap.width),
+      expoCard: Math.round(expoCard.width),
+      expoGap: getComputedStyle(document.querySelector('.tabs-stage')).gap
+    }
+  })
+  check('1920 工厂展示满宽/卡片', fullSpec.factoryWrap === 1920 && fullSpec.factoryCard === 465 && fullSpec.factoryGap === '20px', JSON.stringify(fullSpec))
+  check('1920 展会区满宽/卡片', fullSpec.expoWrap === 1920 && fullSpec.expoCard === 627 && fullSpec.expoGap === '20px', JSON.stringify(fullSpec))
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/home-phaseA-default.png' })
 
   await page.goto(UI + '/admin/login', { waitUntil: 'networkidle' })

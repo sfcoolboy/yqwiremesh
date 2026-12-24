@@ -23,7 +23,9 @@ try {
   const boxes = await page.locator('.catalog-grid .yq-product-card').evaluateAll((els) => els.slice(0, 4).map((e) => ({ x: Math.round(e.getBoundingClientRect().x), y: Math.round(e.getBoundingClientRect().y), w: Math.round(e.getBoundingClientRect().width) })))
   check('产品卡 3 列', new Set(boxes.map((b) => b.x)).size === 3, JSON.stringify(boxes))
   const thumb = await page.locator('.catalog-grid .yq-product-card .thumb').first().boundingBox()
-  check('产品图 1:1', thumb && Math.abs(thumb.width / thumb.height - 1) < 0.03, thumb ? (thumb.width / thumb.height).toFixed(2) : 'none')
+  check('产品图 4:3', thumb && Math.abs(thumb.width / thumb.height - 4 / 3) < 0.03, thumb ? (thumb.width / thumb.height).toFixed(2) : 'none')
+  check('产品图白底', await page.locator('.catalog-grid .yq-product-card .thumb').first().evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(255, 255, 255)')
+  check('产品页 H1 37px', await page.locator('.products-subhead .sub-title').first().evaluate((e) => getComputedStyle(e).fontSize) === '37px')
   const cardStyle = await page.locator('.catalog-grid .yq-product-card').first().evaluate((el) => {
     const cs = getComputedStyle(el)
     const inner = el.querySelector('.product-card-inner')

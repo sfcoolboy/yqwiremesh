@@ -163,7 +163,7 @@ useHead({
 <style scoped>
 .products-band { min-width: 0; max-width: var(--yq-container); padding: 40px 0; }
 .products-subhead :deep(.yq-subhead) { padding: 34px 24px 6px; }
-.products-subhead :deep(.yq-subhead .sub-title) { font-size: 56px; font-weight: 600; line-height: 1.2; }
+.products-subhead :deep(.yq-subhead .sub-title) { font-size: 37px; font-weight: 600; line-height: 1.2; }
 .products-subhead :deep(.yq-subhead .sub-desc) { margin-top: 24px; font-size: 18px; line-height: 1.2; }
 .catalog-layout { display: grid; grid-template-columns: 396px minmax(0, 1fr); gap: 68px; align-items: start; }
 .catalog-sidebar-wrap { position: sticky; top: 24px; align-self: start; min-width: 0; }
@@ -171,11 +171,11 @@ useHead({
 .catalog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 26px; padding: 0 13px; }
 .catalog-main :deep(.yq-product-card .name) { min-height: 40px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 1440px) {
-  .products-subhead :deep(.yq-subhead .sub-title) { font-size: 40px; }
+  .products-subhead :deep(.yq-subhead .sub-title) { font-size: 28px; }
 }
 @media (max-width: 1366px) { .catalog-layout { grid-template-columns: 300px minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 1280px) {
-  .products-subhead :deep(.yq-subhead .sub-title) { font-size: 32px; }
+  .products-subhead :deep(.yq-subhead .sub-title) { font-size: 24px; }
 }
 @media (max-width: 900px) {
   .products-band { padding: 30px 16px; }

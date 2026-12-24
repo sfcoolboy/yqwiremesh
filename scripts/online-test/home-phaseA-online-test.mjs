@@ -17,7 +17,16 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push('JS ' + e.message))
   await page.goto(BASE + '/products', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.catalog-grid .yq-product-card')
   await page.waitForTimeout(1200)
+  const prodSpec = await page.evaluate(() => {
+    const thumb = document.querySelector('.catalog-grid .yq-product-card .thumb')
+    const title = document.querySelector('.products-subhead .sub-title')
+    const tb = thumb?.getBoundingClientRect()
+    return { ratio: tb ? tb.width / tb.height : 0, thumbBg: thumb ? getComputedStyle(thumb).backgroundColor : '', h1: title ? getComputedStyle(title).fontSize : '', card: document.querySelector('.yq-product-card')?.getBoundingClientRect().width || 0 }
+  })
+  check('线上产品卡 4:3/白底/卡片宽', prodSpec.ratio > 1.3 && prodSpec.ratio < 1.37 && prodSpec.thumbBg === 'rgb(255, 255, 255)' && Math.round(prodSpec.card) === 307, JSON.stringify(prodSpec))
+  check('线上产品页 H1 37px', prodSpec.h1 === '37px', prodSpec.h1)
   const before = await page.locator('.brand-text,.logo-mark').first().evaluate((e) => getComputedStyle(e).color)
   await page.locator('.logo').click()
   const samples = []
@@ -34,6 +43,21 @@ try {
     return { start: s.getPropertyValue('--app-overlay-start-rgb').trim(), startOp: s.getPropertyValue('--app-overlay-start-opacity').trim(), end: s.getPropertyValue('--app-overlay-end-rgb').trim(), endOp: s.getPropertyValue('--app-overlay-end-opacity').trim(), height: s.getPropertyValue('--app-overlay-height').trim() }
   })
   check('线上渐变变量存在', Boolean(initial.start && initial.startOp && initial.end && initial.endOp && initial.height), JSON.stringify(initial))
+  const sections = await page.evaluate(() => {
+    const appWrap = document.querySelector('.applications-wrap').getBoundingClientRect()
+    const appCard = document.querySelector('.application-card').getBoundingClientRect()
+    const ftWrap = document.querySelector('.featured-inner').getBoundingClientRect()
+    const ftCard = document.querySelector('.featured-card').getBoundingClientRect()
+    const factoryWrap = document.querySelector('.factory-inner').getBoundingClientRect()
+    const factoryCard = document.querySelector('.factory-card').getBoundingClientRect()
+    const expoWrap = document.querySelector('.news-inner').getBoundingClientRect()
+    const expoCard = document.querySelector('.news-image').getBoundingClientRect()
+    return { appWrap: Math.round(appWrap.width), appCard: Math.round(appCard.width), appGap: getComputedStyle(document.querySelector('.application-grid')).gap, ftWrap: Math.round(ftWrap.width), ftCard: Math.round(ftCard.width), ftGap: getComputedStyle(document.querySelector('.featured-grid')).gap, factoryWrap: Math.round(factoryWrap.width), factoryCard: Math.round(factoryCard.width), factoryGap: getComputedStyle(document.querySelector('.factory-grid')).gap, expoWrap: Math.round(expoWrap.width), expoCard: Math.round(expoCard.width), expoGap: getComputedStyle(document.querySelector('.tabs-stage')).gap }
+  })
+  check('线上行业应用满宽', sections.appWrap === 1920 && sections.appCard === 360 && sections.appGap === '30px', JSON.stringify(sections))
+  check('线上三图区满宽', sections.ftWrap === 1920 && sections.ftCard === 627 && sections.ftGap === '20px', JSON.stringify(sections))
+  check('线上工厂展示满宽', sections.factoryWrap === 1920 && sections.factoryCard === 465 && sections.factoryGap === '20px', JSON.stringify(sections))
+  check('线上展会区满宽', sections.expoWrap === 1920 && sections.expoCard === 627 && sections.expoGap === '20px', JSON.stringify(sections))
 
   await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
   await page.fill('input[autocomplete="username"]', 'admin')

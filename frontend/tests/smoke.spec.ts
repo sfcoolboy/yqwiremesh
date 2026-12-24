@@ -37,6 +37,8 @@ test('primary navigation opens the about page', async ({ page }) => {
 test('desktop and mobile screenshots render', async ({ page }, testInfo) => {
   await page.goto('/')
   await expect(page.locator('#app')).toBeVisible()
+  await page.locator('.featured-card').first().waitFor()
+  await page.waitForTimeout(500)
 
   const desktop = await page.screenshot({ fullPage: true })
   expect(desktop.byteLength).toBeGreaterThan(10_000)
@@ -48,6 +50,8 @@ test('desktop and mobile screenshots render', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   await expect(page.locator('#app')).toBeVisible()
+  await page.locator('.featured-card').first().waitFor()
+  await page.waitForTimeout(500)
 
   const mobile = await page.screenshot({ fullPage: true })
   expect(mobile.byteLength).toBeGreaterThan(5_000)

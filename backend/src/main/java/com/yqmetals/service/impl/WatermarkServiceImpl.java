@@ -67,6 +67,8 @@ public class WatermarkServiceImpl implements WatermarkService {
                 og.setColor(fill);
                 if ("center".equalsIgnoreCase(mode)) {
                     drawCenter(og, text, w, h, angle);
+                } else if ("top-left".equalsIgnoreCase(mode)) {
+                    drawTopLeft(og, text, w, h);
                 } else {
                     drawTile(og, text, w, h, angle, spacing, fontSize);
                 }
@@ -88,6 +90,15 @@ public class WatermarkServiceImpl implements WatermarkService {
         g.rotate(Math.toRadians(angle), w / 2.0, h / 2.0);
         int x = (w - textWidth) / 2;
         int y = (h - textHeight) / 2 + fm.getAscent();
+        g.drawString(text, x, y);
+    }
+
+    /** 左上角单条水印：水平、不旋转，边距约图片宽度的 4%，贴近竞品品牌 Logo 位置。 */
+    private void drawTopLeft(Graphics2D g, String text, int w, int h) {
+        FontMetrics fm = g.getFontMetrics();
+        int margin = Math.max(8, (int) Math.round(w * 0.04));
+        int x = margin;
+        int y = margin + fm.getAscent();
         g.drawString(text, x, y);
     }
 

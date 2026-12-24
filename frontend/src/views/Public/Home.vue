@@ -115,7 +115,7 @@
 
     <!-- Factory Display -->
     <section class="yq-band-lg factory-band">
-      <div class="yq-container">
+      <div class="factory-inner">
         <div class="section-heading">
           <h2>{{ s('home.factory.title', 'Factory Display') }}</h2>
         </div>
@@ -578,9 +578,9 @@ useHead({
 
 /* Featured */
 .featured-band { padding: 60px 0; }
-.featured-inner { width: var(--yq-container); max-width: 100%; margin: 0 auto; padding: 0; }
-.featured-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.featured-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #f2f4f5; text-decoration: none; text-align: right; }
+.featured-inner { width: 100%; max-width: none; margin: 0; padding: 0; }
+.featured-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.featured-card { position: relative; display: block; aspect-ratio: 5 / 4; overflow: hidden; background: #f2f4f5; text-decoration: none; text-align: right; }
 .featured-card img, .featured-placeholder { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .featured-card:hover img { transform: scale(1.1); }
 .featured-placeholder { background: #eef1f3; }
@@ -592,8 +592,8 @@ useHead({
 
 /* Applications */
 .applications-band { margin: 30px 0; background: #fff; }
-.applications-wrap { width: var(--yq-container); max-width: 100%; margin: 0 auto; }
-.application-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 25px; margin-top: 55px; width: 100%; }
+.applications-wrap { width: 100%; max-width: none; margin: 0; }
+.application-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px; margin-top: 55px; width: 100%; }
 .application-card { position: relative; display: block; overflow: hidden; background: #f5f6f7; text-decoration: none; aspect-ratio: 268 / 381; }
 .application-card img, .application-empty { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .application-card:hover img { transform: scale(1.1); }
@@ -618,7 +618,7 @@ useHead({
 
 /* News */
 .news-band { padding-left: 0; padding-right: 0; background: #fff; }
-.news-inner { width: var(--yq-container); max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
+.news-inner { width: 100%; max-width: none; margin: 0; padding: 0; box-sizing: border-box; }
 .home-news-band { padding-left: 0; padding-right: 0; background: #fff; margin-bottom: 120px; }
 .home-news-inner { width: var(--yq-container); max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
 .home-news-inner :deep(.news-grid) { margin-top: 70px; }
@@ -627,6 +627,7 @@ useHead({
 
 /* Factory */
 .factory-band { padding: 30px 0 50px; }
+.factory-inner { width: 100%; max-width: none; margin: 0; padding: 0; box-sizing: border-box; }
 .factory-band .section-heading { margin-bottom: 100px; }
 .factory-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .factory-card { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #eef1f3; text-decoration: none; }
@@ -694,7 +695,7 @@ useHead({
   .stat-card { width: 50%; gap: 10px; padding: 16px 8px; flex-wrap: wrap; }
   .stat-value, .stat-unit { font-size: 30px; }
   .stat-label { font-size: 13px; }
-  .featured-inner, .news-inner { padding: 0 16px; }
+  .featured-inner, .news-inner, .factory-inner { padding: 0 16px; }
   .featured-card { aspect-ratio: 4 / 5; }
   .featured-copy { padding: 20px; }
   .featured-copy { --ft-title-scale: .769; --ft-sub-scale: .714; }

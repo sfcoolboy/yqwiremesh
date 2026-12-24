@@ -285,19 +285,21 @@
                     <select v-model="m.mode">
                       <option value="tile">平铺（防盗）</option>
                       <option value="center">单条居中</option>
+                      <option value="top-left">左上角（品牌标识）</option>
                     </select>
                   </div>
                 </div>
                 <div class="wm-row">
                   <div class="field">
                     <label>旋转角度 {{ m.angle }}°</label>
-                    <input type="range" min="-90" max="90" step="5" v-model.number="m.angle" />
+                    <input type="range" min="-90" max="90" step="5" v-model.number="m.angle" :disabled="m.mode === 'top-left'" />
                   </div>
                   <div class="field">
                     <label>平铺间距 {{ m.spacing }} 倍字号</label>
-                    <input type="range" min="0" max="10" step="1" v-model.number="m.spacing" />
+                    <input type="range" min="0" max="10" step="1" v-model.number="m.spacing" :disabled="m.mode !== 'tile'" />
                   </div>
                 </div>
+                <div v-if="m.mode === 'top-left'" class="wm-hint wm-hint-inline">左上角模式固定水平、不旋转；距左上边距约图片宽度的 4%，其余参数照常生效。</div>
               </div>
             </div>
 

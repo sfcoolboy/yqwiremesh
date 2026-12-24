@@ -357,7 +357,7 @@ test('1440 viewport uses the 1200 container and three featured cards', async ({ 
 
   expect(layout.container).toBe(1200)
   expect(layout.columns).toBe(3)
-  expect(Math.abs(layout.card - 389)).toBeLessThanOrEqual(6)
+  expect(Math.abs(layout.card - 467)).toBeLessThanOrEqual(6)
   expect(layout.scroll).toBe(0)
 })
 
