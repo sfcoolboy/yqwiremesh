@@ -24,6 +24,23 @@ try {
   check('产品卡 4 列', new Set(boxes.map((b) => b.x)).size === 4, JSON.stringify(boxes))
   const thumb = await page.locator('.catalog-grid .yq-product-card .thumb').first().boundingBox()
   check('产品图 1:1', thumb && Math.abs(thumb.width / thumb.height - 1) < 0.03, thumb ? (thumb.width / thumb.height).toFixed(2) : 'none')
+  const cardStyle = await page.locator('.catalog-grid .yq-product-card').first().evaluate((el) => {
+    const cs = getComputedStyle(el)
+    const inner = el.querySelector('.product-card-inner')
+    const name = el.querySelector('.name')
+    const more = el.querySelector('.more')
+    return {
+      pad: cs.padding,
+      innerBg: inner ? getComputedStyle(inner).backgroundColor : '',
+      innerPad: inner ? getComputedStyle(inner).padding : '',
+      nameColor: name ? getComputedStyle(name).color : '',
+      nameSize: name ? getComputedStyle(name).fontSize : '',
+      nameWeight: name ? getComputedStyle(name).fontWeight : '',
+      nameLine: name ? getComputedStyle(name).lineHeight : '',
+      moreColor: more ? getComputedStyle(more).color : '',
+    }
+  })
+  check('卡片外观对齐竞品', cardStyle.pad === '10px' && cardStyle.innerBg === 'rgb(246, 246, 246)' && cardStyle.innerPad === '9px' && cardStyle.nameColor === 'rgb(121, 121, 121)' && cardStyle.nameSize === '16px' && cardStyle.nameWeight === '400' && cardStyle.nameLine === '20px' && cardStyle.moreColor === 'rgb(255, 144, 85)', JSON.stringify(cardStyle))
   await page.screenshot({ path: OUT + '/products-catalog-all.png' })
 
   await page.goto(UI + '/', { waitUntil: 'networkidle' })

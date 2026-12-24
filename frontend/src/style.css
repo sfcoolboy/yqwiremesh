@@ -350,12 +350,13 @@ h4 {
 @media (max-width: 768px) { .yq-grid-3 { grid-template-columns: 1fr; gap: 16px; } }
 
 /* ===== 产品卡（对齐竞品：方图 + 居中灰标题 + 橙 MORE） ===== */
-.yq-product-card { display: block; background: #fff; text-align: center; border: 0; }
-.yq-product-card .thumb { aspect-ratio: 1 / 1; background: var(--color-bg-card); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.yq-product-card { display: block; padding: 10px; background: #fff; text-align: center; border: 0; }
+.yq-product-card .product-card-inner { background: #F6F6F6; padding: 9px; height: 100%; box-sizing: border-box; }
+.yq-product-card .thumb { aspect-ratio: 1 / 1; background: #F6F6F6; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .yq-product-card .thumb img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.35s ease; }
-.yq-product-card:hover .thumb img { transform: scale(1.04); }
-.yq-product-card .name { font-size: 16px; color: var(--color-text-muted); line-height: 1.4; padding: 12px 10px 4px; }
-.yq-product-card .more { display: inline-block; font-size: 13px; color: var(--color-accent); padding-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.yq-product-card:hover .thumb img { transform: scale(1.1); }
+.yq-product-card .name { min-height: 40px; padding: 10px 4px 2px; color: #797979; font-size: 16px; font-weight: 400; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.yq-product-card .more { display: inline-block; padding-bottom: 10px; color: #FF9055; font-size: 13px; font-weight: 400; line-height: 19.5px; letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* ===== 新闻卡（横向：图左文右） ===== */
 .yq-news-card { display: flex; gap: 16px; background: #fff; border-bottom: 1px solid var(--color-border); padding: 16px 0; }

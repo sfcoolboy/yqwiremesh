@@ -25,11 +25,13 @@
               :to="`/products/${p.categorySlug || 'products'}/${p.slug}`"
               class="yq-product-card"
             >
-              <div class="thumb">
-                <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.name" loading="lazy" />
+              <div class="product-card-inner">
+                <div class="thumb">
+                  <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.name" loading="lazy" />
+                </div>
+                <div class="name">{{ p.name }}</div>
+                <span class="more">{{ s('global.more', 'MORE') }}</span>
               </div>
-              <div class="name">{{ p.name }}</div>
-              <span class="more">{{ s('global.more', 'MORE') }}</span>
             </RouterLink>
           </div>
           <div v-else class="yq-empty">{{ s('products.empty', 'No products listed yet. Contact us for details.') }}</div>
@@ -163,7 +165,7 @@ useHead({
 .catalog-sidebar-wrap { position: sticky; top: 24px; align-self: start; min-width: 0; }
 .catalog-main { min-width: 0; }
 .catalog-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
-.catalog-main :deep(.yq-product-card .name) { min-height: 46px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.catalog-main :deep(.yq-product-card .name) { min-height: 40px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 1200px) { .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; } }
 @media (max-width: 900px) {
   .catalog-layout { grid-template-columns: 1fr; gap: 20px; }

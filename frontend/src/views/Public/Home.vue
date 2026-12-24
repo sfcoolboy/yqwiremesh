@@ -306,7 +306,7 @@ const s = (key: string, fallback: string) => settings.value[key] || fallback
 
 function hexToRgb(hex: string): string {
   const value = (hex || '').trim().replace('#', '')
-  if (!/^[0-9a-fA-F]{6}$/.test(value)) return '11, 31, 51'
+  if (!/^[0-9a-fA-F]{6}$/.test(value)) return '51, 51, 51'
   return `${parseInt(value.slice(0, 2), 16)}, ${parseInt(value.slice(2, 4), 16)}, ${parseInt(value.slice(4, 6), 16)}`
 }
 
@@ -342,9 +342,9 @@ const homeStyleVars = computed(() => {
     const weight = (settings.value[prefix + 'Weight'] || '').trim()
     if (weight) out[cssVar + '-weight'] = weight
   }
-  out['--app-overlay-rgb'] = hexToRgb(s('home.applications.overlayColor', '#0b1f33'))
-  out['--app-overlay-opacity'] = String(clampNumber(s('home.applications.overlayOpacity', '70'), 70, 0, 100) / 100)
-  out['--app-overlay-height'] = clampNumber(s('home.applications.overlayHeight', '45'), 45, 20, 70) + '%'
+  out['--app-overlay-rgb'] = hexToRgb(s('home.applications.overlayColor', '#333333'))
+  out['--app-overlay-opacity'] = String(clampNumber(s('home.applications.overlayOpacity', '80'), 80, 0, 100) / 100)
+  out['--app-overlay-height'] = clampNumber(s('home.applications.overlayHeight', '50'), 50, 20, 70) + '%'
   return out
 })
 
@@ -587,7 +587,7 @@ useHead({
 .application-card img, .application-empty { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .application-card:hover img { transform: scale(1.1); }
 .application-empty { background: #eef1f3; }
-.application-card::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--app-overlay-height, 45%); background: linear-gradient(to top, rgba(var(--app-overlay-rgb, 11, 31, 51), var(--app-overlay-opacity, .7)) 0%, rgba(var(--app-overlay-rgb, 11, 31, 51), calc(var(--app-overlay-opacity, .7) * .82)) 30%, rgba(var(--app-overlay-rgb, 11, 31, 51), calc(var(--app-overlay-opacity, .7) * .35)) 64%, rgba(var(--app-overlay-rgb, 11, 31, 51), 0) 100%); pointer-events: none; z-index: 1; }
+.application-card::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--app-overlay-height, 50%); background: linear-gradient(to top, rgba(var(--app-overlay-rgb, 51, 51, 51), var(--app-overlay-opacity, .8)) 0%, rgba(var(--app-overlay-rgb, 51, 51, 51), calc(var(--app-overlay-opacity, .8) * .82)) 30%, rgba(var(--app-overlay-rgb, 51, 51, 51), calc(var(--app-overlay-opacity, .8) * .35)) 64%, rgba(var(--app-overlay-rgb, 51, 51, 51), 0) 100%); pointer-events: none; z-index: 1; }
 .application-card h3 { position: absolute; left: 0; bottom: 0; width: 100%; padding: 25px 8%; margin: 0; box-sizing: border-box; z-index: 2; font-size: calc(var(--app-title-size, 20px) * var(--app-title-scale, 1)); line-height: 1.3; font-weight: var(--app-title-weight, 500); color: var(--app-title-color, #36A9E1); text-shadow: 0 1px 12px rgba(0, 0, 0, .35); text-transform: capitalize; transition: bottom .35s ease; }
 .application-card:hover h3 { bottom: 10px; }
 

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.time.Duration;
 
 @RestController
 @RequestMapping("/api/settings")
@@ -134,6 +133,7 @@ public class PublicSettingController {
             "home.featured.subtitleSize", "home.featured.subtitleColor", "home.featured.subtitleWeight",
             "home.featured.buttonSize", "home.featured.buttonColor", "home.featured.buttonWeight",
             "home.applications.title", "home.applications.subtitle",
+            "home.applications.overlayColor", "home.applications.overlayOpacity", "home.applications.overlayHeight",
             "home.applications.cardTitleSize", "home.applications.cardTitleColor", "home.applications.cardTitleWeight",
             "home.applications.1.title", "home.applications.1.desc",
             "home.applications.2.title", "home.applications.2.desc",
@@ -185,7 +185,7 @@ public class PublicSettingController {
         }
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
-                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())
+                .cacheControl(CacheControl.noCache())
                 .body(result);
     }
 }
