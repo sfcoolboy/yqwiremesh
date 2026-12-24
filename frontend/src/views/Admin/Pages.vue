@@ -5,6 +5,7 @@
     </PageHeader>
 
     <div class="a-stack">
+      <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
       <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
       <Panel title="页面列表" :meta="`共 ${pages.length} 条`">
         <template #tools>
@@ -32,7 +33,7 @@
                   </span>
                 </td>
                 <td class="mono">/about/{{ page.slug }}</td>
-                <td><StatusTag :tone="page.status === 'DRAFT' ? 'neutral' : 'ok'">{{ page.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td><StatusTag :tone="contentStateTone(page)">{{ contentStateLabel(page) }}</StatusTag></td>
                 <td>{{ page.showInAboutNav ? '显示在 About 下拉' : '不显示在导航' }}</td>
                 <td class="tnum">{{ page.sort }}</td>
                 <td class="col-actions">
@@ -66,8 +67,9 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
+import { contentStateLabel, contentStateTone } from '../../utils/contentStatus'
 import { hasPermission } from '../../utils/auth'
 import NavIcon from '../../components/NavIcon.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
@@ -77,12 +79,14 @@ import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 
 const router = useRouter()
+const route = useRoute()
 const canManage = hasPermission('page.manage')
 const loading = ref(true)
 const pages = ref<any[]>([])
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
 const pageError = ref('')
+const pageNotice = ref('')
 
 async function load() {
   loading.value = true
@@ -104,7 +108,13 @@ async function doDelete() {
   } finally { deleting.value = false }
 }
 
-onMounted(load)
+onMounted(async () => {
+  if (route.query.notice === 'offline') {
+    pageNotice.value = '已下线。网站将在约 2-10 分钟内自动更新。'
+    await router.replace({ path: '/admin/pages' })
+  }
+  await load()
+})
 </script>
 
 <style scoped>

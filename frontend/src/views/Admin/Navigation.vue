@@ -37,7 +37,7 @@
                   <td><StatusTag :tone="menu.itemType === 'GROUP' ? 'info' : 'neutral'">{{ menu.itemType === 'GROUP' ? '产品分组' : '普通链接' }}</StatusTag></td>
                   <td class="mono ellipsis" style="max-width: 320px">{{ menu.itemType === 'GROUP' ? (menu.groupSlug || menu.groupName || '-') : menu.linkUrl }}</td>
                   <td class="tnum">{{ menu.sort }}</td>
-                  <td><StatusTag :tone="menu.status === 'DRAFT' ? 'neutral' : 'ok'">{{ menu.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                  <td><StatusTag :tone="contentStateTone(menu)">{{ contentStateLabel(menu) }}</StatusTag></td>
                   <td class="col-actions">
                     <div class="a-row-actions">
                       <button v-if="canManage && menu.itemType === 'LINK'" type="button" class="a-btn a-btn-text" @click="openMenuForm(undefined, menu)">加子项</button>
@@ -51,7 +51,7 @@
                   <td><StatusTag tone="neutral">子项</StatusTag></td>
                   <td class="mono ellipsis" style="max-width: 320px">{{ child.linkUrl }}</td>
                   <td class="tnum">{{ child.sort }}</td>
-                  <td><StatusTag :tone="child.status === 'DRAFT' ? 'neutral' : 'ok'">{{ child.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                  <td><StatusTag :tone="contentStateTone(child)">{{ contentStateLabel(child) }}</StatusTag></td>
                   <td class="col-actions">
                     <div class="a-row-actions">
                       <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="openMenuForm(child, menu)">编辑</button>
@@ -90,7 +90,7 @@
                 <td class="mono">/{{ group.slug }}</td>
                 <td class="tnum">{{ group.sort }}</td>
                 <td><span class="ellipsis" style="max-width: 320px">{{ group.description || '—' }}</span></td>
-                <td><StatusTag :tone="group.status === 'DRAFT' ? 'neutral' : 'ok'">{{ group.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td><StatusTag :tone="contentStateTone(group)">{{ contentStateLabel(group) }}</StatusTag></td>
                 <td class="col-actions">
                   <div class="a-row-actions">
                     <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="openGroupForm(group)">编辑</button>
@@ -240,6 +240,15 @@
       @cancel="deleteTarget = null"
       @confirm="confirmDelete"
     />
+    <ConfirmDialog
+      :visible="offlineConfirmVisible"
+      :title="offlineConfirmTitle"
+      :message="offlineConfirmMessage"
+      confirm-text="确认下线并保存"
+      :loading="saving"
+      @cancel="cancelOffline"
+      @confirm="confirmOffline"
+    />
     <ImagePicker :visible="pickerVisible" @select="onPickImage" @cancel="pickerVisible = false" />
   </div>
 </template>
@@ -248,6 +257,7 @@
 import { computed, ref, onMounted, nextTick } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
+import { contentStateLabel, contentStateTone, isOfflineTransition } from '../../utils/contentStatus'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
@@ -262,6 +272,10 @@ const saving = ref(false)
 const deleting = ref(false)
 const pageError = ref('')
 const pageNotice = ref('')
+const offlineConfirmVisible = ref(false)
+const offlineConfirmTitle = ref('下线导航')
+const offlineConfirmMessage = ref('')
+let pendingOfflineAction: (() => Promise<void>) | null = null
 const deleteTarget = ref<{ type: 'menu' | 'group'; item: any } | null>(null)
 const menus = ref<any[]>([])
 const groups = ref<any[]>([])
@@ -309,11 +323,32 @@ function openMenuForm(menu?: any, parent?: any) {
   nextTick(() => menuLabelRef.value?.focus())
 }
 function closeMenuForm() { menuModalOpen.value = false }
-async function saveMenu() {
-  menuError.value = ''
-  if (!menuForm.value.label.trim()) { showMenuError('请填写显示文字'); return }
-  if (menuForm.value.itemType === 'GROUP' && !menuForm.value.groupId) { showMenuError('请选择导航分组'); return }
-  if (menuForm.value.itemType === 'LINK' && !menuForm.value.linkUrl.trim()) { showMenuError('请填写链接地址'); return }
+function askOffline(title: string, message: string, action: () => Promise<void>) {
+  offlineConfirmTitle.value = title
+  offlineConfirmMessage.value = message
+  pendingOfflineAction = action
+  offlineConfirmVisible.value = true
+}
+
+function cancelOffline() {
+  if (saving.value) return
+  offlineConfirmVisible.value = false
+  pendingOfflineAction = null
+}
+
+async function confirmOffline() {
+  if (!pendingOfflineAction) return
+  const action = pendingOfflineAction
+  pendingOfflineAction = null
+  try {
+    await action()
+    offlineConfirmVisible.value = false
+  } finally {
+    if (saving.value) saving.value = false
+  }
+}
+
+async function persistMenu() {
   saving.value = true
   try {
     const payload = { ...menuForm.value, parentId: menuParent.value?.id || menuEditing.value?.parentId || null }
@@ -325,6 +360,22 @@ async function saveMenu() {
   } catch (err: any) {
     menuError.value = err?.message || '保存失败'
   } finally { saving.value = false }
+}
+
+async function saveMenu() {
+  menuError.value = ''
+  if (!menuForm.value.label.trim()) { showMenuError('请填写显示文字'); return }
+  if (menuForm.value.itemType === 'GROUP' && !menuForm.value.groupId) { showMenuError('请选择导航分组'); return }
+  if (menuForm.value.itemType === 'LINK' && !menuForm.value.linkUrl.trim()) { showMenuError('请填写链接地址'); return }
+  if (isOfflineTransition(menuEditing.value, menuForm.value.status)) {
+    askOffline(
+      '下线导航',
+      `确定将导航「${menuForm.value.label}」下线并保存吗？下线后前台主导航将不再展示该项；网站约 2–10 分钟后更新。`,
+      persistMenu,
+    )
+    return
+  }
+  await persistMenu()
 }
 function requestDeleteMenu(menu: any) {
   deleteTarget.value = { type: 'menu', item: menu }
@@ -363,9 +414,7 @@ function openGroupForm(group?: any) {
   groupModalOpen.value = true
 }
 function closeGroupForm() { groupModalOpen.value = false }
-async function saveGroup() {
-  groupError.value = ''
-  if (!groupForm.value.name.trim()) { groupError.value = '请填写分组名称'; return }
+async function persistGroup() {
   saving.value = true
   try {
     if (groupEditing.value?.id) await api.navigation.groups.update(groupEditing.value.id, groupForm.value)
@@ -376,6 +425,20 @@ async function saveGroup() {
   } catch (err: any) {
     groupError.value = err?.message || '保存失败'
   } finally { saving.value = false }
+}
+
+async function saveGroup() {
+  groupError.value = ''
+  if (!groupForm.value.name.trim()) { groupError.value = '请填写分组名称'; return }
+  if (isOfflineTransition(groupEditing.value, groupForm.value.status)) {
+    askOffline(
+      '下线导航分组',
+      `确定将导航分组「${groupForm.value.name}」下线并保存吗？下线后对应前台导航分组将不再展示；网站约 2–10 分钟后更新。`,
+      persistGroup,
+    )
+    return
+  }
+  await persistGroup()
 }
 function onPickImage(url: string) {
   groupForm.value.imageUrl = url

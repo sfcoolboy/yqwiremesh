@@ -76,9 +76,9 @@
         <div v-if="saveError" class="save-error" role="alert">{{ saveError }}</div>
 
         <div class="footer-actions">
-          <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="unpublish">下线</button>
-          <button type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
-          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中…' : '保存并发布' }}</button>
+          <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
+          <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
         </div>
       </template>
     </div>
@@ -90,6 +90,15 @@
       confirm-text="确认离开"
       @cancel="cancelLeave"
       @confirm="confirmLeave"
+    />
+    <ConfirmDialog
+      :visible="offlineConfirmVisible"
+      title="下线页面"
+      :message="offlineMessage"
+      confirm-text="确认下线"
+      :loading="saving"
+      @cancel="offlineConfirmVisible = false"
+      @confirm="confirmOffline"
     />
   </div>
 </template>
@@ -114,7 +123,14 @@ const saving = ref(false)
 const saveError = ref('')
 const dirty = ref(false)
 const leaveConfirmVisible = ref(false)
+const offlineConfirmVisible = ref(false)
 const pendingLeave: { value: string | null } = { value: null }
+const offlineMessage = computed(() => {
+  const base = `确定下线页面「${form.value.title || '未命名页面'}」吗？下线后前台 About 导航与页面将不再展示；正文会保留；网站约 2–10 分钟后更新。`
+  return dirty.value
+    ? `当前有未保存的修改，下线将放弃这些修改。\n\n${base}`
+    : base
+})
 const editorRef = shallowRef<any>()
 
 const form = ref({
@@ -200,13 +216,20 @@ async function save(status: 'DRAFT' | 'PUBLISHED') {
   } finally { saving.value = false }
 }
 
-async function unpublish() {
+function requestOffline() {
+  if (!isEdit.value) return
+  offlineConfirmVisible.value = true
+}
+
+async function confirmOffline() {
   if (!isEdit.value) return
   saving.value = true
+  saveError.value = ''
   try {
     await api.pages.update(Number(route.params.id), { status: 'DRAFT' })
     dirty.value = false
-    await router.push('/admin/pages')
+    offlineConfirmVisible.value = false
+    await router.push({ path: '/admin/pages', query: { notice: 'offline' } })
   } catch (err: any) {
     saveError.value = '下线失败：' + err.message
   } finally { saving.value = false }

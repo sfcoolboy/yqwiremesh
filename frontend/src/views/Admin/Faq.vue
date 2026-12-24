@@ -6,6 +6,7 @@
     </PageHeader>
 
     <div class="a-stack">
+      <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
       <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
 
       <div class="faq-tabs a-groove">
@@ -31,7 +32,7 @@
                   <td>{{ category.name }}</td>
                   <td class="mono">/{{ category.slug }}</td>
                   <td class="tnum">{{ category.sort }}</td>
-                  <td><StatusTag :tone="category.status === 'DRAFT' ? 'neutral' : 'ok'">{{ category.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                  <td><StatusTag :tone="contentStateTone(category)">{{ contentStateLabel(category) }}</StatusTag></td>
                   <td class="col-actions">
                     <div class="a-row-actions">
                       <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="openCategoryForm(category)">编辑</button>
@@ -72,11 +73,11 @@
                   <td>{{ item.categoryName }}</td>
                   <td><span class="ellipsis" style="max-width: 460px">{{ item.question }}</span></td>
                   <td class="tnum">{{ item.sort }}</td>
-                  <td><StatusTag :tone="item.status === 'DRAFT' ? 'neutral' : 'ok'">{{ item.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                  <td><StatusTag :tone="contentStateTone(item)">{{ contentStateLabel(item) }}</StatusTag></td>
                   <td class="col-actions">
                     <div class="a-row-actions">
                       <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="openItemForm(item)">编辑</button>
-                      <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="toggleItem(item)">{{ item.status === 'DRAFT' ? '发布' : '下线' }}</button>
+                      <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="toggleItem(item)">{{ contentState(item) === 'PUBLISHED' ? '下线' : '发布' }}</button>
                       <button v-if="canManage" type="button" class="a-btn a-btn-text is-danger" @click="requestDeleteItem(item)">删除</button>
                     </div>
                   </td>
@@ -175,6 +176,15 @@
       @cancel="deleteTarget = null"
       @confirm="confirmDelete"
     />
+    <ConfirmDialog
+      :visible="offlineConfirmVisible"
+      :title="offlineConfirmTitle"
+      :message="offlineConfirmMessage"
+      :confirm-text="offlineConfirmText"
+      :loading="saving"
+      @cancel="cancelOffline"
+      @confirm="confirmOffline"
+    />
   </div>
 </template>
 
@@ -184,6 +194,7 @@ import '@wangeditor/editor/dist/css/style.css'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
+import { contentState, contentStateLabel, contentStateTone, isOfflineTransition } from '../../utils/contentStatus'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import Panel from '../../components/Admin/Panel.vue'
@@ -196,6 +207,7 @@ const tab = ref<'items' | 'categories'>('items')
 const saving = ref(false)
 const deleting = ref(false)
 const pageError = ref('')
+const pageNotice = ref('')
 const categories = ref<any[]>([])
 const items = ref<any[]>([])
 const categoryFilter = ref(0)
@@ -206,6 +218,11 @@ const itemModalOpen = ref(false)
 const itemEditing = ref<any>(null)
 const itemError = ref('')
 const deleteTarget = ref<{ type: 'category' | 'item'; value: any } | null>(null)
+const offlineConfirmVisible = ref(false)
+const offlineConfirmTitle = ref('下线内容')
+const offlineConfirmMessage = ref('')
+const offlineConfirmText = ref('确认下线')
+let pendingOfflineAction: (() => Promise<void>) | null = null
 
 const categoryForm = ref<any>({ name: '', slug: '', sort: 0, status: 'PUBLISHED' })
 const itemForm = ref<any>({ categoryId: null, question: '', answer: '', sort: 0, status: 'PUBLISHED' })
@@ -257,8 +274,33 @@ function openCategoryForm(category?: any) {
 }
 function closeCategoryForm() { categoryModalOpen.value = false }
 
-async function saveCategory() {
-  if (!categoryForm.value.name.trim()) { categoryError.value = '请填写类别名称'; return }
+function askOffline(title: string, message: string, confirmText: string, action: () => Promise<void>) {
+  offlineConfirmTitle.value = title
+  offlineConfirmMessage.value = message
+  offlineConfirmText.value = confirmText
+  pendingOfflineAction = action
+  offlineConfirmVisible.value = true
+}
+
+function cancelOffline() {
+  if (saving.value) return
+  offlineConfirmVisible.value = false
+  pendingOfflineAction = null
+}
+
+async function confirmOffline() {
+  if (!pendingOfflineAction) return
+  const action = pendingOfflineAction
+  pendingOfflineAction = null
+  try {
+    await action()
+    offlineConfirmVisible.value = false
+  } finally {
+    if (saving.value) saving.value = false
+  }
+}
+
+async function persistCategory() {
   saving.value = true
   categoryError.value = ''
   try {
@@ -266,11 +308,26 @@ async function saveCategory() {
     else await api.faq.createCategory(categoryForm.value)
     categoryModalOpen.value = false
     await load()
+    pageNotice.value = '已保存。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
     categoryError.value = err?.message || '保存失败'
   } finally {
     saving.value = false
   }
+}
+
+async function saveCategory() {
+  if (!categoryForm.value.name.trim()) { categoryError.value = '请填写类别名称'; return }
+  if (isOfflineTransition(categoryEditing.value, categoryForm.value.status)) {
+    askOffline(
+      '下线 FAQ 类别',
+      `确定将类别「${categoryForm.value.name}」下线并保存吗？下线后前台 FAQ 将不再展示该类别；网站约 2–10 分钟后更新。`,
+      '确认下线并保存',
+      persistCategory,
+    )
+    return
+  }
+  await persistCategory()
 }
 
 function openItemForm(item?: any) {
@@ -287,13 +344,7 @@ function closeItemForm() {
   editorRef.value = null
 }
 
-async function saveItem() {
-  if (!itemForm.value.categoryId) { itemError.value = '请选择所属类别'; return }
-  if (!itemForm.value.question.trim()) { itemError.value = '请填写问题'; return }
-  if (itemForm.value.status === 'PUBLISHED' && !itemForm.value.answer.trim()) {
-    itemError.value = '发布前请填写答案'
-    return
-  }
+async function persistItem() {
   saving.value = true
   itemError.value = ''
   try {
@@ -301,6 +352,7 @@ async function saveItem() {
     else await api.faq.createItem(itemForm.value)
     closeItemForm()
     await load()
+    pageNotice.value = '已保存。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
     itemError.value = err?.message || '保存失败'
   } finally {
@@ -308,11 +360,52 @@ async function saveItem() {
   }
 }
 
+async function saveItem() {
+  if (!itemForm.value.categoryId) { itemError.value = '请选择所属类别'; return }
+  if (!itemForm.value.question.trim()) { itemError.value = '请填写问题'; return }
+  if (itemForm.value.status === 'PUBLISHED' && !itemForm.value.answer.trim()) {
+    itemError.value = '发布前请填写答案'
+    return
+  }
+  if (isOfflineTransition(itemEditing.value, itemForm.value.status)) {
+    askOffline(
+      '下线 FAQ 问答',
+      `确定将问答「${itemForm.value.question}」下线并保存吗？下线后前台 FAQ 将不再展示；网站约 2–10 分钟后更新。`,
+      '确认下线并保存',
+      persistItem,
+    )
+    return
+  }
+  await persistItem()
+}
+
 async function toggleItem(item: any) {
-  const status = item.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED'
+  pageError.value = ''
+  pageNotice.value = ''
+  if (contentState(item) === 'PUBLISHED') {
+    askOffline(
+      '下线 FAQ 问答',
+      `确定下线问答「${item.question || ''}」吗？下线后前台 FAQ 将不再展示；网站约 2–10 分钟后更新。`,
+      '确认下线',
+      async () => {
+        saving.value = true
+        try {
+          await api.faq.updateItem(item.id, { status: 'DRAFT' })
+          await load()
+          pageNotice.value = '已下线。网站将在约 2-10 分钟内自动更新。'
+        } catch (err: any) {
+          pageError.value = '下线失败: ' + err.message
+        } finally {
+          saving.value = false
+        }
+      },
+    )
+    return
+  }
   try {
-    await api.faq.updateItem(item.id, { status })
+    await api.faq.updateItem(item.id, { status: 'PUBLISHED' })
     await load()
+    pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
     pageError.value = '操作失败: ' + err.message
   }

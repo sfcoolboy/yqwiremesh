@@ -29,6 +29,8 @@ mybatis-plus:
       logic-not-delete-value: 0
 server:
   port: 8082
+  error:
+    include-message: always
 app:
   base-url: ${BASE_URL:https://www.yqwiremesh.com}
   jwt:

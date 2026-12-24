@@ -9,8 +9,12 @@
     />
 
     <div class="yq-container yq-band">
-      <h1 v-if="!product" class="fallback-title">{{ s('productDetail.title', 'Product') }}</h1>
-      <div v-if="!product" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
+      <div v-if="detailMissing" class="detail-missing">
+        <h1>{{ s('productDetail.notFound.title', 'Product Not Available') }}</h1>
+        <p>{{ s('productDetail.notFound.desc', 'This product has been taken offline or does not exist.') }}</p>
+        <RouterLink to="/products" class="yq-btn yq-btn-outline">{{ s('productDetail.notFound.back', 'Back to Products') }}</RouterLink>
+      </div>
+      <div v-else-if="!product" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
       <template v-else>
         <div class="detail-top">
           <div class="gallery">
@@ -91,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import DOMPurify from 'dompurify'
 import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
@@ -105,6 +109,7 @@ import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
 
 const route = useRoute()
+const detailMissing = ref(false)
 
 interface ProductDetailData {
   product: any
@@ -134,12 +139,17 @@ const { data: detailData } = useSsrData<ProductDetailData>(
 )
 
 async function loadDetail(slug: string): Promise<ProductDetailData> {
+  detailMissing.value = false
   try {
     const [detail, categories, allProducts] = await Promise.all([
       api.products.get(slug),
       api.categories.listByType('PRODUCT'),
       api.products.list(),
     ])
+    if (!detail) {
+      detailMissing.value = true
+      return { product: null, category: null, categoryParams: [], allProducts: [] }
+    }
     const categoryItem = categories.find((item: any) => item.id === detail.categoryId)
     const definitions = parseJson(categoryItem?.specs)
     return {
@@ -149,6 +159,7 @@ async function loadDetail(slug: string): Promise<ProductDetailData> {
       allProducts: Array.isArray(allProducts) ? allProducts : [],
     }
   } catch {
+    detailMissing.value = true
     return { product: null, category: null, categoryParams: [], allProducts: [] }
   }
 }
@@ -364,7 +375,9 @@ useHead({
 
 <style scoped>
 .detail-top { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 40px; align-items: start; }
-.fallback-title { font-size: 24px; font-weight: 700; }
+.detail-missing { padding: 72px 0 96px; text-align: center; }
+.detail-missing h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
+.detail-missing p { color: var(--color-text-muted); margin-bottom: 24px; }
 .gallery { border: 1px solid var(--color-border); padding: 10px; background: #fff; }
 .main-img { aspect-ratio: 1 / 1; background: var(--color-bg-card); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .main-img img { width: 100%; height: 100%; object-fit: contain; }

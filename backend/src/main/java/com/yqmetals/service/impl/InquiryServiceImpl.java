@@ -52,6 +52,7 @@ public class InquiryServiceImpl extends ServiceImpl<InquiryMapper, Inquiry> impl
             String kw = keyword.trim();
             wrapper.and(w -> w.like(Inquiry::getName, kw)
                     .or().like(Inquiry::getCompany, kw)
+                    .or().like(Inquiry::getInterestedProduct, kw)
                     .or().like(Inquiry::getMessage, kw));
         }
         if (country != null && !country.isBlank()) {

@@ -4,6 +4,7 @@
       <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
         <option value="ALL">全部状态</option>
         <option value="PUBLISHED">已发布</option>
+        <option value="OFFLINE">已下线</option>
         <option value="DRAFT">草稿</option>
       </select>
       <button v-if="canParams" type="button" class="a-btn a-btn-secondary" @click="goParams">产品参数设置</button>
@@ -42,12 +43,12 @@
                 <td>{{ cat.nameEn }}</td>
                 <td>{{ cat.navGroupId ? navGroupName(cat.navGroupId) : '—' }}</td>
                 <td class="tnum">{{ cat.sort }}</td>
-                <td><StatusTag :tone="cat.status === 'DRAFT' ? 'neutral' : 'ok'">{{ cat.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td><StatusTag :tone="contentStateTone(cat)">{{ contentStateLabel(cat) }}</StatusTag></td>
                 <td class="col-actions">
                   <div class="a-row-actions">
                     <button v-if="canViewCategory" type="button" class="a-btn a-btn-text" @click="openView(cat)">查看</button>
                     <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="openModal(cat)">编辑</button>
-                    <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="toggleStatus(cat)">{{ cat.status === 'DRAFT' ? '发布' : '下线' }}</button>
+                    <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="toggleStatus(cat)">{{ contentState(cat) === 'PUBLISHED' ? '下线' : '发布' }}</button>
                     <button v-if="canDeleteCategory" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(cat)">删除</button>
                   </div>
                 </td>
@@ -136,7 +137,7 @@
         <div class="a-modal-foot">
           <button v-if="editing?.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
           <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (editing?.status === 'PUBLISHED' ? '保存并发布' : '发布') }}</button>
-          <button v-if="editing?.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="unpublish">下线</button>
+          <button v-if="editing?.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline(editing, true)">下线</button>
           <button type="button" class="a-btn a-btn-secondary" @click="closeModal">取消</button>
         </div>
       </div>
@@ -160,6 +161,15 @@
       @confirm="confirmDelete"
       @cancel="cancelDelete"
     />
+    <ConfirmDialog
+      :visible="!!offlineTarget"
+      title="下线类目"
+      :message="offlineMessage"
+      confirm-text="确认下线"
+      :loading="offlineLoading"
+      @cancel="cancelOffline"
+      @confirm="confirmOffline"
+    />
   </div>
 </template>
 
@@ -179,6 +189,7 @@ import EmptyState from '../../components/Admin/EmptyState.vue'
 import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
+import { contentState, contentStateLabel, contentStateTone } from '../../utils/contentStatus'
 
 const canViewCategory = computed(() => hasPermission('category.view'))
 const canCreateCategory = computed(() => hasPermission('category.create'))
@@ -192,7 +203,7 @@ const statusFilter = ref('ALL')
 const filteredCategories = computed(() =>
   statusFilter.value === 'ALL'
     ? categories.value
-    : categories.value.filter((c: any) => (c.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED') === statusFilter.value),
+    : categories.value.filter((c: any) => contentState(c) === statusFilter.value),
 )
 const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredCategories, 20)
 const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
@@ -207,6 +218,7 @@ const viewFields = computed(() => {
     { label: '名称', value: c.nameEn },
     { label: '类型', value: c.type === 'NEWS' ? '新闻类目' : '产品类目' },
     { label: '排序', value: String(c.sort ?? '') },
+    { label: '状态', value: contentStateLabel(c) },
     { label: '描述', value: c.description || '' },
     { label: '参数定义', value: formatCategorySpecs(c.specs) },
   ]
@@ -236,6 +248,13 @@ const draggedParamIndex = ref<number | null>(null)
 const dragOverParamIndex = ref<number | null>(null)
 
 const deleteTarget = ref<any>(null)
+const offlineTarget = ref<any>(null)
+const offlineLoading = ref(false)
+const offlineFromEditor = ref(false)
+const offlineMessage = computed(() => {
+  const name = offlineTarget.value?.nameEn || ''
+  return `确定下线类目「${name}」吗？下线后前台分类入口与落地页将不再展示；如该分类下仍有已发布产品，系统会阻止下线。网站约 2–10 分钟后更新。`
+})
 
 async function load() {
   pageError.value = ''
@@ -366,27 +385,58 @@ async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
   }
 }
 
-async function unpublish() {
-  if (!editing.value?.id) return
-  saving.value = true
+function requestOffline(cat: any, fromEditor = false) {
+  if (!cat?.id) return
+  offlineFromEditor.value = fromEditor
+  offlineTarget.value = cat
+}
+
+function cancelOffline() {
+  if (!offlineLoading.value) {
+    offlineTarget.value = null
+    offlineFromEditor.value = false
+  }
+}
+
+async function confirmOffline() {
+  if (!offlineTarget.value?.id) return
+  offlineLoading.value = true
+  pageError.value = ''
+  pageNotice.value = ''
+  saveError.value = ''
   try {
-    await api.categories.update(editing.value.id, { status: 'DRAFT' })
-    saveSuccess.value = '已下线'
+    await api.categories.update(offlineTarget.value.id, { status: 'DRAFT' })
+    const fromEditor = offlineFromEditor.value
+    offlineTarget.value = null
+    offlineFromEditor.value = false
     await load()
-    setTimeout(closeModal, 600)
+    pageNotice.value = '已下线。网站将在约 2-10 分钟内自动更新。'
+    if (fromEditor) {
+      saveSuccess.value = '已下线'
+      setTimeout(closeModal, 600)
+    }
   } catch (err: any) {
-    saveError.value = '下线失败: ' + err.message
+    const message = err?.message || '下线失败'
+    offlineTarget.value = null
+    offlineFromEditor.value = false
+    if (modalOpen.value) saveError.value = '下线失败: ' + message
+    else pageError.value = '下线失败: ' + message
   } finally {
-    saving.value = false
+    offlineLoading.value = false
   }
 }
 
 async function toggleStatus(cat: any) {
-  const next = cat.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
+  pageError.value = ''
+  pageNotice.value = ''
+  if (contentState(cat) === 'PUBLISHED') {
+    requestOffline(cat)
+    return
+  }
   try {
-    await api.categories.update(cat.id, { status: next })
+    await api.categories.update(cat.id, { status: 'PUBLISHED' })
     await load()
-    if (next === 'PUBLISHED') pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
+    pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
     pageError.value = ('操作失败: ' + err.message)
   }

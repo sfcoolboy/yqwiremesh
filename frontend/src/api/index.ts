@@ -40,7 +40,7 @@ function errorMessage(text: string, fallback: string): string {
   if (!text) return fallback
   try {
     const payload = JSON.parse(text)
-    return payload.error || payload.message || fallback
+    return payload.message || payload.error || fallback
   } catch {
     return text
   }

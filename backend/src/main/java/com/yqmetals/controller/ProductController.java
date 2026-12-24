@@ -3,7 +3,9 @@ package com.yqmetals.controller;
 import com.yqmetals.entity.Product;
 import com.yqmetals.service.ProductService;
 import com.yqmetals.service.RebuildService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -37,7 +39,11 @@ public class ProductController {
 
     @GetMapping("/{idOrSlug}")
     public Product get(@PathVariable String idOrSlug) {
-        return productService.getByIdOrSlug(idOrSlug);
+        Product product = productService.getByIdOrSlug(idOrSlug);
+        if (product == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "产品不存在或已下线");
+        }
+        return product;
     }
 
     @PostMapping

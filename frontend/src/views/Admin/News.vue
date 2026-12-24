@@ -4,6 +4,7 @@
       <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
         <option value="ALL">全部状态</option>
         <option value="PUBLISHED">已发布</option>
+        <option value="OFFLINE">已下线</option>
         <option value="DRAFT">草稿</option>
       </select>
       <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="goCreate">添加新闻</button>
@@ -40,12 +41,12 @@
                 </td>
                 <td>{{ categoryLabel(n.category) }}</td>
                 <td class="mono">{{ formatDate(n.publishDate) }}</td>
-                <td><StatusTag :tone="n.status === 'DRAFT' ? 'neutral' : 'ok'">{{ n.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td><StatusTag :tone="contentStateTone(n)">{{ contentStateLabel(n) }}</StatusTag></td>
                 <td class="col-actions">
                   <div class="a-row-actions">
                     <button v-if="canView" type="button" class="a-btn a-btn-text" @click="openView(n)">查看</button>
                     <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="goEdit(n)">编辑</button>
-                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="toggleStatus(n)">{{ n.status === 'DRAFT' ? '发布' : '下线' }}</button>
+                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="toggleStatus(n)">{{ contentState(n) === 'PUBLISHED' ? '下线' : '发布' }}</button>
                     <button v-if="canDelete" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(n)">删除</button>
                   </div>
                 </td>
@@ -75,12 +76,21 @@
       @cancel="deleteTarget = null"
       @confirm="doDelete"
     />
+    <ConfirmDialog
+      :visible="!!offlineTarget"
+      title="下线新闻"
+      :message="offlineMessage"
+      confirm-text="确认下线"
+      :loading="offlineLoading"
+      @cancel="cancelOffline"
+      @confirm="confirmOffline"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
@@ -90,9 +100,11 @@ import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
+import { contentState, contentStateLabel, contentStateTone } from '../../utils/contentStatus'
 import { hasPermission } from '../../utils/auth'
 
 const router = useRouter()
+const route = useRoute()
 const canView = computed(() => hasPermission('news.view'))
 const canCreate = computed(() => hasPermission('news.create'))
 const canEdit = computed(() => hasPermission('news.edit'))
@@ -103,21 +115,27 @@ const statusFilter = ref('ALL')
 const filteredNews = computed(() =>
   statusFilter.value === 'ALL'
     ? news.value
-    : news.value.filter((n: any) => (n.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED') === statusFilter.value),
+    : news.value.filter((n: any) => contentState(n) === statusFilter.value),
 )
 const { page, pages, paged: pagedNews, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredNews, 20)
 const viewTarget = ref<any>(null)
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
+const offlineTarget = ref<any>(null)
+const offlineLoading = ref(false)
 const pageError = ref('')
 const pageNotice = ref('')
+const offlineMessage = computed(() => {
+  const title = offlineTarget.value?.title || ''
+  return `确定下线新闻「${title}」吗？下线后前台新闻列表与详情页将不再展示；正文和封面会保留；网站约 2–10 分钟后更新。你仍可随时重新发布。`
+})
 
 const viewFields = computed(() => {
   const n = viewTarget.value
   if (!n) return []
   return [
     { label: '标题', value: n.title },
-    { label: '状态', value: n.status === 'DRAFT' ? '草稿' : '已发布' },
+    { label: '状态', value: contentStateLabel(n) },
     { label: '作者', value: n.author || '' },
     { label: '分类', value: categoryLabel(n.category) },
     { label: '发布日期', value: formatDate(n.publishDate) },
@@ -160,13 +178,37 @@ function openView(n: any) {
 async function toggleStatus(n: any) {
   pageError.value = ''
   pageNotice.value = ''
-  const next = n.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
+  if (contentState(n) === 'PUBLISHED') {
+    offlineTarget.value = n
+    return
+  }
   try {
-    await api.news.update(n.id, { status: next })
+    await api.news.update(n.id, { status: 'PUBLISHED' })
     await load()
-    if (next === 'PUBLISHED') pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
+    pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
     pageError.value = '操作失败: ' + err.message
+  }
+}
+
+function cancelOffline() {
+  if (!offlineLoading.value) offlineTarget.value = null
+}
+
+async function confirmOffline() {
+  if (!offlineTarget.value) return
+  offlineLoading.value = true
+  pageError.value = ''
+  pageNotice.value = ''
+  try {
+    await api.news.update(offlineTarget.value.id, { status: 'DRAFT' })
+    offlineTarget.value = null
+    await load()
+    pageNotice.value = '已下线。网站将在约 2-10 分钟内自动更新。'
+  } catch (err: any) {
+    pageError.value = '下线失败: ' + err.message
+  } finally {
+    offlineLoading.value = false
   }
 }
 
@@ -195,7 +237,13 @@ function categoryLabel(c: string) {
   return c || '未分类'
 }
 
-onMounted(load)
+onMounted(async () => {
+  if (route.query.notice === 'offline') {
+    pageNotice.value = '已下线。网站将在约 2-10 分钟内自动更新。'
+    await router.replace({ path: '/admin/news' })
+  }
+  await load()
+})
 </script>
 
 <style scoped>

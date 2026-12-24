@@ -58,7 +58,7 @@ public class InquiryController {
         inquiry.setWhatsapp(req.whatsapp());
         inquiry.setWechat(req.wechat());
         inquiry.setCategoryId(req.categoryId());
-        inquiry.setInterestedProduct(req.interestedProduct());
+        inquiry.setInterestedProduct(normalizeOptional(req.interestedProduct()));
         inquiry.setMessage(req.message());
         inquiry.setSource(req.source());
         inquiry.setIp(AuditLogInterceptor.clientIp(request));
@@ -260,6 +260,14 @@ public class InquiryController {
 
     private String value(Object value) {
         return value == null || value.toString().isBlank() ? "—" : value.toString();
+    }
+
+    private String normalizeOptional(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() > 200 ? trimmed.substring(0, 200) : trimmed;
     }
 
     private String displayName(Long userId) {

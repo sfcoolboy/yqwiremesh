@@ -16,7 +16,7 @@
       <form class="a-search-form a-surface" @submit.prevent="search">
         <label class="a-field is-wide">
           <span class="a-field-label">搜索</span>
-          <input v-model="keyword" class="a-input" placeholder="客户姓名 / 公司 / 询单内容" />
+          <input v-model="keyword" class="a-input" placeholder="客户姓名 / 公司 / 询单内容 / 感兴趣产品" />
         </label>
         <label class="a-field">
           <span class="a-field-label">国家/地区</span>
@@ -51,6 +51,7 @@
               <col style="width:140px">
               <col style="width:170px">
               <col style="width:120px">
+              <col style="width:160px">
               <col style="width:140px">
               <col style="width:280px">
               <col style="width:80px">
@@ -67,6 +68,7 @@
                 <th>客户所在公司</th>
                 <th>客户邮箱</th>
                 <th>客户所在国家/地区</th>
+                <th>感兴趣产品</th>
                 <th>电话 / WhatsApp / WeChat</th>
                 <th>询单内容</th>
                 <th>来源</th>
@@ -84,6 +86,7 @@
                 <td>{{ q.company || '—' }}</td>
                 <td><a :href="'mailto:' + q.email" class="a-link">{{ q.email }}</a></td>
                 <td>{{ q.country || '—' }}</td>
+                <td>{{ q.interestedProduct || '—' }}</td>
                 <td>{{ contactChannels(q) }}</td>
                 <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
                 <td><StatusTag :tone="q.source === 'mobile' ? 'info' : q.source === 'desktop' ? 'ok' : 'neutral'">{{ sourceLabel(q.source) }}</StatusTag></td>
@@ -102,7 +105,7 @@
                 </td>
               </tr>
               <tr v-if="!inquiries.length">
-                <td :colspan="canAssign ? 13 : 12">
+                <td :colspan="canAssign ? 14 : 13">
                   <EmptyState title="暂无询单" desc="调整筛选条件后再试" />
                 </td>
               </tr>
@@ -136,6 +139,7 @@
             <div><span class="detail-label">客户所在公司</span><span>{{ detailTarget?.company || '—' }}</span></div>
             <div><span class="detail-label">客户邮箱</span><span><a :href="'mailto:' + detailTarget?.email" class="a-link">{{ detailTarget?.email }}</a></span></div>
             <div><span class="detail-label">客户所在国家/地区</span><span>{{ detailTarget?.country || '—' }}</span></div>
+            <div><span class="detail-label">感兴趣产品</span><span>{{ detailTarget?.interestedProduct || '—' }}</span></div>
             <div><span class="detail-label">电话</span><span>{{ detailTarget?.phone || '—' }}</span></div>
             <div><span class="detail-label">WhatsApp</span><span>{{ detailTarget?.whatsapp || '—' }}</span></div>
             <div><span class="detail-label">WeChat</span><span>{{ detailTarget?.wechat || '—' }}</span></div>

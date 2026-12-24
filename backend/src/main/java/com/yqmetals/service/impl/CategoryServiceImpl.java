@@ -8,6 +8,7 @@ import com.yqmetals.entity.NavGroup;
 import com.yqmetals.mapper.CategoryMapper;
 import com.yqmetals.service.CategoryService;
 import com.yqmetals.service.NavGroupService;
+import com.yqmetals.service.ProductService;
 import com.yqmetals.service.RebuildService;
 import com.yqmetals.util.SlugUtil;
 import org.springframework.http.HttpStatus;
@@ -22,10 +23,13 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
 
     private final RebuildService rebuildService;
     private final NavGroupService navGroupService;
+    private final ProductService productService;
 
-    public CategoryServiceImpl(RebuildService rebuildService, NavGroupService navGroupService) {
+    public CategoryServiceImpl(RebuildService rebuildService, NavGroupService navGroupService,
+                               ProductService productService) {
         this.rebuildService = rebuildService;
         this.navGroupService = navGroupService;
+        this.productService = productService;
     }
 
     @Override
@@ -107,12 +111,33 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
             c.setSlug(generateUniqueSlug(c.getNameEn(), c.getId()));
         }
         normalizeStatus(c, existing);
+        validateUnpublish(c, existing);
         validateNavGroup(c, existing);
         boolean updated = super.updateById(c);
         if (updated && shouldRebuild(existing, c)) {
             rebuildService.enqueue("CATEGORY", "更新类目 " + c.getNameEn(), null);
         }
         return updated;
+    }
+
+    private void validateUnpublish(Category c, Category existing) {
+        if (existing == null) {
+            return;
+        }
+        String type = c.getType() != null ? c.getType() : existing.getType();
+        if (!"PRODUCT".equals(type)) {
+            return;
+        }
+        String previous = ContentStatus.normalize(existing.getStatus());
+        String next = ContentStatus.normalize(c.getStatus());
+        if (!ContentStatus.PUBLISHED.equals(previous) || ContentStatus.PUBLISHED.equals(next)) {
+            return;
+        }
+        long publishedProducts = productService.countPublishedByCategoryId(existing.getId());
+        if (publishedProducts > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "该分类下还有 " + publishedProducts + " 个已发布产品，请先迁移或下线产品");
+        }
     }
 
     private void validateNavGroup(Category c, Category existing) {

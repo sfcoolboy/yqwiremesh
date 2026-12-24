@@ -10,7 +10,9 @@ import com.yqmetals.mapper.ProductMapper;
 import com.yqmetals.service.ProductService;
 import com.yqmetals.service.RebuildService;
 import com.yqmetals.util.SlugUtil;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -48,6 +50,7 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
                 .eq(Product::getDeleted, false)
                 .eq(Product::getStatus, ContentStatus.PUBLISHED)
                 .orderByAsc(Product::getSort));
+        filterPublishedCategories(list);
         fillCategorySlugs(list);
         return list;
     }
@@ -78,6 +81,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
                     .eq(Product::getDeleted, false)
                     .eq(Product::getStatus, ContentStatus.PUBLISHED), false);
         }
+        if (product != null && !isPublishedCategory(product.getCategoryId())) {
+            return null;
+        }
         if (product != null) {
             fillCategorySlugs(List.of(product));
         }
@@ -85,8 +91,20 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     }
 
     @Override
+    public long countPublishedByCategoryId(Long categoryId) {
+        if (categoryId == null) {
+            return 0;
+        }
+        return count(new LambdaQueryWrapper<Product>()
+                .eq(Product::getCategoryId, categoryId)
+                .eq(Product::getDeleted, false)
+                .eq(Product::getStatus, ContentStatus.PUBLISHED));
+    }
+
+    @Override
     public boolean save(Product p) {
         normalizeStatus(p, null);
+        validateForPublish(p, null);
         if (p.getSlug() == null || p.getSlug().isBlank()) {
             p.setSlug(generateUniqueSlug(p.getName(), null));
         }
@@ -113,11 +131,76 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             p.setSlug(generateUniqueSlug(p.getName(), p.getId()));
         }
         normalizeStatus(p, existing);
+        validateForPublish(p, existing);
         boolean updated = super.updateById(p);
         if (updated && shouldRebuild(existing, p)) {
             rebuildService.enqueue("PRODUCT", "更新产品 " + p.getName(), null);
         }
         return updated;
+    }
+
+    private void validateForPublish(Product incoming, Product existing) {
+        if (!ContentStatus.PUBLISHED.equals(ContentStatus.normalize(incoming.getStatus()))) {
+            return;
+        }
+        String name = firstNonBlank(incoming.getName(), existing != null ? existing.getName() : null);
+        if (name == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "产品名称不能为空");
+        }
+        Long categoryId = incoming.getCategoryId() != null
+                ? incoming.getCategoryId()
+                : existing != null ? existing.getCategoryId() : null;
+        if (categoryId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择产品分类");
+        }
+        if (!isPublishedCategory(categoryId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "产品分类不存在或已下线，不能发布");
+        }
+        String imageUrl = firstNonBlank(incoming.getImageUrl(), existing != null ? existing.getImageUrl() : null);
+        if (imageUrl == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "产品主图不能为空");
+        }
+    }
+
+    private boolean isPublishedCategory(Long categoryId) {
+        if (categoryId == null) {
+            return false;
+        }
+        Category category = categoryMapper.selectById(categoryId);
+        return category != null
+                && !Boolean.TRUE.equals(category.getDeleted())
+                && ContentStatus.PUBLISHED.equals(ContentStatus.normalize(category.getStatus()));
+    }
+
+    private String firstNonBlank(String first, String second) {
+        if (first != null && !first.isBlank()) {
+            return first.trim();
+        }
+        if (second != null && !second.isBlank()) {
+            return second.trim();
+        }
+        return null;
+    }
+
+    private void filterPublishedCategories(List<Product> products) {
+        if (products == null || products.isEmpty()) {
+            return;
+        }
+        Set<Long> categoryIds = products.stream()
+                .map(Product::getCategoryId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (categoryIds.isEmpty()) {
+            products.clear();
+            return;
+        }
+        Set<Long> publishedCategoryIds = categoryMapper.selectBatchIds(categoryIds).stream()
+                .filter(category -> !Boolean.TRUE.equals(category.getDeleted()))
+                .filter(category -> ContentStatus.PUBLISHED.equals(ContentStatus.normalize(category.getStatus())))
+                .map(Category::getId)
+                .collect(Collectors.toSet());
+        products.removeIf(product -> product.getCategoryId() == null
+                || !publishedCategoryIds.contains(product.getCategoryId()));
     }
 
     private void normalizeStatus(Product p, Product existing) {

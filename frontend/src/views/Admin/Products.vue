@@ -4,6 +4,7 @@
       <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
         <option value="ALL">全部状态</option>
         <option value="PUBLISHED">已发布</option>
+        <option value="OFFLINE">已下线</option>
         <option value="DRAFT">草稿</option>
       </select>
       <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="createProduct">添加产品</button>
@@ -34,7 +35,7 @@
               <tr v-for="p in pagedProducts" :key="p.id">
                 <td>{{ p.name }}</td>
                 <td>{{ categoryName(p.categoryId) }}</td>
-                <td><StatusTag :tone="p.status === 'DRAFT' ? 'neutral' : 'ok'">{{ p.status === 'DRAFT' ? '草稿' : '已发布' }}</StatusTag></td>
+                <td><StatusTag :tone="contentStateTone(p)">{{ contentStateLabel(p) }}</StatusTag></td>
                 <td class="tnum">{{ p.sort }}</td>
                 <td>
                   <img v-if="p.imageUrl" :src="p.imageUrl" class="product-thumb" alt="" />
@@ -44,7 +45,7 @@
                   <div class="a-row-actions">
                     <button v-if="canView" type="button" class="a-btn a-btn-text" @click="openView(p)">查看</button>
                     <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="editProduct(p)">编辑</button>
-                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="toggleStatus(p)">{{ p.status === 'DRAFT' ? '发布' : '下线' }}</button>
+                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="toggleStatus(p)">{{ contentState(p) === 'PUBLISHED' ? '下线' : '发布' }}</button>
                     <button v-if="canDelete" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(p)">删除</button>
                   </div>
                 </td>
@@ -74,12 +75,21 @@
       @cancel="deleteTarget = null"
       @confirm="doDelete"
     />
+    <ConfirmDialog
+      :visible="!!offlineTarget"
+      title="下线产品"
+      :message="offlineMessage"
+      confirm-text="确认下线"
+      :loading="offlineLoading"
+      @cancel="cancelOffline"
+      @confirm="confirmOffline"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
@@ -90,6 +100,7 @@ import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
+import { contentState, contentStateLabel, contentStateTone } from '../../utils/contentStatus'
 
 const canView = computed(() => hasPermission('product.view'))
 const canCreate = computed(() => hasPermission('product.create'))
@@ -97,6 +108,7 @@ const canEdit = computed(() => hasPermission('product.edit'))
 const canDelete = computed(() => hasPermission('product.delete'))
 
 const router = useRouter()
+const route = useRoute()
 
 function createProduct() {
   router.push('/admin/products/new')
@@ -111,7 +123,7 @@ const statusFilter = ref('ALL')
 const filteredProducts = computed(() =>
   statusFilter.value === 'ALL'
     ? products.value
-    : products.value.filter((p: any) => (p.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED') === statusFilter.value),
+    : products.value.filter((p: any) => contentState(p) === statusFilter.value),
 )
 const { page, pages, paged: pagedProducts, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredProducts, 20)
 const categories = ref<any[]>([])
@@ -121,7 +133,7 @@ const viewFields = computed(() => {
   if (!p) return []
   return [
     { label: '产品名称', value: p.name },
-    { label: '状态', value: p.status === 'DRAFT' ? '草稿' : '已发布' },
+    { label: '状态', value: contentStateLabel(p) },
     { label: '分类', value: categoryName(p.categoryId) },
     { label: '排序', value: String(p.sort ?? '') },
     { label: '图片', value: p.imageUrl ? '已上传' : '未上传' },
@@ -157,8 +169,14 @@ function openView(p: any) {
 }
 const deleteTarget = ref<any>(null)
 const deleting = ref(false)
+const offlineTarget = ref<any>(null)
+const offlineLoading = ref(false)
 const pageError = ref('')
 const pageNotice = ref('')
+const offlineMessage = computed(() => {
+  const name = offlineTarget.value?.name || ''
+  return `确定下线产品「${name}」吗？下线后前台产品列表、分类页和详情页将不再展示；图片、规格和询单数据会保留；网站约 2–10 分钟后更新。你仍可随时重新发布。`
+})
 const catMap = ref(new Map<number, string>())
 const categoryName = (id?: number) => id ? (catMap.value.get(id) ?? String(id)) : '—'
 
@@ -177,13 +195,37 @@ async function load() {
 async function toggleStatus(p: any) {
   pageError.value = ''
   pageNotice.value = ''
-  const next = p.status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
+  if (contentState(p) === 'PUBLISHED') {
+    offlineTarget.value = p
+    return
+  }
   try {
-    await api.products.update(p.id, { status: next })
+    await api.products.update(p.id, { status: 'PUBLISHED' })
     await load()
-    if (next === 'PUBLISHED') pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
+    pageNotice.value = '已发布。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
     pageError.value = '操作失败: ' + err.message
+  }
+}
+
+function cancelOffline() {
+  if (!offlineLoading.value) offlineTarget.value = null
+}
+
+async function confirmOffline() {
+  if (!offlineTarget.value) return
+  offlineLoading.value = true
+  pageError.value = ''
+  pageNotice.value = ''
+  try {
+    await api.products.update(offlineTarget.value.id, { status: 'DRAFT' })
+    offlineTarget.value = null
+    await load()
+    pageNotice.value = '已下线。网站将在约 2-10 分钟内自动更新。'
+  } catch (err: any) {
+    pageError.value = '下线失败: ' + err.message
+  } finally {
+    offlineLoading.value = false
   }
 }
 
@@ -207,7 +249,13 @@ async function doDelete() {
 
 
 
-onMounted(load)
+onMounted(async () => {
+  if (route.query.notice === 'offline') {
+    pageNotice.value = '已下线。网站将在约 2-10 分钟内自动更新。'
+    await router.replace({ path: '/admin/products' })
+  }
+  await load()
+})
 </script>
 
 <style scoped>

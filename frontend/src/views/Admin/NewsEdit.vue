@@ -38,7 +38,7 @@
             </label>
             <label class="a-field">
               <span class="a-field-label">状态</span>
-              <input :value="form.status === 'PUBLISHED' ? '已发布' : '草稿'" class="a-input" disabled />
+              <input :value="form.status === 'PUBLISHED' ? '已发布' : (form.publishedAt ? '已下线' : '草稿')" class="a-input" disabled />
             </label>
           </div>
         </Panel>
@@ -73,9 +73,9 @@
         <div v-if="saveError" class="save-error" role="alert">{{ saveError }}</div>
 
         <div class="footer-actions">
-          <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="unpublish">下线</button>
-          <button type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
-          <button type="button" class="a-btn a-btn-primary" :disabled="saving || uploadingCover || coverUrlLoading" @click="save('PUBLISHED')">{{ saving ? '保存中…' : '保存并发布' }}</button>
+          <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
+          <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving || uploadingCover || coverUrlLoading" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
         </div>
       </template>
     </div>
@@ -88,6 +88,15 @@
       confirm-text="确认离开"
       @cancel="cancelLeave"
       @confirm="confirmLeave"
+    />
+    <ConfirmDialog
+      :visible="offlineConfirmVisible"
+      title="下线新闻"
+      :message="offlineMessage"
+      confirm-text="确认下线"
+      :loading="saving"
+      @cancel="offlineConfirmVisible = false"
+      @confirm="confirmOffline"
     />
   </div>
 </template>
@@ -115,7 +124,14 @@ const saveError = ref('')
 const categories = ref<any[]>([])
 const dirty = ref(false)
 const leaveConfirmVisible = ref(false)
+const offlineConfirmVisible = ref(false)
 const pendingLeave: { value: string | null } = { value: null }
+const offlineMessage = computed(() => {
+  const base = `确定下线新闻「${form.value.title || '未命名新闻'}」吗？下线后前台新闻列表与详情页将不再展示；正文和封面会保留；网站约 2–10 分钟后更新。`
+  return dirty.value
+    ? `当前有未保存的修改，下线将放弃这些修改。\n\n${base}`
+    : base
+})
 const pickerVisible = ref(false)
 const pickerTarget = ref<'cover' | 'content'>('cover')
 const uploadingCover = ref(false)
@@ -125,6 +141,7 @@ const contentUrlLoading = ref(false)
 const form = ref({
   title: '',
   status: 'DRAFT',
+  publishedAt: '',
   summary: '',
   category: '',
   source: '',
@@ -175,6 +192,7 @@ async function load() {
       form.value = {
         title: news.title || '',
         status: news.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT',
+        publishedAt: news.publishedAt || '',
         summary: news.summary || '',
         category: news.category || '',
         source: news.source || '',
@@ -185,7 +203,7 @@ async function load() {
       }
     } else {
       form.value = {
-        title: '', status: 'DRAFT', summary: '', category: categories.value[0]?.nameEn || '',
+        title: '', status: 'DRAFT', publishedAt: '', summary: '', category: categories.value[0]?.nameEn || '',
         source: '', author: '', publishDate: today(), coverImageUrl: '', content: '',
       }
     }
@@ -287,13 +305,20 @@ async function save(status: 'DRAFT' | 'PUBLISHED') {
   }
 }
 
-async function unpublish() {
+function requestOffline() {
+  if (!isEdit.value) return
+  offlineConfirmVisible.value = true
+}
+
+async function confirmOffline() {
   if (!isEdit.value) return
   saving.value = true
+  saveError.value = ''
   try {
     await api.news.update(Number(route.params.id), { status: 'DRAFT' })
     dirty.value = false
-    await router.push('/admin/news')
+    offlineConfirmVisible.value = false
+    await router.push({ path: '/admin/news', query: { notice: 'offline' } })
   } catch (err: any) {
     saveError.value = '下线失败：' + err.message
   } finally {

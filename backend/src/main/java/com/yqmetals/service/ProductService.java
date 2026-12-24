@@ -9,4 +9,5 @@ public interface ProductService extends IService<Product> {
     List<Product> findAllActive();
     List<Product> findAllForAdmin();
     Product getByIdOrSlug(String idOrSlug);
+    long countPublishedByCategoryId(Long categoryId);
 }
