@@ -171,6 +171,48 @@
 
 ---
 
+### 3.11 产品列表页（Products）
+
+**成果样本**：`docs/competitor-ref/products-all-competitor-932.png`（竞品有效样本）、`docs/competitor-ref/products-all-online-1440-v2.png`（我方线上 1440）、`docs/competitor-ref/products-catalog-all-v2.png`（我方本地 1440）；对照表见 `docs/competitor-ref/products-comparison-2026-12-24.md`。
+
+**布局（1440）**
+- 容器最大 1440，左右 padding 24；左侧分类栏 260，栏间距 40，右侧产品区自适应。
+- 右侧产品网格固定 **4 列**、gap 28；每卡外框白底、`padding:10px`，内层浅灰 `#F6F6F6`、`padding:9px`。
+- 每页 **12** 条；单页也显示分页；移动端隐藏左侧树，改为顶部“Product Classification”折叠面板，无横向滚动。
+
+**产品卡（必须逐项一致）**
+| 项 | 规范值 |
+|---|---|
+| 外框 | `background:#fff; padding:10px; border:0;` 无圆角/阴影 |
+| 内层 | `background:#F6F6F6; padding:9px;` 高度撑满 |
+| 图片 | 1:1 方图，`object-fit:contain`，容器 `overflow:hidden`；hover `scale(1.1)`、`.35s ease` |
+| 标题 | 16px / 400 / `#797979` / 行高 20px；居中，最多 2 行，最小高度 40px |
+| MORE | 13px / 400 / `#FF9055` / 行高 19.5px；大写，底部 padding 10px |
+| 链接 | 整卡跳 `/products/:category/:slug`；hover 不改变卡片底色 |
+
+**左侧分类树**
+- 标题“Product Classification”18px / 700 / `#1a1a1a`，下方 1px 分隔线。
+- 一级组 15px / 600，右侧展开箭头；二级分类 14px / 400 / `#666`，行高 34px。
+- 当前分类及其祖先组使用品牌蓝 `#00A2E9`；顶部导航一级组点击 → `/products?group=<slug>` 展开该组并只显示组内产品；分类点击 → `/products/:categorySlug`。
+- 展开/收起只改变箭头方向与子项显隐，不做位移动画。
+
+**分页**
+- 12/页；数字页签 + `Next >` + `>>` + `Page x / y`；当前页品牌蓝底白字；单页同样显示 `Page 1 / 1`。
+
+### 3.12 首页行业应用（Industry Applications）
+
+**成果样本**：`docs/competitor-ref/home-applications-online-1440.png`（线上）、`docs/admin-ref/home-applications-gray-v2.png`（本地）。
+
+- 区块：白底，5 列，gap 25，卡片 `aspect-ratio:268/381`，图片 `object-fit:cover`，hover `scale(1.1)`、`.35s ease`。
+- 标题：区块标题沿用 G 系列 64px / 400 / `#29364E` + 90×2px `#00A2E9` 下划线；卡片标题默认 20px / 500 / `#36A9E1`，`text-shadow:0 1px 12px rgba(0,0,0,.35)`，底部 `padding:25px 8%`，hover `bottom:0→10px`、`.35s ease`。
+- **底部灰色渐变遮罩**（必须有肉眼可见层）：
+  - CSS 变量：`--app-overlay-rgb:51,51,51`、`--app-overlay-opacity:.8`、`--app-overlay-height:50%`（默认）。
+  - 实现：`.application-card::after` 绝对定位贴底、高 `var(--app-overlay-height)`，`linear-gradient(to top, rgba(rgb,opacity) 0%, rgba(rgb,opacity*.82) 30%, rgba(rgb,opacity*.35) 64%, rgba(rgb,0) 100%)`，`z-index:1`，标题 `z-index:2`。
+  - 后台字段：`home.applications.overlayColor`（默认 `#333333`）、`overlayOpacity`（默认 80，0–100）、`overlayHeight`（默认 50，20–70）；保存后刷新前台立即生效，不依赖静态重建。
+- 后台字段必须同时加入 `PublicSettingController.PUBLIC_KEYS` 与 `PageContentController` 白名单；任何一侧缺失都会导致“后台改了前台不变”。
+
+---
+
 ## 4. 后台（Admin）
 
 > 后台交互、视觉、组件与验收已独立为 `ADMIN-DESIGN-SPEC.md`（2026-12-23）。本节原有 A-PAGE / A-LIST / A-FORM / A-IMG / A-SLOT / A-DANGER / A-SORT 条目已原编号迁入该文件第 12 节，本文件不再维护。
