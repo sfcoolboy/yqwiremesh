@@ -13,7 +13,7 @@ const apiAuth = { Authorization: 'Bearer ' + apiLogin.token }
 const readApps = () => fetch(BASE + '/api/admin/page-content/home/applications', { headers: apiAuth }).then((r) => r.json())
 const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe', args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
   const errors = []
   page.on('pageerror', (e) => errors.push('JS ' + e.message))
   await page.goto(BASE + '/products', { waitUntil: 'domcontentloaded' })

@@ -320,6 +320,8 @@ onUnmounted(() => {
 .logo-row { position: relative; background: #fff; border-bottom: 1px solid var(--color-border); }
 .logo-row-inner { max-width: 1464px; margin: 0 auto; padding: 0; min-height: 96px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; }
 @media (max-width: 1680px) { .logo-row-inner { max-width: 1300px; } }
+@media (max-width: 1440px) { .logo-row-inner { max-width: 1200px; } }
+@media (max-width: 1280px) { .logo-row-inner { max-width: 98%; } }
 @media (max-width: 1200px) { .logo-row-inner { padding: 0 20px; min-height: 80px; } }
 .logo { display: inline-flex; align-items: center; gap: 10px; justify-self: start; text-decoration: none; }
 .logo-img { height: 48px; width: auto; object-fit: contain; }

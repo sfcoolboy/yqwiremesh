@@ -75,6 +75,8 @@ onMounted(async () => {
 .footer-col a:hover { color: #ff9055; }
 .footer-bottom { border-top: 1px solid #b9b9b9; text-align: center; font-size: 14px; color: #282828; padding: 18px 24px; }
 @media (max-width: 1680px) { .footer-inner { width: 1300px; } }
+@media (max-width: 1440px) { .footer-inner { width: 1200px; } }
+@media (max-width: 1280px) { .footer-inner { width: 98%; } }
 @media (max-width: 1200px) { .footer-inner { padding: 50px 0 40px; } }
 @media (max-width: 900px) {
   .footer-inner { grid-template-columns: 1fr 1fr; row-gap: 24px; padding: 40px 20px 30px; }

@@ -11,7 +11,7 @@ function check(name, ok, extra = '') {
 }
 const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe', args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(UI + '/products', { waitUntil: 'networkidle' })
@@ -41,7 +41,17 @@ try {
       moreColor: more ? getComputedStyle(more).color : '',
     }
   })
-  check('卡片外观对齐竞品', cardStyle.pad === '10px' && cardStyle.bg === 'rgb(246, 246, 246)' && cardStyle.innerBg === 'rgba(0, 0, 0, 0)' && cardStyle.innerPad === '0px' && cardStyle.nameColor === 'rgb(102, 102, 102)' && cardStyle.nameSize === '18px' && cardStyle.nameWeight === '400' && cardStyle.nameLine === '24px' && cardStyle.moreColor === 'rgb(255, 144, 85)', JSON.stringify(cardStyle))
+  check('卡片外观对齐竞品', cardStyle.pad === '9px' && cardStyle.bg === 'rgb(246, 246, 246)' && cardStyle.innerBg === 'rgba(0, 0, 0, 0)' && cardStyle.innerPad === '0px' && cardStyle.nameColor === 'rgb(121, 121, 121)' && cardStyle.nameSize === '16px' && cardStyle.nameWeight === '400' && cardStyle.nameLine === '20px' && cardStyle.moreColor === 'rgb(255, 144, 85)', JSON.stringify(cardStyle))
+  const layoutSpec = await page.evaluate(() => {
+    const band = document.querySelector('.products-band').getBoundingClientRect()
+    const side = document.querySelector('.catalog-sidebar').getBoundingClientRect()
+    const card = document.querySelector('.yq-product-card').getBoundingClientRect()
+    const title = document.querySelector('.catalog-title')
+    const ts = getComputedStyle(title)
+    return { band: Math.round(band.width), side: Math.round(side.width), card: Math.round(card.width), radius: ts.borderRadius, titleBg: ts.backgroundColor, titleLine: ts.lineHeight, titleAlign: ts.textAlign }
+  })
+  check('1920 容器/侧栏/卡片尺寸', layoutSpec.band === 1464 && layoutSpec.side === 396 && layoutSpec.card === 307, JSON.stringify(layoutSpec))
+  check('侧栏标题圆角色值', layoutSpec.radius === '10px' && layoutSpec.titleBg === 'rgb(255, 144, 85)' && layoutSpec.titleLine === '54px' && (layoutSpec.titleAlign === 'start' || layoutSpec.titleAlign === 'left'), JSON.stringify(layoutSpec))
   await page.screenshot({ path: OUT + '/products-catalog-all.png' })
 
   await page.goto(UI + '/', { waitUntil: 'networkidle' })

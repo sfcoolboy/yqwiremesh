@@ -39,15 +39,16 @@ const middlePages = computed<number[]>(() => {
 </script>
 
 <style scoped>
-.product-pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 42px 0 8px; }
-.product-pager button { min-width: 34px; height: 34px; padding: 0 9px; border: 1px solid var(--color-border); background: #fff; color: var(--color-text); font-size: 14px; line-height: 32px; cursor: pointer; }
+.product-pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0; margin: 50px 0 30px; }
+.product-pager button { min-width: 33px; height: 33px; padding: 0 8px; margin-left: 8px; border: 1px solid #cccccc; border-radius: 0; background: #fff; color: #333; font-size: 14px; line-height: 31px; cursor: pointer; }
 .product-pager button:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
 .product-pager button.active { border-color: var(--color-accent); background: var(--color-accent); color: #fff; }
 .product-pager button:disabled { opacity: .4; cursor: not-allowed; }
-.pg-text { font-size: 13px; }
-.pg-info { margin-left: 8px; color: var(--color-text-muted); font-size: 13px; }
+.pg-text { font-size: 14px; }
+.pg-info { margin-left: 8px; color: var(--color-text-muted); font-size: 14px; }
 @media (max-width: 560px) {
-  .product-pager { gap: 4px; }
+  .product-pager { gap: 2px; }
+  .product-pager button { margin-left: 2px; border-radius: 2px; }
   .pg-info { flex-basis: 100%; text-align: center; margin-left: 0; }
 }
 </style>

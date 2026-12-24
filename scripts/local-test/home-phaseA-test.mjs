@@ -10,7 +10,7 @@ function check(name, ok, extra = '') {
 }
 const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe', args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
   await page.goto(UI + '/products', { waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
   const before = await page.locator('.brand-text,.logo-mark').first().evaluate((e) => getComputedStyle(e).color)
@@ -31,6 +31,12 @@ try {
   check('遮罩默认浅灰 100/50', vars.rgb === '245, 246, 247' && vars.opacity === '1' && vars.height === '50%', JSON.stringify(vars))
   const after = await page.locator('.application-card').first().evaluate((e) => getComputedStyle(e, '::after').backgroundImage)
   check('遮罩使用浅灰渐变', after.includes('rgb(245, 246, 247)'), after.slice(0, 100))
+  const appSpec = await page.evaluate(() => {
+    const wrap = document.querySelector('.applications-wrap').getBoundingClientRect()
+    const card = document.querySelector('.application-card').getBoundingClientRect()
+    return { wrap: Math.round(wrap.width), card: Math.round(card.width), radius: getComputedStyle(document.querySelector('.application-card')).borderRadius }
+  })
+  check('1920 行业应用容器/卡片', appSpec.wrap === 1464 && appSpec.card === 273 && appSpec.radius === '0px', JSON.stringify(appSpec))
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/home-phaseA-default.png' })
 
   await page.goto(UI + '/admin/login', { waitUntil: 'networkidle' })
