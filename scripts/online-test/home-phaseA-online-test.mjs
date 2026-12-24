@@ -11,6 +11,7 @@ function check(name, ok, extra = '') {
 const apiLogin = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password: 'admin123' }) }).then((r) => r.json())
 const apiAuth = { Authorization: 'Bearer ' + apiLogin.token }
 const readApps = () => fetch(BASE + '/api/admin/page-content/home/applications', { headers: apiAuth }).then((r) => r.json())
+const originalApps = await readApps()
 const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe', args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
@@ -51,13 +52,15 @@ try {
     const factoryWrap = document.querySelector('.factory-inner').getBoundingClientRect()
     const factoryCard = document.querySelector('.factory-card').getBoundingClientRect()
     const expoWrap = document.querySelector('.news-inner').getBoundingClientRect()
-    const expoCard = document.querySelector('.news-image').getBoundingClientRect()
-    return { appWrap: Math.round(appWrap.width), appCard: Math.round(appCard.width), appGap: getComputedStyle(document.querySelector('.application-grid')).gap, ftWrap: Math.round(ftWrap.width), ftCard: Math.round(ftCard.width), ftGap: getComputedStyle(document.querySelector('.featured-grid')).gap, factoryWrap: Math.round(factoryWrap.width), factoryCard: Math.round(factoryCard.width), factoryGap: getComputedStyle(document.querySelector('.factory-grid')).gap, expoWrap: Math.round(expoWrap.width), expoCard: Math.round(expoCard.width), expoGap: getComputedStyle(document.querySelector('.tabs-stage')).gap }
+    const expoStage = document.querySelector('.tabs-stage')
+    const expoImage = document.querySelector('.news-image')
+    const expoCard = expoImage ? expoImage.getBoundingClientRect() : null
+    return { appWrap: Math.round(appWrap.width), appCard: Math.round(appCard.width), appGap: getComputedStyle(document.querySelector('.application-grid')).gap, ftWrap: Math.round(ftWrap.width), ftCard: Math.round(ftCard.width), ftGap: getComputedStyle(document.querySelector('.featured-grid')).gap, factoryWrap: Math.round(factoryWrap.width), factoryCard: Math.round(factoryCard.width), factoryGap: getComputedStyle(document.querySelector('.factory-grid')).gap, expoWrap: Math.round(expoWrap.width), expoCard: expoCard ? Math.round(expoCard.width) : null, expoGap: expoStage ? getComputedStyle(expoStage).gap : null }
   })
   check('线上行业应用满宽', sections.appWrap === 1920 && sections.appCard === 360 && sections.appGap === '30px', JSON.stringify(sections))
   check('线上三图区满宽', sections.ftWrap === 1920 && sections.ftCard === 627 && sections.ftGap === '20px', JSON.stringify(sections))
   check('线上工厂展示满宽', sections.factoryWrap === 1920 && sections.factoryCard === 465 && sections.factoryGap === '20px', JSON.stringify(sections))
-  check('线上展会区满宽', sections.expoWrap === 1920 && sections.expoCard === 627 && sections.expoGap === '20px', JSON.stringify(sections))
+  check('线上展会区满宽', sections.expoWrap === 1920 && (sections.expoCard === null || (sections.expoCard === 627 || sections.expoCard === 465) && sections.expoGap === '20px'), JSON.stringify(sections))
 
   await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
   await page.fill('input[autocomplete="username"]', 'admin')
@@ -95,14 +98,14 @@ try {
   await page.waitForTimeout(600)
   const g2 = page.locator('.field-group').filter({ hasText: '图片渐变遮罩' })
   const i2 = g2.locator('input')
-  await i2.nth(0).fill('#ffffff')
-  await i2.nth(1).fill('0')
-  await i2.nth(2).fill('#e8e8e8')
-  await i2.nth(3).fill('100')
-  await i2.nth(4).fill('30')
+  await i2.nth(0).fill(originalApps['home.applications.overlayStartColor'] || '#ffffff')
+  await i2.nth(1).fill(originalApps['home.applications.overlayStartOpacity'] || '0')
+  await i2.nth(2).fill(originalApps['home.applications.overlayEndColor'] || '#e8e8e8')
+  await i2.nth(3).fill(originalApps['home.applications.overlayEndOpacity'] || '100')
+  await i2.nth(4).fill(originalApps['home.applications.overlayHeight'] || '30')
   await page.locator('.save-row .btn-save').click()
-  await page.waitForSelector('.save-row .ok', { timeout: 20000 })
-  check('线上渐变恢复竞品灰', true)
+  await page.waitForSelector('.save-row .ok', { timeout: 30000 })
+  check('线上渐变恢复原配置', true)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })

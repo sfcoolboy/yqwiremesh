@@ -205,9 +205,19 @@ public class WatermarkServiceImpl implements WatermarkService {
     }
 
     private WatermarkConfig defaultModuleConfig(String moduleCode) {
-        WatermarkConfig global = getGlobalConfig();
         WatermarkConfig config = new WatermarkConfig();
         config.setModuleCode(moduleCode);
+        if ("product".equals(moduleCode)) {
+            config.setText("YQ Wire Mesh");
+            config.setColor("#00A2E9");
+            config.setOpacity(BigDecimal.valueOf(1));
+            config.setFontScale(BigDecimal.valueOf(0.05));
+            config.setMode("top-left");
+            config.setAngle(0);
+            config.setSpacing(3);
+            return config;
+        }
+        WatermarkConfig global = getGlobalConfig();
         config.setText(global != null && global.getText() != null ? global.getText() : "YQ Wire Mesh");
         config.setColor(global != null && global.getColor() != null ? global.getColor() : "#000000");
         config.setOpacity(global != null && global.getOpacity() != null ? global.getOpacity() : BigDecimal.valueOf(0.25));
