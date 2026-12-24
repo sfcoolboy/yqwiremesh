@@ -134,6 +134,8 @@ public class PublicSettingController {
             "home.featured.buttonSize", "home.featured.buttonColor", "home.featured.buttonWeight",
             "home.applications.title", "home.applications.subtitle",
             "home.applications.overlayColor", "home.applications.overlayOpacity", "home.applications.overlayHeight",
+            "home.applications.overlayStartColor", "home.applications.overlayStartOpacity",
+            "home.applications.overlayEndColor", "home.applications.overlayEndOpacity",
             "home.applications.cardTitleSize", "home.applications.cardTitleColor", "home.applications.cardTitleWeight",
             "home.applications.1.title", "home.applications.1.desc",
             "home.applications.2.title", "home.applications.2.desc",

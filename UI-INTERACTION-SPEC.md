@@ -209,10 +209,11 @@
 
 - 区块：白底，容器 1464 居中；5 列，gap 25，卡片 `aspect-ratio:268/381`，圆角 0，图片 `object-fit:cover`，hover `scale(1.1)`、`.35s ease`。
 - 标题：区块标题沿用 G 系列 64px / 400 / `#29364E` + 90×2px `#00A2E9` 下划线；卡片标题默认 20px / 400 / `#36A9E1`，**左对齐**，底部 `padding:25px 8%`，hover `bottom:0→10px`、`.35s ease`。
-- **底部浅灰渐变遮罩**（必须有肉眼可见层）：
-  - CSS 变量：`--app-overlay-rgb:245,246,247`、`--app-overlay-opacity:1`、`--app-overlay-height:50%`（默认）。
-  - 实现：`.application-card::after` 绝对定位贴底、高 `var(--app-overlay-height)`，`linear-gradient(to top, rgba(rgb,opacity) 0%, rgba(rgb,opacity*.96) 35%, rgba(rgb,opacity*.72) 62%, rgba(rgb,0) 100%)`，`z-index:1`，标题 `z-index:2`。
-  - 后台字段：`home.applications.overlayColor`（默认 `#f5f6f7`）、`overlayOpacity`（默认 100，0–100）、`overlayHeight`（默认 50，20–70）；保存后刷新前台立即生效，不依赖静态重建。
+- **底部双色浅灰渐变遮罩**（必须有肉眼可见层）：
+  - CSS 变量：`--app-overlay-start-rgb:255,255,255`、`--app-overlay-start-opacity:0`、`--app-overlay-end-rgb:232,232,232`、`--app-overlay-end-opacity:1`、`--app-overlay-height:30%`（默认）。
+  - 实现：`.application-card::after` 绝对定位贴底、高 `var(--app-overlay-height)`，`linear-gradient(to top, rgba(end,endOp) 0%, rgba(end,endOp*.75) 45%, rgba(start,startOp) 100%)`，`z-index:1`，标题 `z-index:2`。
+  - 后台字段：`overlayStartColor`（默认 `#ffffff`）、`overlayStartOpacity`（默认 0，0–100）、`overlayEndColor`（默认 `#e8e8e8`）、`overlayEndOpacity`（默认 100，0–100）、`overlayHeight`（默认 30，20–70）；保存后刷新前台立即生效，不依赖静态重建。
+  - 兼容：旧 `overlayColor` / `overlayOpacity` 作为结束色回退，新字段优先。
 - 后台字段必须同时加入 `PublicSettingController.PUBLIC_KEYS` 与 `PageContentController` 白名单；任何一侧缺失都会导致“后台改了前台不变”。
 
 ---

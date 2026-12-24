@@ -148,11 +148,13 @@ export const HOME_BLOCKS: HomeBlock[] = [
       { title: '应用 4', fields: [f('home.applications.4.title', '标题', 'text', 'Energy & Utility'), f('home.applications.4.desc', '说明', 'textarea', '')] },
       { title: '应用 5', fields: [f('home.applications.5.title', '标题', 'text', 'Transport & Municipal'), f('home.applications.5.desc', '说明', 'textarea', '')] },
       {
-        title: '图片遮罩',
+        title: '图片渐变遮罩',
         fields: [
-          f('home.applications.overlayColor', '遮罩颜色', 'color', '#f5f6f7'),
-          f('home.applications.overlayOpacity', '底部不透明度（%）', 'number', '100'),
-          f('home.applications.overlayHeight', '遮罩高度（%）', 'number', '50'),
+          f('home.applications.overlayStartColor', '顶部起始颜色', 'color', '#ffffff'),
+          f('home.applications.overlayStartOpacity', '顶部起始不透明度（%）', 'number', '0'),
+          f('home.applications.overlayEndColor', '底部结束颜色', 'color', '#e8e8e8'),
+          f('home.applications.overlayEndOpacity', '底部结束不透明度（%）', 'number', '100'),
+          f('home.applications.overlayHeight', '渐变高度（%）', 'number', '30'),
         ],
       },
     ],

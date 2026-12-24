@@ -26,11 +26,11 @@ try {
   await page.waitForTimeout(500)
   const vars = await page.locator('.yq-main').evaluate((e) => {
     const s = getComputedStyle(e)
-    return { rgb: s.getPropertyValue('--app-overlay-rgb').trim(), opacity: s.getPropertyValue('--app-overlay-opacity').trim(), height: s.getPropertyValue('--app-overlay-height').trim() }
+    return { start: s.getPropertyValue('--app-overlay-start-rgb').trim(), startOp: s.getPropertyValue('--app-overlay-start-opacity').trim(), end: s.getPropertyValue('--app-overlay-end-rgb').trim(), endOp: s.getPropertyValue('--app-overlay-end-opacity').trim(), height: s.getPropertyValue('--app-overlay-height').trim() }
   })
-  check('遮罩默认浅灰 100/50', vars.rgb === '245, 246, 247' && vars.opacity === '1' && vars.height === '50%', JSON.stringify(vars))
+  check('渐变默认白到浅灰 0/100/30', vars.start === '255, 255, 255' && vars.startOp === '0' && vars.end === '232, 232, 232' && vars.endOp === '1' && vars.height === '30%', JSON.stringify(vars))
   const after = await page.locator('.application-card').first().evaluate((e) => getComputedStyle(e, '::after').backgroundImage)
-  check('遮罩使用浅灰渐变', after.includes('rgb(245, 246, 247)'), after.slice(0, 100))
+  check('遮罩使用双色浅灰渐变', after.includes('rgb(232, 232, 232)') && after.includes('rgba(255, 255, 255, 0)'), after.slice(0, 140))
   const appSpec = await page.evaluate(() => {
     const wrap = document.querySelector('.applications-wrap').getBoundingClientRect()
     const card = document.querySelector('.application-card').getBoundingClientRect()
@@ -47,8 +47,8 @@ try {
   await page.goto(UI + '/admin/content/home', { waitUntil: 'networkidle' })
   await page.click('.block-tab:has-text("行业应用")')
   await page.waitForTimeout(600)
-  const labels = await page.locator('.field-group').filter({ hasText: '图片遮罩' }).locator('.a-field-label').allTextContents()
-  check('后台遮罩三项', labels.some((x) => x.includes('遮罩颜色')) && labels.some((x) => x.includes('底部不透明度')) && labels.some((x) => x.includes('遮罩高度')), labels.join('|'))
+  const labels = await page.locator('.field-group').filter({ hasText: '图片渐变遮罩' }).locator('.a-field-label').allTextContents()
+  check('后台渐变五项', labels.some((x) => x.includes('顶部起始颜色')) && labels.some((x) => x.includes('顶部起始不透明度')) && labels.some((x) => x.includes('底部结束颜色')) && labels.some((x) => x.includes('底部结束不透明度')) && labels.some((x) => x.includes('渐变高度')), labels.join('|'))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload({ waitUntil: 'networkidle' })
   await page.waitForTimeout(600)

@@ -184,6 +184,8 @@ public class PageContentController {
                 "home.applications.4.title", "home.applications.4.desc",
                 "home.applications.5.title", "home.applications.5.desc",
                 "home.applications.overlayColor", "home.applications.overlayOpacity", "home.applications.overlayHeight",
+                "home.applications.overlayStartColor", "home.applications.overlayStartOpacity",
+                "home.applications.overlayEndColor", "home.applications.overlayEndOpacity",
                 "home.applications.cardTitleSize", "home.applications.cardTitleColor", "home.applications.cardTitleWeight"));
         blocks.put("about", keys(
                 "home.about.kicker", "home.about.title", "home.about.p1", "home.about.p2",
