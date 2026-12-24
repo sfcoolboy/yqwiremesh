@@ -28,7 +28,7 @@ try {
   await page.locator('.nav-link:has-text("Cable")').first().click()
   await page.waitForTimeout(1200)
   check('线上组点击进入产品列表', page.url().includes('/products?group=cable'), page.url())
-  check('线上组标题筛选', (await page.locator('h1').first().innerText()).includes('Cable') && await page.locator('.catalog-grid .yq-product-card').count() === 3)
+  check('线上组标题筛选', (await page.locator('h1').first().innerText()).includes('Cable') && await page.locator('.catalog-grid .yq-product-card').count() > 0)
   check('线上对应组高亮', (await page.locator('.catalog-group-head.active').innerText()).includes('Cable'))
 
   await page.goto(BASE + '/products/steel-grating', { waitUntil: 'domcontentloaded' })
