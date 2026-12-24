@@ -130,7 +130,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
       type: 'home-featured',
       min: 3,
       max: 3,
-      hint: '建议 900×675（4:3），铺满裁切；固定 3 张。标题、副标题、跳转在图片编辑里填。',
+      hint: '建议 1250×1000（5:4），满宽 3 列，铺满裁切；固定 3 张。标题、副标题、跳转在图片编辑里填。',
       titleLabel: '卡片标题',
       subtitleLabel: '卡片副标题',
       linkLabel: '点击跳转链接',
@@ -139,7 +139,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'applications',
     label: '行业应用',
-    intro: '首页 5 张行业应用卡片，每张图对应一组标题和说明。',
+    intro: '首页 5 张行业应用卡片，每张图对应一组标题和说明；前台满宽 5 列（≤768 横滑）。',
     groups: [
       { fields: [f('home.applications.title', '区块标题', 'text', 'Industry Applications'), f('home.applications.subtitle', '区块副标题', 'textarea', '')] },
       { title: '应用 1', fields: [f('home.applications.1.title', '标题', 'text', 'Construction & Infrastructure'), f('home.applications.1.desc', '说明', 'textarea', '')] },
@@ -204,7 +204,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'news',
     label: '新闻与展会',
-    intro: '首页展会与新闻区文案；展位新闻与图片在下方「首页展会配置」维护。',
+    intro: '首页展会与新闻区文案；前台顺序为：展会区 → 工厂展示 → News & Insights → 合作伙伴。展位新闻与图片在下方「首页展会配置」维护。',
     newsLink: true,
     groups: [
       {
@@ -226,7 +226,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'factory',
     label: '工厂展示',
-    intro: '首页工厂展示取「图片管理 → 工厂图片」中勾选“在首页展示”的前 4 张。',
+    intro: '首页工厂展示取「图片管理 → 工厂图片」中勾选“在首页展示”的前 4 张；前台满宽 4 列，位于展会区之后、News & Insights 之前。',
     factoryPick: true,
     groups: [
       {
@@ -243,7 +243,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'partners',
     label: '合作伙伴',
-    intro: '首页合作伙伴 Logo 墙，最多 15 个。',
+    intro: '首页合作伙伴 Logo 墙，最多 15 个；前台位于 News & Insights 之后、页脚之前。',
     groups: [{ fields: [f('home.partners.title', '区块标题', 'text', 'Our Partners')] }],
     images: {
       type: 'home-partner',

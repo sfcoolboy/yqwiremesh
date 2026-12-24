@@ -36,6 +36,7 @@
         </Panel>
 
         <Panel title="产品图片">
+          <p class="hint" style="margin: 0 0 10px">建议 1200×900（4:3），白底或透明背景；前台以白底 4:3、带白色内衬展示，产品主体请居中并留边。</p>
           <div class="image-row">
             <input type="file" accept="image/*" :disabled="uploadingImage" @change="onFileSelect" />
             <button type="button" class="a-btn a-btn-secondary" :disabled="uploadingImage" @click="pickerVisible = true">从图片库选择</button>

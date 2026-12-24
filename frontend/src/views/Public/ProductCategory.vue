@@ -184,7 +184,7 @@ useHead(() => ({
 @media (max-width: 1440px) {
   .products-subhead :deep(.yq-subhead .sub-title) { font-size: 28px; }
 }
-@media (max-width: 1366px) { .catalog-layout { grid-template-columns: 300px minmax(0, 1fr); gap: 20px; } }
+@media (max-width: 1440px) { .catalog-layout { grid-template-columns: 300px minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 1280px) {
   .products-subhead :deep(.yq-subhead .sub-title) { font-size: 24px; }
 }

@@ -24,9 +24,12 @@ try {
     const thumb = document.querySelector('.catalog-grid .yq-product-card .thumb')
     const title = document.querySelector('.products-subhead .sub-title')
     const tb = thumb?.getBoundingClientRect()
-    return { ratio: tb ? tb.width / tb.height : 0, thumbBg: thumb ? getComputedStyle(thumb).backgroundColor : '', h1: title ? getComputedStyle(title).fontSize : '', card: document.querySelector('.yq-product-card')?.getBoundingClientRect().width || 0 }
+    const img = thumb?.querySelector('img')
+    const ib = img?.getBoundingClientRect()
+    return { ratio: tb ? tb.width / tb.height : 0, thumbBg: thumb ? getComputedStyle(thumb).backgroundColor : '', pad: thumb ? getComputedStyle(thumb).padding : '', thumbW: tb ? Math.round(tb.width) : 0, imgW: ib ? Math.round(ib.width) : 0, h1: title ? getComputedStyle(title).fontSize : '', card: document.querySelector('.yq-product-card')?.getBoundingClientRect().width || 0 }
   })
   check('线上产品卡 4:3/白底/卡片宽', prodSpec.ratio > 1.3 && prodSpec.ratio < 1.37 && prodSpec.thumbBg === 'rgb(255, 255, 255)' && Math.round(prodSpec.card) === 307, JSON.stringify(prodSpec))
+  check('线上产品图白色内衬 10px', prodSpec.pad === '10px' && prodSpec.thumbW - prodSpec.imgW === 20, JSON.stringify(prodSpec))
   check('线上产品页 H1 37px', prodSpec.h1 === '37px', prodSpec.h1)
   const before = await page.locator('.brand-text,.logo-mark').first().evaluate((e) => getComputedStyle(e).color)
   await page.locator('.logo').click()
@@ -55,12 +58,15 @@ try {
     const expoStage = document.querySelector('.tabs-stage')
     const expoImage = document.querySelector('.news-image')
     const expoCard = expoImage ? expoImage.getBoundingClientRect() : null
-    return { appWrap: Math.round(appWrap.width), appCard: Math.round(appCard.width), appGap: getComputedStyle(document.querySelector('.application-grid')).gap, ftWrap: Math.round(ftWrap.width), ftCard: Math.round(ftCard.width), ftGap: getComputedStyle(document.querySelector('.featured-grid')).gap, factoryWrap: Math.round(factoryWrap.width), factoryCard: Math.round(factoryCard.width), factoryGap: getComputedStyle(document.querySelector('.factory-grid')).gap, expoWrap: Math.round(expoWrap.width), expoCard: expoCard ? Math.round(expoCard.width) : null, expoGap: expoStage ? getComputedStyle(expoStage).gap : null }
+    const newsBand = document.querySelector('.home-news-band')
+    const partnersBand = document.querySelector('.partners-band')
+    return { appWrap: Math.round(appWrap.width), appCard: Math.round(appCard.width), appGap: getComputedStyle(document.querySelector('.application-grid')).gap, ftWrap: Math.round(ftWrap.width), ftCard: Math.round(ftCard.width), ftGap: getComputedStyle(document.querySelector('.featured-grid')).gap, factoryWrap: Math.round(factoryWrap.width), factoryCard: Math.round(factoryCard.width), factoryGap: getComputedStyle(document.querySelector('.factory-grid')).gap, expoWrap: Math.round(expoWrap.width), expoCard: expoCard ? Math.round(expoCard.width) : null, expoGap: expoStage ? getComputedStyle(expoStage).gap : null, newsTop: newsBand ? Math.round(newsBand.getBoundingClientRect().top) : null, partnersTop: partnersBand ? Math.round(partnersBand.getBoundingClientRect().top) : null }
   })
   check('线上行业应用满宽', sections.appWrap === 1920 && sections.appCard === 360 && sections.appGap === '30px', JSON.stringify(sections))
   check('线上三图区满宽', sections.ftWrap === 1920 && sections.ftCard === 627 && sections.ftGap === '20px', JSON.stringify(sections))
   check('线上工厂展示满宽', sections.factoryWrap === 1920 && sections.factoryCard === 465 && sections.factoryGap === '20px', JSON.stringify(sections))
   check('线上展会区满宽', sections.expoWrap === 1920 && (sections.expoCard === null || (sections.expoCard === 627 || sections.expoCard === 465) && sections.expoGap === '20px'), JSON.stringify(sections))
+  check('线上 News & Insights 在 Partners 之前', sections.newsTop !== null && sections.partnersTop !== null && sections.newsTop < sections.partnersTop, JSON.stringify({ newsTop: sections.newsTop, partnersTop: sections.partnersTop }))
 
   await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
   await page.fill('input[autocomplete="username"]', 'admin')

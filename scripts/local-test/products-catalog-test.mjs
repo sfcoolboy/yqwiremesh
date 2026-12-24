@@ -25,6 +25,13 @@ try {
   const thumb = await page.locator('.catalog-grid .yq-product-card .thumb').first().boundingBox()
   check('产品图 4:3', thumb && Math.abs(thumb.width / thumb.height - 4 / 3) < 0.03, thumb ? (thumb.width / thumb.height).toFixed(2) : 'none')
   check('产品图白底', await page.locator('.catalog-grid .yq-product-card .thumb').first().evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(255, 255, 255)')
+  const matte = await page.locator('.catalog-grid .yq-product-card .thumb').first().evaluate((t) => {
+    const img = t.querySelector('img')
+    const tb = t.getBoundingClientRect()
+    const ib = img ? img.getBoundingClientRect() : null
+    return { pad: getComputedStyle(t).padding, thumb: Math.round(tb.width), img: ib ? Math.round(ib.width) : 0 }
+  })
+  check('产品图白色内衬 10px', matte.pad === '10px' && matte.thumb - matte.img === 20, JSON.stringify(matte))
   check('产品页 H1 37px', await page.locator('.products-subhead .sub-title').first().evaluate((e) => getComputedStyle(e).fontSize) === '37px')
   const cardStyle = await page.locator('.catalog-grid .yq-product-card').first().evaluate((el) => {
     const cs = getComputedStyle(el)
@@ -55,6 +62,19 @@ try {
   check('1920 容器/侧栏/卡片尺寸', layoutSpec.band === 1464 && layoutSpec.side === 396 && layoutSpec.card === 307, JSON.stringify(layoutSpec))
   check('侧栏标题圆角色值', layoutSpec.radius === '10px' && layoutSpec.titleBg === 'rgb(255, 144, 85)' && layoutSpec.titleLine === '54px' && (layoutSpec.titleAlign === 'start' || layoutSpec.titleAlign === 'left'), JSON.stringify(layoutSpec))
   await page.screenshot({ path: OUT + '/products-catalog-all.png' })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForTimeout(700)
+  const w1440 = await page.evaluate(() => {
+    const side = document.querySelector('.catalog-sidebar').getBoundingClientRect()
+    const card = document.querySelector('.yq-product-card').getBoundingClientRect()
+    const layout = getComputedStyle(document.querySelector('.catalog-layout'))
+    return { side: Math.round(side.width), card: Math.round(card.width), gap: layout.columnGap }
+  })
+  check('1440 卡片宽约267/侧栏300', w1440.side === 300 && Math.abs(w1440.card - 267) <= 2 && w1440.gap === '20px', JSON.stringify(w1440))
+  await page.screenshot({ path: OUT + '/products-catalog-1440.png' })
+  await page.setViewportSize({ width: 1920, height: 1080 })
 
   await page.goto(UI + '/', { waitUntil: 'networkidle' })
   await page.waitForTimeout(600)

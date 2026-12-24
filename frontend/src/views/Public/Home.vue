@@ -131,6 +131,17 @@
       </div>
     </section>
 
+    <!-- News (competitor "Where are we?" grid) -->
+    <section class="yq-band-lg home-news-band">
+      <div class="home-news-inner">
+        <div class="section-heading">
+          <h2>{{ s('home.news.title', 'News & Insights') }}</h2>
+        </div>
+        <HomeNewsGrid v-if="newsCards.length" :items="newsCards" :learn-more="s('home.news.more', 'Learn More')" />
+        <div v-else class="yq-empty">{{ s('home.news.empty', 'News is being updated. Please check back soon.') }}</div>
+      </div>
+    </section>
+
     <!-- Partners -->
     <section v-if="partners.length" class="yq-band partners-band">
       <div class="yq-container">
@@ -151,17 +162,6 @@
             <span v-else>{{ partner.title || `Partner ${index + 1}` }}</span>
           </component>
         </div>
-      </div>
-    </section>
-
-    <!-- News (competitor "Where are we?" grid) -->
-    <section class="yq-band-lg home-news-band">
-      <div class="home-news-inner">
-        <div class="section-heading">
-          <h2>{{ s('home.news.title', 'News & Insights') }}</h2>
-        </div>
-        <HomeNewsGrid v-if="newsCards.length" :items="newsCards" :learn-more="s('home.news.more', 'Learn More')" />
-        <div v-else class="yq-empty">{{ s('home.news.empty', 'News is being updated. Please check back soon.') }}</div>
       </div>
     </section>
     <PublicFooter />
@@ -619,7 +619,7 @@ useHead({
 /* News */
 .news-band { padding-left: 0; padding-right: 0; background: #fff; }
 .news-inner { width: 100%; max-width: none; margin: 0; padding: 0; box-sizing: border-box; }
-.home-news-band { padding-left: 0; padding-right: 0; background: #fff; margin-bottom: 120px; }
+.home-news-band { padding-left: 0; padding-right: 0; background: #fff; margin-bottom: 60px; }
 .home-news-inner { width: var(--yq-container); max-width: 100%; margin: 0 auto; padding: 0; box-sizing: border-box; }
 .home-news-inner :deep(.news-grid) { margin-top: 70px; }
 

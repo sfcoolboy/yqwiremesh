@@ -59,6 +59,13 @@ try {
   })
   check('1920 工厂展示满宽/卡片', fullSpec.factoryWrap === 1920 && fullSpec.factoryCard === 465 && fullSpec.factoryGap === '20px', JSON.stringify(fullSpec))
   check('1920 展会区满宽/卡片', fullSpec.expoWrap === 1920 && fullSpec.expoCard === 627 && fullSpec.expoGap === '20px', JSON.stringify(fullSpec))
+  const order = await page.evaluate(() => {
+    const news = document.querySelector('.home-news-band')
+    const partners = document.querySelector('.partners-band')
+    if (!news || !partners) return null
+    return { newsTop: Math.round(news.getBoundingClientRect().top), partnersTop: Math.round(partners.getBoundingClientRect().top) }
+  })
+  check('News & Insights 在 Partners 之前', !order || order.newsTop < order.partnersTop, order ? JSON.stringify(order) : '本地无合作伙伴数据，顺序由线上用例覆盖')
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/home-phaseA-default.png' })
 
   await page.goto(UI + '/admin/login', { waitUntil: 'networkidle' })

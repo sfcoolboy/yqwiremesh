@@ -178,7 +178,7 @@
 **成果样本**：`docs/competitor-ref/products-all-competitor-932.png`（竞品有效样本）、`docs/competitor-ref/products-all-online-1440-v3.png`（我方旧版）；以 1920 视口验收。
 
 **布局（1920 主基准，竞品 1464 规则）**
-- 容器 1464 居中；左侧分类栏 396，栏间距 68，右侧主区 1000。
+- 容器 1464 居中；1920 下左侧分类栏 396、栏间距 68、右侧主区 1000；≤1440 下侧栏 300、间距 20，三列卡片约 267px。
 - 右侧产品网格固定 **3 列**，外层间距 15px 13px；每卡 `padding:9px`、整卡浅灰 `#F6F6F6`、圆角 0。
 - 每页 **12** 条；单页也显示分页；移动端隐藏左侧树，改为顶部“Product Classification”折叠面板，无横向滚动。
 - H1：1920 下 37px；≤1440 28px；≤1280 24px；≤560 20px；简介 18px。
@@ -188,10 +188,12 @@
 |---|---|
 | 卡片 | `background:#F6F6F6; padding:9px; border:0; border-radius:0` 无阴影 |
 | 内层 | `background:transparent; padding:0;` 高度撑满 |
-| 图片 | 4:3 横图，`object-fit:contain`，底色 `#fff`，容器 `overflow:hidden`；hover `scale(1.1)`、`.35s ease` |
-| 标题 | 16px / 400 / `#797979` / 行高 20px；居中，最多 2 行，最小高度 40px；hover `#FF9055` |
+| 图片 | 4:3 横图，图区白底并带 **10px 白色内衬**（`padding:10px; box-sizing:border-box`），图片 `object-fit:contain`，容器 `overflow:hidden`；hover 只缩放图片 `scale(1.1)`、`.35s ease` |
+| 标题 | 16px / 400 / `#797979` / 行高 20px；居中，最多 2 行，最小高度 40px；hover `#FF9055`；固定规范，后台不提供可编辑项 |
 | MORE | 13px / 400 / `#FF9055` / 行高 19px；大写，上距 6px、底部 padding 9px |
 | 链接 | 整卡跳 `/products/:category/:slug`；hover 只变标题色，不改变卡片底色 |
+
+**后台一致性**：产品编辑页图片上传提示必须写“4:3、白底/透明、主体居中留边”；后台「产品页文案 → 产品列表页」必须声明卡片样式为固定规范，不提供可编辑项，避免前后台两套来源。
 
 **左侧分类树**
 - 标题块 Product Classification：整块 `#ff9055`、白字 21px / 400、行高 54px、左内边距 45px、左对齐、圆角 **10px**。
@@ -240,6 +242,7 @@
 - 展会区（Exhibitions tabs）：3 图并排 gap 20，`aspect-ratio:587/580`；1920 单图 627×619。
 - 工厂展示：4 列 gap 20，`aspect-ratio:4/3`；1920 单卡 465×349，标题/按钮居中。
 - ≤768：三图区、展会区、工厂展示区保留 16px 左右内边距；行业应用保持全宽横滑。
+- 首页后半段顺序固定为：展会区 → 工厂展示 → News & Insights → Our Partners → 页脚（2026-12-24 调整）。
 
 ---
 
