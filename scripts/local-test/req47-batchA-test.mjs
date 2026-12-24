@@ -174,6 +174,14 @@ try {
   await page.locator('button:has-text("下线")').click()
   check('产品编辑页下线弹窗出现', await waitModalText(productName))
   await page.locator('.a-modal button:has-text("取消")').click()
+  const marker = 'REQ47-A front marker ' + stamp
+  await page.locator('textarea').first().fill(marker)
+  await page.locator('button:has-text("保存并更新")').click()
+  await page.waitForURL('**/admin/products', { timeout: 15000 })
+  await page.waitForTimeout(400)
+  await page.goto(BASE + detailPath, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(400)
+  check('ADMIN 修改内容后前台可见', (await page.locator('h1').count()) === 1 && (await page.locator('body').innerText()).includes(marker))
 
   await page.goto(BASE + '/admin/products', { waitUntil: 'networkidle' })
   await page.waitForTimeout(400)
@@ -191,6 +199,18 @@ try {
   await page.waitForTimeout(500)
   check('已下线产品前台 404', (await page.locator('.detail-missing').count()) === 1)
   check('404 文案正确', (await page.locator('.detail-missing').innerText()).includes('Product Not Available'))
+
+  await page.goto(BASE + '/admin/products', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  await page.locator('select').first().selectOption('ALL')
+  await page.waitForTimeout(250)
+  const productRow3 = page.locator('.a-table tbody tr', { hasText: productName }).first()
+  await productRow3.locator('button:has-text("发布")').click()
+  await page.waitForTimeout(700)
+  check('产品重新发布成功', (await productRow3.innerText()).includes('已发布'))
+  await page.goto(BASE + detailPath, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(400)
+  check('重新发布后前台恢复', (await page.locator('h1').count()) === 1 && (await page.locator('body').innerText()).includes(marker))
 
   // 新闻列表取消下线
   await page.goto(BASE + '/admin/news', { waitUntil: 'networkidle' })
