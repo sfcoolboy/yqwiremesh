@@ -128,6 +128,14 @@
   </aside>
 </template>
 
+<script lang="ts">
+const LOGO_CACHE_KEY = 'yq_logo_url'
+let cachedLogoUrl = ''
+try {
+  if (typeof sessionStorage !== 'undefined') cachedLogoUrl = sessionStorage.getItem(LOGO_CACHE_KEY) || ''
+} catch {}
+</script>
+
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -139,7 +147,7 @@ import NavIcon from './NavIcon.vue'
 const route = useRoute()
 const router = useRouter()
 const drawerOpen = ref(false)
-const logoUrl = ref('')
+const logoUrl = ref(cachedLogoUrl)
 const scrolled = ref(false)
 const settings = ref<Record<string, string>>({})
 const panelOpenId = ref<number | null>(null)
@@ -271,7 +279,14 @@ onMounted(async () => {
   } catch { settings.value = {} }
 })
 onMounted(async () => {
-  try { const l = await api.factoryImages.listByType('logo'); if (l.length) logoUrl.value = l[0].imageUrl } catch {}
+  try {
+    const l = await api.factoryImages.listByType('logo')
+    if (l.length) {
+      logoUrl.value = l[0].imageUrl
+      cachedLogoUrl = l[0].imageUrl
+      try { sessionStorage.setItem(LOGO_CACHE_KEY, cachedLogoUrl) } catch {}
+    }
+  } catch {}
 })
 onMounted(async () => {
   try {
@@ -301,7 +316,7 @@ onUnmounted(() => {
 @media (max-width: 1200px) { .logo-row-inner { padding: 0 20px; min-height: 80px; } }
 .logo { display: inline-flex; align-items: center; gap: 10px; justify-self: start; text-decoration: none; }
 .logo-img { height: 48px; width: auto; object-fit: contain; }
-.logo-mark { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--color-primary-deep); display: inline-flex; align-items: baseline; gap: 6px; }
+.logo-mark { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--color-primary); display: inline-flex; align-items: baseline; gap: 6px; }
 .logo-mark .logo-sub { font-size: 15px; color: var(--color-text-heading); font-weight: 600; }
 .brand-text { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--color-primary); white-space: nowrap; }
 .head-cta { justify-self: end; width: 133px; height: 36px; line-height: 34px; padding: 0; font-size: 18px; text-align: center; white-space: nowrap; transition: background .35s ease-in-out, border-color .35s ease-in-out, color .35s ease-in-out; }

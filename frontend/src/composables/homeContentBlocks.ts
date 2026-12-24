@@ -147,6 +147,14 @@ export const HOME_BLOCKS: HomeBlock[] = [
       { title: '应用 3', fields: [f('home.applications.3.title', '标题', 'text', 'Fencing & Security'), f('home.applications.3.desc', '说明', 'textarea', '')] },
       { title: '应用 4', fields: [f('home.applications.4.title', '标题', 'text', 'Energy & Utility'), f('home.applications.4.desc', '说明', 'textarea', '')] },
       { title: '应用 5', fields: [f('home.applications.5.title', '标题', 'text', 'Transport & Municipal'), f('home.applications.5.desc', '说明', 'textarea', '')] },
+      {
+        title: '图片遮罩',
+        fields: [
+          f('home.applications.overlayColor', '遮罩颜色', 'color', '#0b1f33'),
+          f('home.applications.overlayOpacity', '底部不透明度（%）', 'number', '70'),
+          f('home.applications.overlayHeight', '遮罩高度（%）', 'number', '45'),
+        ],
+      },
     ],
     styleGroups: [
       styleGroup('home.applications.cardTitle', '卡片标题样式', '20', '#36A9E1', '500'),

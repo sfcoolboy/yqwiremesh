@@ -1,0 +1,54 @@
+import { createRequire } from 'node:module'
+const require = createRequire('D:/Program Files/codex-tools/playwright/')
+const { chromium } = require('playwright')
+const UI = process.env.SITE_BASE || 'http://localhost:5174'
+let pass = 0, fail = 0
+const failures = []
+function check(name, ok, extra = '') {
+  if (ok) { pass++; console.log(`PASS ${name}${extra ? ' ' + extra : ''}`) }
+  else { fail++; failures.push(name); console.log(`FAIL ${name}${extra ? ' ' + extra : ''}`) }
+}
+const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe', args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  await page.goto(UI + '/products', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(700)
+  const before = await page.locator('.brand-text,.logo-mark').first().evaluate((e) => getComputedStyle(e).color)
+  await page.locator('.logo').click()
+  const samples = []
+  for (const wait of [0, 50, 150, 300]) {
+    await page.waitForTimeout(wait)
+    samples.push(await page.locator('.brand-text,.logo-mark').first().evaluate((e) => ({ color: getComputedStyle(e).color, cls: e.className })))
+  }
+  check('Logo 回首页无深蓝闪色', !samples.some((s) => s.color.includes('0, 40, 86')), JSON.stringify(samples))
+  check('Logo 颜色为品牌蓝', before === 'rgb(0, 162, 233)', before)
+  await page.locator('.applications-band').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(500)
+  const vars = await page.locator('.yq-main').evaluate((e) => {
+    const s = getComputedStyle(e)
+    return { rgb: s.getPropertyValue('--app-overlay-rgb').trim(), opacity: s.getPropertyValue('--app-overlay-opacity').trim(), height: s.getPropertyValue('--app-overlay-height').trim() }
+  })
+  check('遮罩默认深色 70/45', vars.rgb === '11, 31, 51' && vars.opacity === '0.7' && vars.height === '45%', JSON.stringify(vars))
+  const after = await page.locator('.application-card').first().evaluate((e) => getComputedStyle(e, '::after').backgroundImage)
+  check('遮罩使用深色渐变', after.includes('rgba(11, 31, 51, 0.7)'), after.slice(0, 100))
+  await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/home-phaseA-default.png' })
+
+  await page.goto(UI + '/admin/login', { waitUntil: 'networkidle' })
+  await page.fill('input[autocomplete="username"]', 'admin')
+  await page.fill('input[autocomplete="current-password"]', 'admin123')
+  await page.click('.a-login-form .a-btn-primary')
+  await page.waitForURL('**/admin/dashboard')
+  await page.goto(UI + '/admin/content/home', { waitUntil: 'networkidle' })
+  await page.click('.block-tab:has-text("行业应用")')
+  await page.waitForTimeout(600)
+  const labels = await page.locator('.field-group').filter({ hasText: '图片遮罩' }).locator('.a-field-label').allTextContents()
+  check('后台遮罩三项', labels.some((x) => x.includes('遮罩颜色')) && labels.some((x) => x.includes('底部不透明度')) && labels.some((x) => x.includes('遮罩高度')), labels.join('|'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForTimeout(600)
+  check('遮罩设置 390 无横滚', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+} catch (err) {
+  console.log('EXCEPTION ' + err.message); fail++; failures.push('exception: ' + err.message)
+} finally { await browser.close() }
+console.log(`==== 汇总: ${pass}/${pass + fail} ====`)
+if (fail) { console.log('FAILED: ' + failures.join('; ')); process.exitCode = 1 }
