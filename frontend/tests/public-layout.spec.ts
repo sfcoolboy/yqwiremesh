@@ -260,7 +260,7 @@ test('home page follows the public design tokens', async ({ page }) => {
   })
 
   expect(result.h1Count).toBe(1)
-  expect(result.containerWidth).toBe(Math.min(1440, result.viewportWidth))
+  expect(result.containerWidth).toBe(1464)
   expect(result.fontFamily).toContain('Montserrat')
   expect(result.bodyText).toBe('18px')
   expect(result.stats).toBe(4)
@@ -342,7 +342,7 @@ test('mobile has no horizontal scroll and the drawer navigation works', async ({
   expect(scroll).toBeLessThanOrEqual(1)
 })
 
-test('1440 viewport uses the wide container and three featured cards', async ({ page }) => {
+test('1440 viewport uses the 1200 container and three featured cards', async ({ page }) => {
   await mockPublicApi(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
@@ -355,9 +355,9 @@ test('1440 viewport uses the wide container and three featured cards', async ({ 
     scroll: document.documentElement.scrollWidth - innerWidth,
   }))
 
-  expect(layout.container).toBe(1440)
+  expect(layout.container).toBe(1200)
   expect(layout.columns).toBe(3)
-  expect(Math.abs(layout.card - 460)).toBeLessThanOrEqual(6)
+  expect(Math.abs(layout.card - 389)).toBeLessThanOrEqual(6)
   expect(layout.scroll).toBe(0)
 })
 

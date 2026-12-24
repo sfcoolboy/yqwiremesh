@@ -16,7 +16,7 @@ export default defineConfig({
       use: {
         browserName: 'chromium',
         channel: 'chrome',
-        viewport: { width: 1280, height: 800 },
+        viewport: { width: 1920, height: 1080 },
       },
     },
   ],
