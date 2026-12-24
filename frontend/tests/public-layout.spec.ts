@@ -428,7 +428,7 @@ test('navigation uses one chevron, rotates on hover and animates before navigati
   expect(hovered.color).toBe('rgb(17, 168, 234)')
 
   await cable.click()
-  await page.waitForURL('**/cable')
+  await page.waitForURL('**/products?group=cable')
 })
 test('FAQ page groups questions and starts collapsed', async ({ page }) => {
   await mockPublicApi(page)

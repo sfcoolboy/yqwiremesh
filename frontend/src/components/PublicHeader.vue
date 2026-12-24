@@ -25,7 +25,7 @@
             @focusout="scheduleClose"
           >
             <RouterLink
-              :to="menu.path || '/'"
+              :to="navTarget(menu)"
               class="nav-link"
               :class="{ active: isActive(menu), 'is-open': panelOpenId === menu.id, 'is-clicking': clickingId === menu.id }"
               :aria-expanded="hasPanel(menu) ? panelOpenId === menu.id : undefined"
@@ -96,7 +96,7 @@
     </div>
     <nav class="drawer-nav">
       <div v-for="menu in navMenus" :key="menu.id" class="drawer-group">
-        <RouterLink :to="menu.path || '/'" class="drawer-top" @click="closeDrawer">{{ menu.label }}</RouterLink>
+        <RouterLink :to="navTarget(menu)" class="drawer-top" @click="closeDrawer">{{ menu.label }}</RouterLink>
         <div v-if="menu.categories && menu.categories.length" class="drawer-sub">
           <div v-for="category in menu.categories" :key="category.id" class="drawer-cat">
             <RouterLink :to="`/products/${category.slug}`" class="drawer-cat-title" @click="closeDrawer">{{ category.name }}</RouterLink>
@@ -197,18 +197,22 @@ const ctaUrl = computed(() => {
 function hasPanel(menu: any): boolean {
   return !!(menu.categories || (menu.children && menu.children.length))
 }
+function navTarget(menu: any): string {
+  if (menu.itemType === 'GROUP' && menu.groupSlug) return `/products?group=${encodeURIComponent(menu.groupSlug)}`
+  return menu.path || '/'
+}
 function handleNavClick(event: MouseEvent, menu: any) {
   if (!hasPanel(menu)) return
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   if (clickingId.value !== null) return
-  const target = menu.path || '/'
+  const target = navTarget(menu)
   const reduceMotion = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduceMotion || target === route.path) {
+  if (reduceMotion || target === route.fullPath) {
     closePanels()
-    if (target !== route.path) router.push(target)
+    if (target !== route.fullPath) router.push(target)
     return
   }
   clickingId.value = menu.id
@@ -233,6 +237,9 @@ function closePanels() {
   panelOpenId.value = null
 }
 function isActive(menu: any): boolean {
+  if (menu.itemType === 'GROUP' && menu.groupSlug) {
+    return route.path.startsWith('/products') && route.query.group === menu.groupSlug
+  }
   if (!menu.path) return false
   if (menu.children && menu.children.length) {
     return menu.children.some((child: any) => route.path === child.path || route.path.startsWith((child.path || '') + '/'))

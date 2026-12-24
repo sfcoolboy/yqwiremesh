@@ -1,0 +1,60 @@
+import { createRequire } from 'node:module'
+const req = createRequire('D:/Program Files/codex-tools/playwright/')
+const { chromium } = req('playwright')
+const UI = process.env.SITE_BASE || 'http://localhost:5174'
+const OUT = 'L:/AI Project/international trade website/docs/admin-ref'
+let pass = 0, fail = 0
+const failures = []
+function check(name, ok, extra = '') {
+  if (ok) { pass++; console.log(`PASS ${name}${extra ? ' ' + extra : ''}`) }
+  else { fail++; failures.push(name); console.log(`FAIL ${name}${extra ? ' ' + extra : ''}`) }
+}
+const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe', args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(UI + '/products', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+  check('左侧分类树 3 组', await page.locator('.catalog-group').count() === 3)
+  check('旧顶部分类按钮已移除', await page.locator('.yq-tabs').count() === 0)
+  check('全部产品卡片', await page.locator('.catalog-grid .yq-product-card').count() === 6)
+  check('单页也显示分页', (await page.locator('.pg-info').innerText()).includes('Page 1 / 1'))
+  const boxes = await page.locator('.catalog-grid .yq-product-card').evaluateAll((els) => els.slice(0, 4).map((e) => ({ x: Math.round(e.getBoundingClientRect().x), y: Math.round(e.getBoundingClientRect().y), w: Math.round(e.getBoundingClientRect().width) })))
+  check('产品卡 4 列', new Set(boxes.map((b) => b.x)).size === 4, JSON.stringify(boxes))
+  const thumb = await page.locator('.catalog-grid .yq-product-card .thumb').first().boundingBox()
+  check('产品图 1:1', thumb && Math.abs(thumb.width / thumb.height - 1) < 0.03, thumb ? (thumb.width / thumb.height).toFixed(2) : 'none')
+  await page.screenshot({ path: OUT + '/products-catalog-all.png' })
+
+  await page.goto(UI + '/', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(600)
+  await page.locator('.nav-link:has-text("Steel Member")').first().click()
+  await page.waitForTimeout(1000)
+  check('顶部组点击进入产品列表', page.url().includes('/products?group=steel-member'), page.url())
+  check('组页面标题', (await page.locator('h1').first().innerText()).includes('Steel Member'))
+  check('组页面筛选 3 个产品', await page.locator('.catalog-grid .yq-product-card').count() === 3)
+  check('对应左侧组展开高亮', (await page.locator('.catalog-group-head.active').innerText()).includes('Steel Member'))
+  await page.screenshot({ path: OUT + '/products-catalog-steel-member.png' })
+
+  await page.goto(UI + '/products/steel-grating', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+  check('分类页当前项高亮', (await page.locator('.catalog-link.active').innerText()).includes('Steel Grating'))
+  check('分类页祖组高亮', (await page.locator('.catalog-group-head.active').innerText()).includes('Steel Member'))
+  check('分类页产品 3 个', await page.locator('.catalog-grid .yq-product-card').count() === 3)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForTimeout(700)
+  check('移动端分类折叠头', await page.locator('.catalog-mobile-head').isVisible())
+  check('移动端分类默认收起', !(await page.locator('.catalog-sidebar-body').isVisible()))
+  await page.click('.catalog-mobile-head')
+  await page.waitForTimeout(300)
+  check('移动端分类可展开', await page.locator('.catalog-sidebar-body').isVisible())
+  check('移动端无横滚', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await page.screenshot({ path: OUT + '/products-catalog-390.png' })
+  check('产品页无 JS 错误', errors.length === 0, errors.slice(0, 2).join(' | '))
+} catch (err) {
+  console.log('EXCEPTION ' + err.message); fail++; failures.push('exception: ' + err.message)
+} finally { await browser.close() }
+console.log(`==== 汇总: ${pass}/${pass + fail} ====`)
+if (fail) { console.log('FAILED: ' + failures.join('; ')); process.exitCode = 1 }
