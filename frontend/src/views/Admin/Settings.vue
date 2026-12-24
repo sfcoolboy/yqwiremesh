@@ -230,7 +230,7 @@ const tabs: CopyTab[] = [
     cards: [
       {
         title: '产品列表页',
-        desc: '产品卡固定为 3 列、4:3 白底、16px 灰色标题、橙色 MORE；样式不提供可编辑项，避免前后台两套来源。',
+        desc: '产品卡固定为 3 列、1:1 白底、16px 灰色标题、橙色 MORE；样式不提供可编辑项，避免前后台两套来源。',
         fields: [
           f('products.hero.kicker', '页面徽章', 'Product Range'),
           f('products.hero.title', '页面标题', 'Products'),

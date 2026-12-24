@@ -57,7 +57,7 @@
             <h2>{{ formTitle }}</h2>
             <p>{{ formDesc }}</p>
           </div>
-          <form class="contact-form" @submit.prevent="submit">
+          <form id="contact-form" class="contact-form" @submit.prevent="submit">
             <div class="field">
               <label>Full Name *</label>
               <input v-model="form.name" type="text" required placeholder="Your name" />
@@ -105,13 +105,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import { breadcrumb } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
+import { useRoute } from 'vue-router'
 import { getDeviceSource } from '../../utils/device'
 
 const { data: settings } = useSsrData<Record<string, string>>(
@@ -127,6 +128,7 @@ const { data: settings } = useSsrData<Record<string, string>>(
 )
 
 const s = (key: string, fallback: string) => settings.value[key] || fallback
+const route = useRoute()
 
 const { data: mapImages } = useSsrData<any[]>(
   'contact.mapImages',
@@ -174,9 +176,17 @@ const form = reactive({
   whatsapp: '',
   wechat: '',
   country: '',
+  interestedProduct: '',
   message: '',
 })
 const submitting = ref(false)
+watch(
+  () => route.query.product,
+  (value) => {
+    form.interestedProduct = typeof value === 'string' ? value : ''
+  },
+  { immediate: true },
+)
 const success = ref(false)
 const error = ref('')
 

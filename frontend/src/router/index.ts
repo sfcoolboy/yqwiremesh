@@ -81,7 +81,11 @@ export function createAppRouter(history?: RouterHistory) {
   const router = createRouter({
     history: history || createWebHistory(),
     routes,
-    scrollBehavior: () => ({ top: 0 }),
+    scrollBehavior: (to, _from, savedPosition) => {
+      if (savedPosition) return savedPosition
+      if (to.hash) return { el: to.hash, top: 96 }
+      return { top: 0 }
+    },
   });
 
   router.beforeEach((to) => {

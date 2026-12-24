@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const pixelPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=',
@@ -298,7 +298,10 @@ test('product detail uses two columns, grouped specs and related products', asyn
     return {
       columns: getComputedStyle(top).gridTemplateColumns.split(' ').length,
       galleryWidth: Math.round(gallery.width),
+      galleryHeight: Math.round(gallery.height),
       infoWidth: Math.round(info.width),
+      heroSpecs: document.querySelectorAll('.hero-specs li').length,
+      contactButton: document.querySelector('.contact-btn')?.textContent?.trim() || '',
       groups: [...document.querySelectorAll('.yq-table .group th')].map((el) => el.textContent?.trim()),
       related: document.querySelectorAll('.related .yq-product-card').length,
       scrollWidth: document.documentElement.scrollWidth,
@@ -307,8 +310,12 @@ test('product detail uses two columns, grouped specs and related products', asyn
   })
 
   expect(layout.columns).toBe(2)
-  expect(layout.galleryWidth).toBe(400)
+  expect(layout.galleryWidth).toBeGreaterThan(600)
+  expect(layout.galleryWidth).toBeLessThan(700)
+  expect(Math.abs(layout.galleryWidth / layout.galleryHeight - 1)).toBeLessThan(0.03)
   expect(layout.infoWidth).toBeGreaterThan(layout.galleryWidth)
+  expect(layout.heroSpecs).toBeGreaterThan(0)
+  expect(layout.contactButton).toContain('Contact Us')
   expect(layout.groups.length).toBeGreaterThan(0)
   expect(layout.related).toBeGreaterThan(0)
   expect(layout.scrollWidth).toBe(layout.viewportWidth)

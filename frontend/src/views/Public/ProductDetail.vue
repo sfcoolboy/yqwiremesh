@@ -17,30 +17,42 @@
       <div v-else-if="!product" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
       <template v-else>
         <div class="detail-top">
-          <div class="gallery">
+          <div class="gallery" :class="{ 'has-thumbs': galleryImages.length > 1 }">
             <div class="main-img">
-              <img v-if="product.imageUrl" :src="product.imageUrl" :alt="product.name" />
+              <img v-if="activeImage" :src="activeImage" :alt="product.name" />
               <div v-else class="img-empty" />
+            </div>
+            <div v-if="galleryImages.length > 1" class="gallery-thumbs">
+              <button
+                v-for="img in galleryImages"
+                :key="img"
+                type="button"
+                :class="{ active: activeImage === img }"
+                :aria-label="`View ${product.name} image`"
+                @click="activeImage = img"
+              >
+                <img :src="img" :alt="product.name" loading="lazy" />
+              </button>
             </div>
           </div>
 
           <div class="info">
             <h1>{{ product.name }}</h1>
-            <p v-if="product.description" class="short-desc">{{ product.description }}</p>
-            <ul v-if="certList.length" class="badges">
-              <li v-for="c in certList" :key="c">{{ c }}</li>
-            </ul>
-            <RouterLink :to="quoteLink" class="yq-btn yq-btn-primary quote-btn">{{ s('productDetail.quote', 'Request a Quote') }}</RouterLink>
-            <ul class="quick-facts">
-              <li v-if="category?.nameEn">
-                <span>{{ s('productDetail.category', 'Category') }}</span>
-                <RouterLink :to="`/products/${category.slug}`">{{ category.nameEn }}</RouterLink>
-              </li>
-              <li v-if="product.categorySlug">
-                <span>{{ s('productDetail.model', 'Product') }}</span>
-                <strong>{{ product.slug }}</strong>
+            <ul v-if="heroSpecs.length" class="hero-specs">
+              <li v-for="row in heroSpecs" :key="row.key">
+                <span class="hero-dot" aria-hidden="true">·</span>
+                <span class="hero-spec-name">{{ row.label }}</span>
+                <span class="hero-spec-value">{{ row.value }}</span>
               </li>
             </ul>
+            <div v-if="heroDescription" class="hero-divider" />
+            <p v-if="heroDescription" class="short-desc">{{ heroDescription }}</p>
+            <RouterLink :to="contactLink" class="contact-btn">
+              <span>{{ s('productDetail.contact', 'Contact Us') }}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 12h15M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </RouterLink>
           </div>
         </div>
 
@@ -179,17 +191,21 @@ const crumbs = computed(() => [
   { label: product.value?.name || s('productDetail.title', 'Product') },
 ])
 
-const quoteLink = computed(() =>
+const activeImage = ref('')
+const contactLink = computed(() =>
   product.value?.name
-    ? `/about?product=${encodeURIComponent(product.value.name)}#contact`
-    : '/about#contact'
+    ? `/contact?product=${encodeURIComponent(product.value.name)}#contact-form`
+    : '/contact#contact-form'
 )
-
-const certList = computed(() =>
-  String(settings.value['company.certifications'] || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter((item) => item)
+const galleryImages = computed<string[]>(() => {
+  const raw = parseJson(product.value?.galleryImages)
+  const extras = Array.isArray(raw)
+    ? raw.filter((item: any) => typeof item === 'string' && item.trim()).map((item: string) => item.trim())
+    : []
+  return Array.from(new Set([product.value?.imageUrl, ...extras].filter((item: any) => typeof item === 'string' && item.trim()))).slice(0, 4) as string[]
+})
+const heroDescription = computed(() =>
+  product.value?.description || contentSections.value?.definition || ''
 )
 
 interface SpecRow {
@@ -197,6 +213,7 @@ interface SpecRow {
   label: string
   value: string
   group?: string
+  featured?: boolean
 }
 interface SpecGroup {
   name: string
@@ -215,6 +232,7 @@ const specRows = computed<SpecRow[]>(() => {
         label: String(item.name),
         value: formatSpecValue(item.value, item.unit),
         group: item.group ? String(item.group) : '',
+        featured: item.featured === true,
       }))
   }
 
@@ -272,6 +290,11 @@ const specRows = computed<SpecRow[]>(() => {
   return rows
 })
 
+const heroSpecs = computed<SpecRow[]>(() => {
+  const featured = specRows.value.filter((row) => row.featured)
+  return (featured.length ? featured : specRows.value.slice(0, 3)).slice(0, 5)
+})
+
 function groupOf(label: string): string {
   const text = label.toLowerCase()
   if (/(material|steel|grade|wire|zinc|coating|finish|surface|galvan)/.test(text)) return s('productDetail.group.material', 'Material & Finish')
@@ -321,7 +344,7 @@ const related = computed(() => {
   const list = detailData.value.allProducts.filter((p: any) => p.slug !== product.value?.slug)
   const sameCat = list.filter((p: any) => p.categoryId === product.value?.categoryId)
   const rest = list.filter((p: any) => p.categoryId !== product.value?.categoryId)
-  return [...sameCat, ...rest].slice(0, 3)
+  return [...sameCat, ...rest].slice(0, 4)
 })
 
 function parseJson(value: any): any {
@@ -342,12 +365,26 @@ function formatSpecValue(value: any, unit?: string): string {
 }
 
 watch(
+  galleryImages,
+  (images) => {
+    if (!images.includes(activeImage.value)) activeImage.value = images[0] || ''
+  },
+  { immediate: true }
+)
+
+watch(
   () => route.params.productSlug,
   async (slug, previous) => {
     if (!slug || slug === previous) return
     detailData.value = await loadDetail(String(slug))
   }
 )
+
+const SITE_BASE = 'https://www.yqwiremesh.com'
+function absoluteImage(url: string): string {
+  if (!url) return ''
+  return /^https?:/i.test(url) ? url : SITE_BASE + url
+}
 
 useHead({
   title: () =>
@@ -357,10 +394,18 @@ useHead({
   meta: () =>
     product.value?.name
       ? [
+          { name: 'description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
           { property: 'og:title', content: `${product.value.name} | YQ Wire Mesh` },
+          { property: 'og:description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
+          { property: 'og:image', content: absoluteImage(product.value.imageUrl || '') },
+          { property: 'og:type', content: 'product' },
           { name: 'twitter:title', content: `${product.value.name} | YQ Wire Mesh` },
-        ]
+          { name: 'twitter:description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
+          { name: 'twitter:image', content: absoluteImage(product.value.imageUrl || '') },
+          { name: 'twitter:card', content: 'summary_large_image' },
+        ].filter((item) => item.content)
       : [],
+  link: () => (product.value ? [{ rel: 'canonical', href: SITE_BASE + route.path }] : []),
   script: () =>
     product.value
       ? [
@@ -374,24 +419,30 @@ useHead({
 </script>
 
 <style scoped>
-.detail-top { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.detail-top { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 .detail-missing { padding: 72px 0 96px; text-align: center; }
 .detail-missing h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
 .detail-missing p { color: var(--color-text-muted); margin-bottom: 24px; }
-.gallery { border: 1px solid var(--color-border); padding: 10px; background: #fff; }
-.main-img { aspect-ratio: 1 / 1; background: var(--color-bg-card); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.gallery { border: 1px solid #D0D0D0; background: #fff; padding: 0 0 20px; }
+.gallery:not(.has-thumbs) { padding-bottom: 0; }
+.main-img { aspect-ratio: 1 / 1; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .main-img img { width: 100%; height: 100%; object-fit: contain; }
-.img-empty { width: 100%; height: 100%; background: var(--color-bg-card); }
+.img-empty { width: 100%; height: 100%; background: #fff; }
+.gallery-thumbs { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.gallery-thumbs button { width: 87px; height: 87px; padding: 0; border: 1px solid #DDD; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.gallery-thumbs button.active { border-color: #00A2E9; }
+.gallery-thumbs img { width: 85px; height: 85px; object-fit: contain; display: block; }
 .info h1 { font-size: 32px; font-weight: 700; line-height: 1.3; color: var(--color-text-heading); margin-bottom: 12px; }
-.short-desc { font-size: 16px; line-height: 1.7; color: var(--color-text-muted); margin-bottom: 16px; }
-.badges { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.badges li { font-size: 12px; color: var(--color-primary-deep); border: 1px solid var(--color-border); padding: 4px 10px; background: var(--color-bg-subtle); }
-.quote-btn { margin-bottom: 24px; }
-.quick-facts { list-style: none; border-top: 1px solid var(--color-border); }
-.quick-facts li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border); font-size: 14px; }
-.quick-facts li span { color: var(--color-text-muted); }
-.quick-facts li strong, .quick-facts li a { color: var(--color-text-heading); font-weight: 400; }
-.quick-facts li a:hover { color: var(--color-primary); }
+.hero-specs { list-style: none; margin: 20px 0 0; padding: 0; }
+.hero-specs li { display: grid; grid-template-columns: 12px minmax(120px, max-content) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 10px; font-size: 15px; line-height: 1.6; }
+.hero-dot { color: #FF9055; font-weight: 700; line-height: 1.4; }
+.hero-spec-name { color: #797979; font-weight: 500; }
+.hero-spec-value { color: #29364E; font-weight: 600; overflow-wrap: anywhere; }
+.hero-divider { height: 1px; background: #E5E5E5; margin: 22px 0; }
+.short-desc { font-size: 16px; line-height: 1.7; color: var(--color-text-muted); margin-bottom: 22px; }
+.contact-btn { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 200px; height: 48px; padding: 0 20px; background: #FF9055; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; box-sizing: border-box; transition: background .2s ease; }
+.contact-btn:hover { background: #F07A3C; color: #fff; }
+.contact-btn svg { width: 18px; height: 18px; flex: none; }
 .spec-section { margin-top: 44px; }
 .spec-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
 .product-content { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
@@ -400,9 +451,13 @@ useHead({
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 900px) {
   .detail-top { grid-template-columns: 1fr; gap: 24px; }
-  .gallery { max-width: 420px; }
+  .gallery { max-width: 100%; }
 }
 @media (max-width: 600px) {
   .info h1 { font-size: 24px; }
+  .hero-specs li { grid-template-columns: 12px minmax(100px, max-content) minmax(0, 1fr); gap: 8px; font-size: 14px; }
+  .contact-btn { width: 100%; }
+  .gallery-thumbs button { width: 62px; height: 62px; }
+  .gallery-thumbs img { width: 60px; height: 60px; }
 }
 </style>

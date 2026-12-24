@@ -36,14 +36,33 @@
         </Panel>
 
         <Panel title="产品图片">
-          <p class="hint" style="margin: 0 0 10px">建议 1200×900（4:3），白底或透明背景；前台以白底 4:3、带白色内衬展示，产品主体请居中并留边。</p>
+          <p class="hint" style="margin: 0 0 10px">建议主图 1200×1200（1:1），白底或透明背景，产品主体居中留边。列表卡与详情主图均按 1:1 展示；详情附图最多 3 张，建议同样使用 1:1。</p>
           <div class="image-row">
             <input type="file" accept="image/*" :disabled="uploadingImage" @change="onFileSelect" />
-            <button type="button" class="a-btn a-btn-secondary" :disabled="uploadingImage" @click="pickerVisible = true">从图片库选择</button>
+            <button type="button" class="a-btn a-btn-secondary" :disabled="uploadingImage" @click="openPicker('main')">从图片库选择</button>
             <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
           </div>
           <p v-if="uploadingImage || imageUrlLoading" class="hint">图片处理中…</p>
-          <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="产品图片" />
+          <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="产品主图" />
+
+          <div class="gallery-admin">
+            <div class="gallery-admin-head">
+              <strong>详情附图</strong>
+              <span class="hint">最多 3 张，主图 + 附图共 4 张缩略图</span>
+            </div>
+            <div class="image-row">
+              <input type="file" accept="image/*" multiple :disabled="galleryUploading || galleryItems.length >= 3" @change="onGalleryFileSelect" />
+              <button type="button" class="a-btn a-btn-secondary" :disabled="galleryUploading || galleryItems.length >= 3" @click="openPicker('gallery')">从图片库选择</button>
+              <span v-if="galleryUploading" class="hint">附图上传中…</span>
+            </div>
+            <div v-if="galleryItems.length" class="gallery-admin-grid">
+              <div v-for="(img, index) in galleryItems" :key="img" class="gallery-admin-item">
+                <img :src="img" :alt="`详情附图 ${index + 1}`" />
+                <button type="button" class="danger" @click="removeGalleryImage(index)">移除</button>
+              </div>
+            </div>
+            <p v-else class="hint">暂无附图；详情页将只显示主图。</p>
+          </div>
         </Panel>
 
         <Panel title="分组规格" meta="前台按此处顺序分组展示为规格表">
@@ -51,7 +70,7 @@
             <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="fillFromCategory">从分类参数填充</button>
             <button type="button" class="a-btn a-btn-primary a-btn-sm" @click="addSpecRow">添加规格行</button>
           </template>
-          <p class="hint" style="margin: 0 0 10px">按「分组 / 参数名 / 参数值 / 单位」编辑。</p>
+          <p class="hint" style="margin: 0 0 10px">按「分组 / 参数名 / 参数值 / 单位」编辑；勾选「首屏」的参数会显示在详情页标题下方，最多 5 条。</p>
           <div v-if="!specRows.length" class="a-empty-inline">暂无规格，可点击「从分类参数填充」或手动添加。</div>
           <table v-else class="spec-table">
             <thead>
@@ -60,6 +79,7 @@
                 <th style="width: 26%">参数名</th>
                 <th>参数值</th>
                 <th style="width: 12%">单位</th>
+                <th style="width: 64px">首屏</th>
                 <th style="width: 120px">操作</th>
               </tr>
             </thead>
@@ -69,6 +89,7 @@
                 <td><input v-model="row.name" class="a-input" placeholder="如 Mesh Size" /></td>
                 <td><input v-model="row.value" class="a-input" placeholder="如 30x100" /></td>
                 <td><input v-model="row.unit" class="a-input" placeholder="如 mm" /></td>
+                <td class="featured-cell"><input type="checkbox" :checked="row.featured" @change="onFeatureChange(row, $event)" aria-label="显示在详情首屏" /></td>
                 <td class="row-actions">
                   <button type="button" :disabled="index === 0" @click="moveRow(index, -1)" aria-label="上移">↑</button>
                   <button type="button" :disabled="index === specRows.length - 1" @click="moveRow(index, 1)" aria-label="下移">↓</button>
@@ -152,6 +173,7 @@ interface SpecRowInput {
   name: string
   value: string
   unit: string
+  featured: boolean
 }
 
 const route = useRoute()
@@ -166,6 +188,9 @@ const saveError = ref('')
 const uploadingImage = ref(false)
 const imageUrlLoading = ref(false)
 const pickerVisible = ref(false)
+const pickerTarget = ref<'main' | 'gallery'>('main')
+const galleryItems = ref<string[]>([])
+const galleryUploading = ref(false)
 const dirty = ref(false)
 const leaveConfirmVisible = ref(false)
 const offlineConfirmVisible = ref(false)
@@ -187,6 +212,7 @@ const form = ref({
   sort: 0,
   description: '',
   imageUrl: '',
+  galleryImages: '',
   contentHtml: '',
   contentSections: '',
 })
@@ -264,10 +290,12 @@ async function load() {
         sort: product.sort ?? 0,
         description: product.description || '',
         imageUrl: product.imageUrl || '',
+        galleryImages: product.galleryImages || '',
         contentHtml: product.contentHtml || '',
         contentSections: product.contentSections || '',
       }
       specRows.value = parseProductSpecs(product.specs, product.categoryId)
+      galleryItems.value = parseGalleryImages(product.galleryImages)
     } else {
       form.value = {
         name: '',
@@ -277,10 +305,12 @@ async function load() {
         sort: 0,
         description: '',
         imageUrl: '',
+        galleryImages: '',
         contentHtml: '',
         contentSections: '',
       }
       specRows.value = []
+      galleryItems.value = []
     }
     dirty.value = false
   } catch (e: any) {
@@ -318,6 +348,7 @@ function parseProductSpecs(raw: any, categoryId?: number | null): SpecRowInput[]
         name: item.name || '',
         value: String(item.value ?? ''),
         unit: item.unit || '',
+        featured: item.featured === true,
       }))
   }
   if (parsed && typeof parsed === 'object') {
@@ -327,11 +358,25 @@ function parseProductSpecs(raw: any, categoryId?: number | null): SpecRowInput[]
       const key = String(def.id ?? def.name)
       const value = parsed[key]
       if (value === undefined || value === null || value === '') continue
-      rows.push({ group: def.group || '', name: def.name || key, value: String(value), unit: def.unit || '' })
+      rows.push({ group: def.group || '', name: def.name || key, value: String(value), unit: def.unit || '', featured: false })
     }
     return rows
   }
   return []
+}
+
+function parseGalleryImages(raw: any): string[] {
+  if (!raw) return []
+  let parsed = raw
+  if (typeof raw === 'string') {
+    try { parsed = JSON.parse(raw) } catch { return [] }
+  }
+  if (!Array.isArray(parsed)) return []
+  return Array.from(new Set(parsed.filter((item: any) => typeof item === 'string' && item.trim()).map((item: string) => item.trim()))).slice(0, 3)
+}
+
+function buildGalleryJson(): string {
+  return galleryItems.value.length ? JSON.stringify(galleryItems.value) : ''
 }
 
 function onCategoryChange() {
@@ -348,11 +393,12 @@ function fillFromCategory() {
       name: d.name,
       value: '',
       unit: d.unit || '',
+      featured: false,
     }))
 }
 
 function addSpecRow() {
-  specRows.value.push({ group: '', name: '', value: '', unit: '' })
+  specRows.value.push({ group: '', name: '', value: '', unit: '', featured: false })
   dirty.value = true
 }
 
@@ -369,6 +415,19 @@ function moveRow(index: number, delta: number) {
   dirty.value = true
 }
 
+function onFeatureChange(row: SpecRowInput, event: Event) {
+  const input = event.target as HTMLInputElement
+  if (input.checked && specRows.value.filter((item) => item.featured && item !== row).length >= 5) {
+    row.featured = false
+    input.checked = false
+    saveError.value = '首屏重要参数最多勾选 5 条'
+    return
+  }
+  row.featured = input.checked
+  saveError.value = ''
+  dirty.value = true
+}
+
 function buildSpecsJson(): string {
   const rows = specRows.value
     .filter((row) => row.name.trim() && row.value.trim())
@@ -377,6 +436,7 @@ function buildSpecsJson(): string {
       name: row.name.trim(),
       value: row.value.trim(),
       unit: row.unit.trim(),
+      featured: row.featured === true,
     }))
   return rows.length ? JSON.stringify(rows) : ''
 }
@@ -397,10 +457,50 @@ async function onFileSelect(e: Event) {
   }
 }
 
-function onPickImage(url: string) {
-  form.value.imageUrl = url
-  pickerVisible.value = false
+function openPicker(target: 'main' | 'gallery') {
+  pickerTarget.value = target
+  pickerVisible.value = true
+}
+
+function addGalleryImage(url: string): boolean {
+  if (!url || galleryItems.value.includes(url) || galleryItems.value.length >= 3) return false
+  galleryItems.value.push(url)
   dirty.value = true
+  return true
+}
+
+function removeGalleryImage(index: number) {
+  galleryItems.value.splice(index, 1)
+  dirty.value = true
+}
+
+function onPickImage(url: string) {
+  if (pickerTarget.value === 'gallery') addGalleryImage(url)
+  else {
+    form.value.imageUrl = url
+    dirty.value = true
+  }
+  pickerVisible.value = false
+}
+
+async function onGalleryFileSelect(e: Event) {
+  const input = e.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  if (!files.length) return
+  galleryUploading.value = true
+  saveError.value = ''
+  try {
+    for (const file of files) {
+      if (galleryItems.value.length >= 3) break
+      const res = await api.upload.image(file, 'product')
+      addGalleryImage(res.url)
+    }
+  } catch (err: any) {
+    saveError.value = '附图上传失败：' + err.message
+  } finally {
+    galleryUploading.value = false
+    input.value = ''
+  }
 }
 
 async function onUrlConfirm(url: string) {
@@ -440,6 +540,7 @@ async function save(status: 'DRAFT' | 'PUBLISHED') {
       ...form.value,
       status,
       specs: buildSpecsJson(),
+      galleryImages: buildGalleryJson(),
     }
     if (isEdit.value) await api.products.update(Number(route.params.id), payload)
     else await api.products.create(payload)
@@ -522,7 +623,7 @@ onBeforeUnmount(() => {
 .image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .image-row input[type=file] { font-size: 12px; color: var(--ink-muted); max-width: 220px; }
 .hint { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }
-.preview { width: 120px; height: 120px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
+.preview { width: 120px; height: 120px; object-fit: contain; background: #fff; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
 .cover-preview { width: 260px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
 .footer-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px; display: flex; justify-content: flex-end; gap: 8px; background: rgba(247,247,245,.94); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
 .save-error { color: var(--red); background: var(--red-soft); border: 1px solid #f0c8c6; border-radius: var(--r-sm); padding: 10px 12px; font-size: 12.5px; }
@@ -532,6 +633,14 @@ onBeforeUnmount(() => {
 .spec-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .spec-table tr:last-child td { border-bottom: none; }
 .spec-table .a-input { height: 30px; font-size: 12.5px; }
+.gallery-admin { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.gallery-admin-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.gallery-admin-head strong { font-size: 13px; }
+.gallery-admin-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.gallery-admin-item { width: 104px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; }
+.gallery-admin-item img { width: 94px; height: 94px; object-fit: contain; display: block; background: #fff; }
+.gallery-admin-item button { width: 100%; margin-top: 4px; border: 0; background: transparent; color: var(--red); font-size: 12px; cursor: pointer; }
+.featured-cell { text-align: center; }
 .row-actions { display: flex; gap: 4px; }
 .row-actions button { width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: #fff; cursor: pointer; font-size: 12px; color: var(--ink); }
 .row-actions button:disabled { opacity: .4; cursor: not-allowed; }

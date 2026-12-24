@@ -188,12 +188,21 @@
 |---|---|
 | 卡片 | `background:#F6F6F6; padding:9px; border:0; border-radius:0` 无阴影 |
 | 内层 | `background:transparent; padding:0;` 高度撑满 |
-| 图片 | 4:3 横图，图区白底并带 **10px 白色内衬**（`padding:10px; box-sizing:border-box`），图片 `object-fit:contain`，容器 `overflow:hidden`；hover 只缩放图片 `scale(1.1)`、`.35s ease` |
+| 图片 | **1:1 方图**，图区白底并带 **10px 白色内衬**（`padding:10px; box-sizing:border-box`），图片 `object-fit:contain`，容器 `overflow:hidden`；hover 只缩放图片 `scale(1.1)`、`.35s ease` |
 | 标题 | 16px / 400 / `#797979` / 行高 20px；居中，最多 2 行，最小高度 40px；hover `#FF9055`；固定规范，后台不提供可编辑项 |
 | MORE | 13px / 400 / `#FF9055` / 行高 19px；大写，上距 6px、底部 padding 9px |
 | 链接 | 整卡跳 `/products/:category/:slug`；hover 只变标题色，不改变卡片底色 |
 
-**后台一致性**：产品编辑页图片上传提示必须写“4:3、白底/透明、主体居中留边”；后台「产品页文案 → 产品列表页」必须声明卡片样式为固定规范，不提供可编辑项，避免前后台两套来源。
+**后台一致性**：产品编辑页图片上传提示必须写“1:1（建议 1200×1200）、白底/透明、主体居中留边；列表卡保留 10px 白色内衬，详情主图不保留内衬”；后台「产品页文案 → 产品列表页」必须声明卡片样式为固定规范，不提供可编辑项，避免前后台两套来源。
+
+**产品详情首屏**
+- 外框跟全站容器；首屏 `45% / 1fr`、gap 40；左侧图库、右侧信息顶部对齐。
+- 图库：1px `#D0D0D0` 外框、白底、无 10px 内衬；主图 1:1、`object-fit:contain`；有附图时底部 20px。
+- 附图：总图最多 4 张（主图 + 3 张附图）；缩略图 85×85、外层 87×87、间距 12px；当前项 1px `#00A2E9`，其他 `#DDD`。
+- 右侧顺序固定：H1 → 重要参数（`· 参数名 参数值`，最多 5 条）→ 分割线 → 产品描述 → 橙色 Contact Us（文字左、图标右）。
+- Contact Us 跳 `/contact?product=<URL编码产品名>#contact-form`；不预填 message、不显示产品输入框，提交时隐藏 `interestedProduct`。
+- 相关产品 4 个，沿用 1:1 产品卡。
+- 移动端 ≤900 单列，Contact Us 通栏。
 
 **左侧分类树**
 - 标题块 Product Classification：整块 `#ff9055`、白字 21px / 400、行高 54px、左内边距 45px、左对齐、圆角 **10px**。
