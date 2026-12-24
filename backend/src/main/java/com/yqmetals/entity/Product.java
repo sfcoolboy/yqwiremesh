@@ -21,6 +21,7 @@ public class Product {
     private String contentSections;
     private String imageUrl;
     private String galleryImages;
+    private String keyFeatures;
     private Long categoryId;
     @TableField(exist = false)
     private String categorySlug;

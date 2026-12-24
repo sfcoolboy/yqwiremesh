@@ -15,10 +15,11 @@
             </label>
             <label class="a-field">
               <span class="a-field-label">所属分类 <span class="req">*</span></span>
-              <select v-model.number="form.categoryId" class="a-select" @change="onCategoryChange">
+              <select v-model.number="form.categoryId" class="a-select" :disabled="categoryLocked" @change="onCategoryChange">
                 <option :value="null">请选择...</option>
                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.nameEn }}</option>
               </select>
+              <span v-if="categoryLocked" class="a-field-hint">首次发布后分类与 URL 已锁定；如需迁移分类，需要先下线并配置旧地址 301。</span>
             </label>
             <label class="a-field">
               <span class="a-field-label">排序</span>
@@ -35,6 +36,16 @@
           </div>
         </Panel>
 
+        <Panel title="发布预检" meta="阻断项未通过不能发布；建议项可自行决定">
+          <ul class="preflight-list">
+            <li v-for="item in preflightItems" :key="item.label" :class="item.level">
+              <span class="preflight-badge">{{ item.level === 'block' ? '阻断' : item.level === 'warn' ? '建议' : '通过' }}</span>
+              <strong>{{ item.label }}</strong>
+              <span>{{ item.detail }}</span>
+            </li>
+          </ul>
+        </Panel>
+
         <Panel title="产品图片">
           <p class="hint" style="margin: 0 0 10px">建议主图 1200×1200（1:1），白底或透明背景，产品主体居中留边。列表卡与详情主图均按 1:1 展示；详情附图最多 3 张，建议同样使用 1:1。</p>
           <div class="image-row">
@@ -43,7 +54,7 @@
             <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
           </div>
           <p v-if="uploadingImage || imageUrlLoading" class="hint">图片处理中…</p>
-          <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="产品主图" />
+          <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="产品主图" @load="onMainImageLoad" />
 
           <div class="gallery-admin">
             <div class="gallery-admin-head">
@@ -100,6 +111,17 @@
           </table>
         </Panel>
 
+        <Panel title="核心卖点" meta="详情首屏下方展示，不占首屏；建议 3–5 条">
+          <div v-if="keyFeatureItems.length" class="feature-edit-list">
+            <div v-for="(item, index) in keyFeatureItems" :key="index" class="feature-edit-row">
+              <input :value="item" class="a-input" placeholder="如：Hot-dip galvanized for long service life" @input="onKeyFeatureInput(index, $event)" />
+              <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="removeKeyFeature(index)">移除</button>
+            </div>
+          </div>
+          <p v-else class="hint">暂无核心卖点；可添加后在详情页首屏下方以勾选列表展示。</p>
+          <button type="button" class="a-btn a-btn-secondary a-btn-sm" :disabled="keyFeatureItems.length >= 8" @click="addKeyFeature">添加卖点</button>
+        </Panel>
+
         <Panel title="产品正文">
           <template #tools>
             <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="insertTable">插入表格</button>
@@ -124,6 +146,7 @@
         <div v-if="saveError" class="save-error" role="alert">{{ saveError }}</div>
 
         <div class="footer-actions">
+          <button type="button" class="a-btn a-btn-secondary" @click="previewVisible = true">预览</button>
           <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
           <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
           <button type="button" class="a-btn a-btn-primary" :disabled="saving || uploadingImage || imageUrlLoading" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
@@ -149,6 +172,56 @@
       @cancel="offlineConfirmVisible = false"
       @confirm="confirmOffline"
     />
+    <div v-if="previewVisible" class="preview-overlay" tabindex="-1" @click.self="previewVisible = false" @keydown.esc="previewVisible = false">
+      <div class="preview-dialog" role="dialog" aria-modal="true" aria-label="产品预览">
+        <div class="preview-head">
+          <div>
+            <strong>产品预览</strong>
+            <span>仅管理员可见，不进入公开页面或搜索收录</span>
+          </div>
+          <button type="button" class="preview-close" aria-label="关闭预览" @click="previewVisible = false">×</button>
+        </div>
+        <div class="preview-body">
+          <div class="preview-hero">
+            <div class="preview-gallery">
+              <div class="preview-main">
+                <img v-if="form.imageUrl" :src="form.imageUrl" :alt="form.name || '产品预览'" />
+                <div v-else class="preview-empty">暂无主图</div>
+              </div>
+              <div v-if="galleryItems.length" class="preview-thumbs">
+                <img v-for="(img, index) in galleryItems" :key="img" :src="img" :alt="`附图 ${index + 1}`" />
+              </div>
+            </div>
+            <div class="preview-info">
+              <h2>{{ form.name || '未命名产品' }}</h2>
+              <ul v-if="previewSpecs.length" class="preview-specs">
+                <li v-for="row in previewSpecs" :key="row.name + row.value">
+                  <span aria-hidden="true">·</span>
+                  <span>{{ row.name }}</span>
+                  <strong>{{ row.value }}{{ row.unit ? ' ' + row.unit : '' }}</strong>
+                </li>
+              </ul>
+              <div v-if="form.description" class="preview-desc">{{ form.description }}</div>
+              <span class="preview-cta">Contact Us <span aria-hidden="true">→</span></span>
+            </div>
+          </div>
+          <section v-if="previewFeatures.length" class="preview-section">
+            <h3>Key Features</h3>
+            <ul class="preview-features">
+              <li v-for="feature in previewFeatures" :key="feature"><span aria-hidden="true">✓</span>{{ feature }}</li>
+            </ul>
+          </section>
+          <section v-if="previewBodyText" class="preview-section">
+            <h3>Description</h3>
+            <p>{{ previewBodyText }}</p>
+          </section>
+        </div>
+        <div class="preview-foot">
+          <span class="hint">确认无误后返回编辑页保存；发布后约 2–10 分钟更新线上。</span>
+          <button type="button" class="a-btn a-btn-primary" @click="previewVisible = false">返回编辑</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -176,6 +249,12 @@ interface SpecRowInput {
   featured: boolean
 }
 
+interface PreflightItem {
+  label: string
+  level: 'block' | 'warn' | 'ok'
+  detail: string
+}
+
 const route = useRoute()
 const router = useRouter()
 const isEdit = computed(() => !!route.params.id)
@@ -191,6 +270,9 @@ const pickerVisible = ref(false)
 const pickerTarget = ref<'main' | 'gallery'>('main')
 const galleryItems = ref<string[]>([])
 const galleryUploading = ref(false)
+const keyFeatureItems = ref<string[]>([])
+const previewVisible = ref(false)
+const imageSize = ref({ width: 0, height: 0 })
 const dirty = ref(false)
 const leaveConfirmVisible = ref(false)
 const offlineConfirmVisible = ref(false)
@@ -213,9 +295,59 @@ const form = ref({
   description: '',
   imageUrl: '',
   galleryImages: '',
+  keyFeatures: '',
   contentHtml: '',
   contentSections: '',
 })
+
+const categoryLocked = computed(() => isEdit.value && !!form.value.publishedAt)
+const selectedCategory = computed(() =>
+  categories.value.find((category: any) => category.id === form.value.categoryId)
+)
+const previewSpecs = computed(() => {
+  const rows = specRows.value.filter((row) => row.name.trim() && row.value.trim())
+  const featured = rows.filter((row) => row.featured)
+  return (featured.length ? featured : rows.slice(0, 3)).slice(0, 5)
+})
+const previewBodyText = computed(() =>
+  form.value.contentHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+)
+const previewFeatures = computed(() =>
+  keyFeatureItems.value.map((item) => item.trim()).filter((item) => item)
+)
+const preflightItems = computed<PreflightItem[]>(() => {
+  const items: PreflightItem[] = []
+  items.push(form.value.name.trim()
+    ? { label: '产品名称', level: 'ok', detail: '已填写' }
+    : { label: '产品名称', level: 'block', detail: '发布前必须填写' })
+  items.push(form.value.categoryId
+    ? { label: '所属分类', level: 'ok', detail: selectedCategory.value?.nameEn || '已选择' }
+    : { label: '所属分类', level: 'block', detail: '发布前必须选择' })
+  items.push(form.value.imageUrl
+    ? { label: '产品主图', level: 'ok', detail: '已上传' }
+    : { label: '产品主图', level: 'block', detail: '发布前必须上传' })
+  if (selectedCategory.value?.status && selectedCategory.value.status !== 'PUBLISHED') {
+    items.push({ label: '分类已发布', level: 'block', detail: '请先发布所属分类' })
+  }
+  const featuredCount = specRows.value.filter((row) => row.featured && row.name.trim() && row.value.trim()).length
+  items.push(featuredCount > 0
+    ? { label: '首屏重要参数', level: 'ok', detail: `已勾选 ${featuredCount} 条` }
+    : { label: '首屏重要参数', level: 'warn', detail: '未勾选时首屏回退前 3 条' })
+  items.push(form.value.description.trim().length >= 20
+    ? { label: '短描述', level: 'ok', detail: '已填写' }
+    : { label: '短描述', level: 'warn', detail: '建议至少 20 个字符，首屏更有信息量' })
+  items.push(form.value.contentHtml.trim() || keyFeatureItems.value.length
+    ? { label: '详情内容', level: 'ok', detail: form.value.contentHtml.trim() ? '已有正文' : '已有核心卖点' }
+    : { label: '详情内容', level: 'warn', detail: '建议补充正文或核心卖点' })
+  if (imageSize.value.width > 0 && imageSize.value.height > 0) {
+    const ratio = imageSize.value.width / imageSize.value.height
+    items.push(Math.abs(ratio - 1) < 0.03
+      ? { label: '主图比例', level: 'ok', detail: '1:1' }
+      : { label: '主图比例', level: 'warn', detail: `当前 ${imageSize.value.width}×${imageSize.value.height}，建议 1:1` })
+  }
+  return items
+})
+const preflightBlocking = computed(() => preflightItems.value.filter((item) => item.level === 'block'))
 
 const editorRef = shallowRef<any>()
 const toolbarConfig = { excludeKeys: ['group-video'] }
@@ -269,6 +401,17 @@ watch(
   },
   { deep: true }
 )
+watch(
+  keyFeatureItems,
+  () => {
+    if (!loading.value) dirty.value = true
+  },
+  { deep: true }
+)
+watch(
+  () => form.value.imageUrl,
+  () => { imageSize.value = { width: 0, height: 0 } }
+)
 
 async function load() {
   loading.value = true
@@ -291,11 +434,13 @@ async function load() {
         description: product.description || '',
         imageUrl: product.imageUrl || '',
         galleryImages: product.galleryImages || '',
+        keyFeatures: product.keyFeatures || '',
         contentHtml: product.contentHtml || '',
         contentSections: product.contentSections || '',
       }
       specRows.value = parseProductSpecs(product.specs, product.categoryId)
       galleryItems.value = parseGalleryImages(product.galleryImages)
+      keyFeatureItems.value = parseKeyFeatures(product.keyFeatures)
     } else {
       form.value = {
         name: '',
@@ -306,11 +451,13 @@ async function load() {
         description: '',
         imageUrl: '',
         galleryImages: '',
+        keyFeatures: '',
         contentHtml: '',
         contentSections: '',
       }
       specRows.value = []
       galleryItems.value = []
+      keyFeatureItems.value = []
     }
     dirty.value = false
   } catch (e: any) {
@@ -377,6 +524,39 @@ function parseGalleryImages(raw: any): string[] {
 
 function buildGalleryJson(): string {
   return galleryItems.value.length ? JSON.stringify(galleryItems.value) : ''
+}
+
+function parseKeyFeatures(raw: any): string[] {
+  if (!raw) return []
+  let parsed = raw
+  if (typeof raw === 'string') {
+    try { parsed = JSON.parse(raw) } catch { return [] }
+  }
+  if (!Array.isArray(parsed)) return []
+  return parsed.filter((item: any) => typeof item === 'string' && item.trim()).map((item: string) => item.trim()).slice(0, 8)
+}
+
+function buildKeyFeaturesJson(): string {
+  const items = keyFeatureItems.value.map((item) => item.trim()).filter((item) => item)
+  return items.length ? JSON.stringify(items) : ''
+}
+
+function addKeyFeature() {
+  if (keyFeatureItems.value.length >= 8) return
+  keyFeatureItems.value.push('')
+}
+
+function onKeyFeatureInput(index: number, event: Event) {
+  keyFeatureItems.value[index] = (event.target as HTMLInputElement).value
+}
+
+function removeKeyFeature(index: number) {
+  keyFeatureItems.value.splice(index, 1)
+}
+
+function onMainImageLoad(event: Event) {
+  const image = event.target as HTMLImageElement
+  imageSize.value = { width: image.naturalWidth, height: image.naturalHeight }
 }
 
 function onCategoryChange() {
@@ -534,6 +714,10 @@ async function save(status: 'DRAFT' | 'PUBLISHED') {
     saveError.value = '无创建权限'
     return
   }
+  if (status === 'PUBLISHED' && preflightBlocking.value.length) {
+    saveError.value = '发布预检未通过：' + preflightBlocking.value.map((item) => item.label).join('、')
+    return
+  }
   saving.value = true
   try {
     const payload = {
@@ -541,6 +725,7 @@ async function save(status: 'DRAFT' | 'PUBLISHED') {
       status,
       specs: buildSpecsJson(),
       galleryImages: buildGalleryJson(),
+      keyFeatures: buildKeyFeaturesJson(),
     }
     if (isEdit.value) await api.products.update(Number(route.params.id), payload)
     else await api.products.create(payload)
@@ -648,4 +833,56 @@ onBeforeUnmount(() => {
 @media (max-width: 700px) { .footer-actions { bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px; } }
 
 .a-empty-inline { padding: 24px; text-align: center; color: var(--ink-muted); font-size: 12.5px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
-</style>
+.a-field-hint { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.5; color: var(--ink-muted); }
+.preflight-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.preflight-list li { display: flex; align-items: baseline; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 12.5px; }
+.preflight-list li strong { flex: none; }
+.preflight-list li span:last-child { color: var(--ink-muted); }
+.preflight-list li.block { border-color: #f0c8c6; background: var(--red-soft); }
+.preflight-list li.warn { border-color: #f1dfb8; background: #fffaf0; }
+.preflight-badge { flex: none; font-size: 10.5px; font-weight: 700; color: var(--ink-muted); }
+.preflight-list li.block .preflight-badge { color: var(--red); }
+.preflight-list li.warn .preflight-badge { color: #a56a00; }
+.preflight-list li.ok .preflight-badge { color: var(--green, #23824b); }
+.feature-edit-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.feature-edit-row { display: flex; gap: 8px; align-items: center; }
+.feature-edit-row .a-input { flex: 1; }
+.preview-overlay { position: fixed; inset: 0; z-index: 1200; padding: 36px 24px; background: rgba(20, 30, 45, .55); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; }
+.preview-dialog { width: min(1100px, 100%); max-height: calc(100vh - 72px); background: #fff; border-radius: 16px; box-shadow: 0 24px 70px rgba(0,0,0,.24); display: flex; flex-direction: column; overflow: hidden; }
+.preview-head { display: flex; justify-content: space-between; gap: 20px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.preview-head div { display: flex; flex-direction: column; gap: 3px; }
+.preview-head strong { font-size: 17px; }
+.preview-head span { font-size: 12px; color: var(--ink-muted); }
+.preview-close { width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 50%; background: #fff; cursor: pointer; font-size: 20px; line-height: 1; color: var(--ink-muted); }
+.preview-body { padding: 24px 28px; overflow-y: auto; }
+.preview-hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.preview-gallery { border: 1px solid #D0D0D0; padding: 0 0 16px; }
+.preview-main { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; }
+.preview-main img { width: 100%; height: 100%; object-fit: contain; }
+.preview-empty { color: var(--ink-muted); font-size: 13px; }
+.preview-thumbs { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+.preview-thumbs img { width: 62px; height: 62px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
+.preview-info h2 { font-size: 28px; line-height: 1.25; margin-bottom: 14px; color: #29364E; }
+.preview-specs { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.preview-specs li { display: grid; grid-template-columns: 12px minmax(100px, max-content) minmax(0, 1fr); gap: 10px; font-size: 14px; color: #797979; }
+.preview-specs li span:first-child { color: #FF9055; font-weight: 700; }
+.preview-specs strong { color: #29364E; }
+.preview-desc { margin-top: 18px; padding-top: 16px; border-top: 1px solid #E5E5E5; color: #666; font-size: 14px; line-height: 1.7; }
+.preview-cta { display: inline-flex; align-items: center; gap: 18px; margin-top: 20px; padding: 12px 18px; background: #FF9055; color: #fff; font-size: 14px; font-weight: 600; }
+.preview-section { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.preview-section h3 { font-size: 17px; margin-bottom: 12px; color: #29364E; }
+.preview-features { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+.preview-features li { display: flex; gap: 8px; font-size: 14px; line-height: 1.6; color: #555; }
+.preview-features li span { color: #FF9055; font-weight: 700; }
+.preview-section p { font-size: 14px; line-height: 1.8; color: #555; white-space: pre-wrap; }
+.preview-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 22px; border-top: 1px solid var(--line); background: #fafaf8; }
+@media (max-width: 700px) {
+  .preview-overlay { padding: 12px; }
+  .preview-dialog { max-height: calc(100vh - 24px); }
+  .preview-body { padding: 18px; }
+  .preview-hero { grid-template-columns: 1fr; gap: 20px; }
+  .preview-head, .preview-foot { padding: 14px 16px; }
+  .preview-foot .hint { display: none; }
+  .preflight-list, .preview-features { grid-template-columns: 1fr; }
+  .feature-edit-row { align-items: stretch; flex-direction: column; }
+}</style>

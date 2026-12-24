@@ -56,6 +56,15 @@
           </div>
         </div>
 
+        <section v-if="keyFeatures.length" class="key-features">
+          <h2>{{ s('productDetail.features.title', 'Key Features') }}</h2>
+          <ul>
+            <li v-for="feature in keyFeatures" :key="feature">
+              <span aria-hidden="true">✓</span>{{ feature }}
+            </li>
+          </ul>
+        </section>
+
         <section v-if="groups.length" class="spec-section">
           <h2>{{ s('productDetail.specs.title', 'Product Specifications') }}</h2>
           <div class="yq-table-scroll">
@@ -207,6 +216,12 @@ const galleryImages = computed<string[]>(() => {
 const heroDescription = computed(() =>
   product.value?.description || contentSections.value?.definition || ''
 )
+const keyFeatures = computed<string[]>(() => {
+  const raw = parseJson(product.value?.keyFeatures)
+  return Array.isArray(raw)
+    ? raw.filter((item: any) => typeof item === 'string' && item.trim()).map((item: string) => item.trim()).slice(0, 8)
+    : []
+})
 
 interface SpecRow {
   key: string
@@ -443,6 +458,11 @@ useHead({
 .contact-btn { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 200px; height: 48px; padding: 0 20px; background: #FF9055; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; box-sizing: border-box; transition: background .2s ease; }
 .contact-btn:hover { background: #F07A3C; color: #fff; }
 .contact-btn svg { width: 18px; height: 18px; flex: none; }
+.key-features { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
+.key-features h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.key-features ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+.key-features li { display: flex; gap: 8px; font-size: 15px; line-height: 1.7; color: var(--color-text-body); }
+.key-features li span { color: #FF9055; font-weight: 700; }
 .spec-section { margin-top: 44px; }
 .spec-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
 .product-content { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
@@ -457,6 +477,7 @@ useHead({
   .info h1 { font-size: 24px; }
   .hero-specs li { grid-template-columns: 12px minmax(100px, max-content) minmax(0, 1fr); gap: 8px; font-size: 14px; }
   .contact-btn { width: 100%; }
+  .key-features ul { grid-template-columns: 1fr; }
   .gallery-thumbs button { width: 62px; height: 62px; }
   .gallery-thumbs img { width: 60px; height: 60px; }
 }

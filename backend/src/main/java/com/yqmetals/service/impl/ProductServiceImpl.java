@@ -118,17 +118,28 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     @Override
     public boolean updateById(Product p) {
         Product existing = p.getId() == null ? null : getById(p.getId());
-        boolean slugNeedsSync = false;
-        if (p.getSlug() == null || p.getSlug().isBlank()) {
-            slugNeedsSync = p.getName() != null;
-        } else if (p.getName() != null) {
-            String existingName = existing != null ? existing.getName() : null;
-            if (existingName == null || !existingName.equals(p.getName())) {
-                slugNeedsSync = true;
-            }
+        boolean locked = existing != null && (existing.getPublishedAt() != null
+                || ContentStatus.PUBLISHED.equals(ContentStatus.normalize(existing.getStatus())));
+        if (locked && p.getCategoryId() != null && !p.getCategoryId().equals(existing.getCategoryId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "已发布产品不能修改所属分类；如需迁移请先下线并配置旧地址 301");
         }
-        if (slugNeedsSync) {
-            p.setSlug(generateUniqueSlug(p.getName(), p.getId()));
+        if (locked) {
+            // 首次发布后锁定 slug，改名不改变既有 URL。
+            p.setSlug(null);
+        } else {
+            boolean slugNeedsSync = false;
+            if (p.getSlug() == null || p.getSlug().isBlank()) {
+                slugNeedsSync = p.getName() != null;
+            } else if (p.getName() != null) {
+                String existingName = existing != null ? existing.getName() : null;
+                if (existingName == null || !existingName.equals(p.getName())) {
+                    slugNeedsSync = true;
+                }
+            }
+            if (slugNeedsSync) {
+                p.setSlug(generateUniqueSlug(p.getName(), p.getId()));
+            }
         }
         normalizeStatus(p, existing);
         validateForPublish(p, existing);
@@ -210,7 +221,10 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             p.setStatus(ContentStatus.normalize(p.getStatus()));
         }
         if (ContentStatus.PUBLISHED.equals(p.getStatus()) && p.getPublishedAt() == null) {
-            p.setPublishedAt(LocalDateTime.now());
+            // 已发布过的产品再次编辑/重新发布时保留首次发布时间，不能每次保存都刷新。
+            p.setPublishedAt(existing != null && existing.getPublishedAt() != null
+                    ? existing.getPublishedAt()
+                    : LocalDateTime.now());
         }
     }
 
