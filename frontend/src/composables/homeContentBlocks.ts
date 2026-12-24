@@ -150,8 +150,8 @@ export const HOME_BLOCKS: HomeBlock[] = [
       {
         title: '图片遮罩',
         fields: [
-          f('home.applications.overlayColor', '遮罩颜色', 'color', '#333333'),
-          f('home.applications.overlayOpacity', '底部不透明度（%）', 'number', '80'),
+          f('home.applications.overlayColor', '遮罩颜色', 'color', '#f5f6f7'),
+          f('home.applications.overlayOpacity', '底部不透明度（%）', 'number', '100'),
           f('home.applications.overlayHeight', '遮罩高度（%）', 'number', '50'),
         ],
       },

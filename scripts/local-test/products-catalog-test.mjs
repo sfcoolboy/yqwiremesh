@@ -21,7 +21,7 @@ try {
   check('全部产品卡片', await page.locator('.catalog-grid .yq-product-card').count() === 6)
   check('单页也显示分页', (await page.locator('.pg-info').innerText()).includes('Page 1 / 1'))
   const boxes = await page.locator('.catalog-grid .yq-product-card').evaluateAll((els) => els.slice(0, 4).map((e) => ({ x: Math.round(e.getBoundingClientRect().x), y: Math.round(e.getBoundingClientRect().y), w: Math.round(e.getBoundingClientRect().width) })))
-  check('产品卡 4 列', new Set(boxes.map((b) => b.x)).size === 4, JSON.stringify(boxes))
+  check('产品卡 3 列', new Set(boxes.map((b) => b.x)).size === 3, JSON.stringify(boxes))
   const thumb = await page.locator('.catalog-grid .yq-product-card .thumb').first().boundingBox()
   check('产品图 1:1', thumb && Math.abs(thumb.width / thumb.height - 1) < 0.03, thumb ? (thumb.width / thumb.height).toFixed(2) : 'none')
   const cardStyle = await page.locator('.catalog-grid .yq-product-card').first().evaluate((el) => {
@@ -31,6 +31,7 @@ try {
     const more = el.querySelector('.more')
     return {
       pad: cs.padding,
+      bg: cs.backgroundColor,
       innerBg: inner ? getComputedStyle(inner).backgroundColor : '',
       innerPad: inner ? getComputedStyle(inner).padding : '',
       nameColor: name ? getComputedStyle(name).color : '',
@@ -40,7 +41,7 @@ try {
       moreColor: more ? getComputedStyle(more).color : '',
     }
   })
-  check('卡片外观对齐竞品', cardStyle.pad === '10px' && cardStyle.innerBg === 'rgb(246, 246, 246)' && cardStyle.innerPad === '9px' && cardStyle.nameColor === 'rgb(121, 121, 121)' && cardStyle.nameSize === '16px' && cardStyle.nameWeight === '400' && cardStyle.nameLine === '20px' && cardStyle.moreColor === 'rgb(255, 144, 85)', JSON.stringify(cardStyle))
+  check('卡片外观对齐竞品', cardStyle.pad === '10px' && cardStyle.bg === 'rgb(246, 246, 246)' && cardStyle.innerBg === 'rgba(0, 0, 0, 0)' && cardStyle.innerPad === '0px' && cardStyle.nameColor === 'rgb(102, 102, 102)' && cardStyle.nameSize === '18px' && cardStyle.nameWeight === '400' && cardStyle.nameLine === '24px' && cardStyle.moreColor === 'rgb(255, 144, 85)', JSON.stringify(cardStyle))
   await page.screenshot({ path: OUT + '/products-catalog-all.png' })
 
   await page.goto(UI + '/', { waitUntil: 'networkidle' })

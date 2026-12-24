@@ -28,9 +28,9 @@ try {
     const s = getComputedStyle(e)
     return { rgb: s.getPropertyValue('--app-overlay-rgb').trim(), opacity: s.getPropertyValue('--app-overlay-opacity').trim(), height: s.getPropertyValue('--app-overlay-height').trim() }
   })
-  check('遮罩默认深色 80/50', vars.rgb === '51, 51, 51' && vars.opacity === '0.8' && vars.height === '50%', JSON.stringify(vars))
+  check('遮罩默认浅灰 100/50', vars.rgb === '245, 246, 247' && vars.opacity === '1' && vars.height === '50%', JSON.stringify(vars))
   const after = await page.locator('.application-card').first().evaluate((e) => getComputedStyle(e, '::after').backgroundImage)
-  check('遮罩使用深色渐变', after.includes('rgba(51, 51, 51, 0.8)'), after.slice(0, 100))
+  check('遮罩使用浅灰渐变', after.includes('rgb(245, 246, 247)'), after.slice(0, 100))
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/home-phaseA-default.png' })
 
   await page.goto(UI + '/admin/login', { waitUntil: 'networkidle' })

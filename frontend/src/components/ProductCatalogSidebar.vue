@@ -10,7 +10,7 @@
         <div v-for="group in groups" :key="group.id" class="catalog-group">
           <button type="button" class="catalog-group-head" :class="{ active: activeGroupSlug === group.slug }" @click="toggleGroup(group.id)">
             <span>{{ group.label }}</span>
-            <span class="catalog-caret" :class="{ open: isOpen(group.id) }">▾</span>
+            <span class="catalog-caret" :class="{ open: isOpen(group.id) }"></span>
           </button>
           <ul v-show="isOpen(group.id)" class="catalog-list">
             <li v-for="category in group.categories" :key="category.id">
@@ -51,7 +51,7 @@ const openGroups = reactive<Record<number, boolean>>({})
 const mobileOpen = ref(false)
 
 function isOpen(id: number): boolean {
-  return openGroups[id] !== false
+  return openGroups[id] === true
 }
 
 function toggleGroup(id: number): void {
@@ -62,7 +62,7 @@ watch(
   () => props.groups,
   (groups) => {
     for (const group of groups) {
-      if (openGroups[group.id] === undefined) openGroups[group.id] = true
+      if (openGroups[group.id] === undefined) openGroups[group.id] = false
     }
   },
   { immediate: true, deep: true }
@@ -81,17 +81,17 @@ watch(
 <style scoped>
 .catalog-sidebar { min-width: 0; }
 .catalog-mobile-head { display: none; }
-.catalog-title { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); color: var(--color-text-heading); font-size: 18px; font-weight: 700; line-height: 1.3; }
-.catalog-group { border-bottom: 1px solid var(--color-border); }
-.catalog-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 13px 0; border: 0; background: none; color: var(--color-text-heading); font-size: 15px; font-weight: 650; text-align: left; cursor: pointer; }
+.catalog-title { margin: 0; padding: 18px 20px; background: #FF8A5B; color: #fff; font-size: 20px; font-weight: 600; line-height: 1.3; text-align: center; }
+.catalog-group { border-bottom: 1px solid #e5e5e5; }
+.catalog-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 21px 10px; border: 0; background: none; color: #6b6b6b; font-size: 20px; font-weight: 400; text-align: left; cursor: pointer; }
 .catalog-group-head:hover, .catalog-group-head.active { color: var(--color-accent); }
-.catalog-caret { color: var(--color-text-muted); font-size: 11px; transition: transform .2s ease; }
-.catalog-caret.open { transform: rotate(180deg); }
-.catalog-list { list-style: none; margin: 0; padding: 0 0 8px; }
-.catalog-link { display: block; padding: 8px 0 8px 14px; color: var(--color-text); font-size: 14px; line-height: 1.4; text-decoration: none; border-left: 2px solid transparent; }
+.catalog-caret { width: 10px; height: 10px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s ease; }
+.catalog-caret.open { transform: rotate(135deg); }
+.catalog-list { list-style: none; margin: 0; padding: 0 0 10px; }
+.catalog-link { display: block; padding: 10px 0 10px 16px; color: #6b6b6b; font-size: 16px; line-height: 1.4; text-decoration: none; border-left: 2px solid transparent; }
 .catalog-link:hover { color: var(--color-accent); }
 .catalog-link.active { color: var(--color-accent); border-left-color: var(--color-accent); font-weight: 600; background: rgba(0, 162, 233, .06); }
-.catalog-link.is-child { padding-left: 30px; color: var(--color-text-muted); font-size: 13px; }
+.catalog-link.is-child { padding-left: 32px; color: #8a8a8a; font-size: 15px; }
 .catalog-sublist { padding-bottom: 4px; }
 @media (max-width: 900px) {
   .catalog-sidebar { margin-bottom: 20px; border: 1px solid var(--color-border); background: #fff; }
