@@ -54,10 +54,10 @@
         </Panel>
 
         <Panel title="页面正文">
-          <div class="editor-wrap">
-            <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
-            <Editor class="editor-body" v-model="form.contentHtml" :default-config="editorConfig" mode="default" @on-created="handleEditorCreated" />
-          </div>
+          <template #tools>
+            <ImageActions :uploading="contentUploading" :url-loading="contentUrlLoading" @file="onContentFile" @picker="pickerVisible = true" @url="onContentUrlConfirm" />
+          </template>
+          <RichTextEditor ref="editorRef" v-model="form.contentHtml" placeholder="请输入页面正文…" @image="pickerVisible = true" />
         </Panel>
 
         <Panel title="SEO">
@@ -83,6 +83,7 @@
       </template>
     </div>
 
+    <ImagePicker :visible="pickerVisible" @select="onPickImage" @cancel="pickerVisible = false" />
     <ConfirmDialog
       :visible="leaveConfirmVisible"
       title="离开当前页面"
@@ -105,12 +106,13 @@
 
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import '@wangeditor/editor/dist/css/style.css'
-import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import ImagePicker from '../../components/ImagePicker.vue'
+import ImageActions from '../../components/Admin/ImageActions.vue'
+import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
@@ -131,8 +133,6 @@ const offlineMessage = computed(() => {
     ? `当前有未保存的修改，下线将放弃这些修改。\n\n${base}`
     : base
 })
-const editorRef = shallowRef<any>()
-
 const form = ref({
   title: '',
   slug: '',
@@ -146,26 +146,10 @@ const form = ref({
   status: 'DRAFT',
 })
 
-const toolbarConfig = { excludeKeys: ['group-video'] }
-const editorConfig = {
-  placeholder: '请输入页面正文，支持图片、表格与富文本排版...',
-  MENU_CONF: {
-    uploadImage: {
-      async customUpload(file: File, insertFn: (url: string, alt?: string, href?: string) => void) {
-        try {
-          const res = await api.upload.image(file, 'page')
-          insertFn(res.url, '', res.url)
-        } catch (err: any) {
-          alert('图片上传失败: ' + err.message)
-        }
-      },
-    },
-  },
-}
-
-function handleEditorCreated(editor: any) {
-  editorRef.value = editor
-}
+const editorRef = ref<{ insertImage: (url: string) => void } | null>(null)
+const pickerVisible = ref(false)
+const contentUploading = ref(false)
+const contentUrlLoading = ref(false)
 
 watch(form, () => {
   if (!loading.value) dirty.value = true
@@ -198,6 +182,39 @@ async function load() {
     loading.value = false
     await nextTick()
     dirty.value = false
+  }
+}
+
+function onPickImage(url: string) {
+  editorRef.value?.insertImage(url)
+  dirty.value = true
+  pickerVisible.value = false
+}
+
+async function onContentFile(file: File) {
+  if (!file) return
+  contentUploading.value = true
+  try {
+    const res = await api.upload.image(file, 'page')
+    editorRef.value?.insertImage(res.url)
+    dirty.value = true
+  } catch (err: any) {
+    saveError.value = '正文图片上传失败：' + err.message
+  } finally {
+    contentUploading.value = false
+  }
+}
+
+async function onContentUrlConfirm(url: string) {
+  contentUrlLoading.value = true
+  try {
+    const res = await api.upload.imageByUrl(url, 'page')
+    editorRef.value?.insertImage(res.url)
+    dirty.value = true
+  } catch (err: any) {
+    saveError.value = '正文图片添加失败：' + err.message
+  } finally {
+    contentUrlLoading.value = false
   }
 }
 
@@ -271,7 +288,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', beforeUnload)
-  editorRef.value?.destroy()
 })
 </script>
 

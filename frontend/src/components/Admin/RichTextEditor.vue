@@ -1,0 +1,315 @@
+<template>
+  <div class="rte-shell" :class="{ 'is-fullscreen': fullscreen, 'is-source': sourceMode }" :style="{ '--rte-min-height': minHeight + 'px' }" tabindex="-1" @keydown.esc="fullscreen = false">
+    <div v-if="!sourceMode" class="rte-toolbar" @mousedown="onToolbarMouseDown">
+      <div class="rte-group">
+        <select class="rte-select" :value="state.heading" aria-label="段落格式" @change="setHeading">
+          <option value="p">正文</option>
+          <option value="1">标题 1</option>
+          <option value="2">标题 2</option>
+          <option value="3">标题 3</option>
+          <option value="4">标题 4</option>
+        </select>
+      </div>
+      <div class="rte-group">
+        <button type="button" class="rte-btn" :class="{ active: state.bold }" title="加粗" aria-label="加粗" @click="run((e) => e.chain().focus().toggleBold().run())"><b>B</b></button>
+        <button type="button" class="rte-btn" :class="{ active: state.italic }" title="斜体" aria-label="斜体" @click="run((e) => e.chain().focus().toggleItalic().run())"><i>I</i></button>
+        <button type="button" class="rte-btn" :class="{ active: state.underline }" title="下划线" aria-label="下划线" @click="run((e) => e.chain().focus().toggleUnderline().run())"><u>U</u></button>
+        <button type="button" class="rte-btn" :class="{ active: state.strike }" title="删除线" aria-label="删除线" @click="run((e) => e.chain().focus().toggleStrike().run())"><s>S</s></button>
+      </div>
+      <div class="rte-group">
+        <label class="rte-color" title="文字颜色">
+          <span>A</span>
+          <input type="color" :value="state.color || '#29364E'" @input="setColor" />
+        </label>
+        <label class="rte-color rte-highlight" title="背景高亮">
+          <span>▰</span>
+          <input type="color" :value="state.highlight || '#FFF3BF'" @input="setHighlight" />
+        </label>
+      </div>
+      <div class="rte-group">
+        <button type="button" class="rte-btn" :class="{ active: state.align === 'left' }" title="左对齐" aria-label="左对齐" @click="setAlign('left')">左</button>
+        <button type="button" class="rte-btn" :class="{ active: state.align === 'center' }" title="居中" aria-label="居中" @click="setAlign('center')">中</button>
+        <button type="button" class="rte-btn" :class="{ active: state.align === 'right' }" title="右对齐" aria-label="右对齐" @click="setAlign('right')">右</button>
+        <button type="button" class="rte-btn" :class="{ active: state.align === 'justify' }" title="两端对齐" aria-label="两端对齐" @click="setAlign('justify')">两端</button>
+      </div>
+      <div class="rte-group">
+        <button type="button" class="rte-btn" :class="{ active: state.bulletList }" title="无序列表" aria-label="无序列表" @click="run((e) => e.chain().focus().toggleBulletList().run())">• 列表</button>
+        <button type="button" class="rte-btn" :class="{ active: state.orderedList }" title="有序列表" aria-label="有序列表" @click="run((e) => e.chain().focus().toggleOrderedList().run())">1. 列表</button>
+        <button type="button" class="rte-btn" :class="{ active: state.blockquote }" title="引用" aria-label="引用" @click="run((e) => e.chain().focus().toggleBlockquote().run())">引用</button>
+        <button type="button" class="rte-btn" :class="{ active: state.codeBlock }" title="代码块" aria-label="代码块" @click="run((e) => e.chain().focus().toggleCodeBlock().run())">代码</button>
+        <button type="button" class="rte-btn" title="分割线" aria-label="分割线" @click="run((e) => e.chain().focus().setHorizontalRule().run())">—</button>
+      </div>
+      <div class="rte-group">
+        <button type="button" class="rte-btn" :class="{ active: state.link }" title="链接" aria-label="链接" @click="openLink">链接</button>
+        <button v-if="enableImage" type="button" class="rte-btn" title="插入图片" aria-label="插入图片" @click="$emit('image')">图片</button>
+        <button type="button" class="rte-btn" :class="{ active: tableOpen }" title="表格" aria-label="表格" @click="tableOpen = !tableOpen">表格</button>
+      </div>
+      <div class="rte-group rte-group-end">
+        <button type="button" class="rte-btn" :disabled="!state.canUndo" title="撤销" aria-label="撤销" @click="run((e) => e.chain().focus().undo().run())">↶</button>
+        <button type="button" class="rte-btn" :disabled="!state.canRedo" title="重做" aria-label="重做" @click="run((e) => e.chain().focus().redo().run())">↷</button>
+        <button type="button" class="rte-btn" title="清除格式" aria-label="清除格式" @click="run((e) => e.chain().focus().unsetAllMarks().clearNodes().run())">清格式</button>
+        <button type="button" class="rte-btn" :class="{ active: sourceMode }" title="HTML 源码" aria-label="HTML 源码" @click="toggleSource">源码</button>
+        <button type="button" class="rte-btn" :class="{ active: fullscreen }" :title="fullscreen ? '退出全屏' : '全屏'" :aria-label="fullscreen ? '退出全屏' : '全屏'" @click="fullscreen = !fullscreen">{{ fullscreen ? '退出全屏' : '全屏' }}</button>
+      </div>
+    </div>
+
+    <div v-if="linkOpen" class="rte-link-popover">
+      <input v-model="linkUrl" class="a-input" placeholder="https://..." @keyup.enter="applyLink" />
+      <button type="button" class="a-btn a-btn-primary a-btn-sm" @click="applyLink">应用</button>
+      <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="removeLink">移除</button>
+      <button type="button" class="rte-icon-btn" aria-label="关闭" @click="linkOpen = false">×</button>
+    </div>
+
+    <div v-if="tableOpen" class="rte-table-popover">
+      <button type="button" class="rte-btn" @click="run((e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())">插入 3×3 表格</button>
+      <button type="button" class="rte-btn" @click="run((e) => e.chain().focus().addRowAfter().run())">下方加行</button>
+      <button type="button" class="rte-btn" @click="run((e) => e.chain().focus().addColumnAfter().run())">右侧加列</button>
+      <button type="button" class="rte-btn" @click="run((e) => e.chain().focus().deleteRow().run())">删除当前行</button>
+      <button type="button" class="rte-btn" @click="run((e) => e.chain().focus().deleteColumn().run())">删除当前列</button>
+      <button type="button" class="rte-btn" @click="run((e) => e.chain().focus().mergeCells().run())">合并单元格</button>
+      <button type="button" class="rte-btn" @click="run((e) => e.chain().focus().splitCell().run())">拆分单元格</button>
+      <button type="button" class="rte-btn danger" @click="run((e) => e.chain().focus().deleteTable().run())">删除表格</button>
+    </div>
+
+    <div v-if="sourceMode" class="rte-source">
+      <div class="rte-source-head">
+        <strong>HTML 源码</strong>
+        <span>仅后台编辑；保存后前台按正文安全渲染。</span>
+      </div>
+      <textarea v-model="sourceHtml" spellcheck="false" />
+      <div class="rte-source-actions">
+        <button type="button" class="a-btn a-btn-primary a-btn-sm" @click="applySource">应用源码</button>
+        <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="sourceMode = false">返回可视化</button>
+      </div>
+    </div>
+
+    <EditorContent v-else class="rte-content" :editor="editor" />
+    <div class="rte-foot">
+      <span>{{ charCount }} 字符</span>
+      <span v-if="maxLength">上限 {{ maxLength }} 字符</span>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { EditorContent, useEditor } from '@tiptap/vue-3'
+import StarterKit from '@tiptap/starter-kit'
+import Image from '@tiptap/extension-image'
+import TextAlign from '@tiptap/extension-text-align'
+import { TextStyle } from '@tiptap/extension-text-style'
+import Color from '@tiptap/extension-color'
+import Highlight from '@tiptap/extension-highlight'
+import { TableKit } from '@tiptap/extension-table'
+import Placeholder from '@tiptap/extension-placeholder'
+import CharacterCount from '@tiptap/extension-character-count'
+
+const props = withDefaults(defineProps<{
+  modelValue: string
+  placeholder?: string
+  maxLength?: number
+  minHeight?: number
+  enableImage?: boolean
+}>(), {
+  placeholder: '请输入正文…',
+  maxLength: 0,
+  minHeight: 480,
+  enableImage: true,
+})
+const emit = defineEmits<{
+  'update:modelValue': [value: string]
+  image: []
+}>()
+
+const fullscreen = ref(false)
+const sourceMode = ref(false)
+const sourceHtml = ref('')
+const linkOpen = ref(false)
+const linkUrl = ref('')
+const tableOpen = ref(false)
+const tick = ref(0)
+
+const editor = useEditor({
+  content: props.modelValue || '<p></p>',
+  extensions: [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3, 4] },
+      link: { openOnClick: false, autolink: true, linkOnPaste: true },
+    }),
+    Image.configure({ allowBase64: false }),
+    TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    TextStyle,
+    Color,
+    Highlight.configure({ multicolor: true }),
+    TableKit.configure({ table: { resizable: false } }),
+    Placeholder.configure({ placeholder: props.placeholder }),
+    CharacterCount.configure({ limit: props.maxLength || undefined }),
+  ],
+  editorProps: {
+    attributes: { class: 'rte-prosemirror' },
+  },
+  onUpdate: ({ editor: current }) => emit('update:modelValue', current.getHTML()),
+  onTransaction: () => { tick.value++ },
+})
+
+const state = computed(() => {
+  tick.value
+  const current = editor.value
+  return {
+    bold: current?.isActive('bold') ?? false,
+    italic: current?.isActive('italic') ?? false,
+    underline: current?.isActive('underline') ?? false,
+    strike: current?.isActive('strike') ?? false,
+    bulletList: current?.isActive('bulletList') ?? false,
+    orderedList: current?.isActive('orderedList') ?? false,
+    blockquote: current?.isActive('blockquote') ?? false,
+    codeBlock: current?.isActive('codeBlock') ?? false,
+    link: current?.isActive('link') ?? false,
+    heading: current?.isActive('heading') ? String(current.getAttributes('heading').level) : 'p',
+    align: current?.getAttributes('paragraph').textAlign || (current?.isActive('heading') ? current.getAttributes('heading').textAlign : '') || '',
+    color: current?.getAttributes('textStyle').color || '',
+    highlight: current?.getAttributes('highlight').color || '',
+    canUndo: current?.can().undo() ?? false,
+    canRedo: current?.can().redo() ?? false,
+  }
+})
+
+const charCount = computed(() => {
+  tick.value
+  return editor.value?.storage.characterCount?.characters?.() ?? 0
+})
+
+function onToolbarMouseDown(event: MouseEvent) {
+  if ((event.target as HTMLElement).closest('button')) event.preventDefault()
+}
+
+function run(action: (current: NonNullable<typeof editor.value>) => void) {
+  if (editor.value) action(editor.value)
+}
+
+function setHeading(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (!editor.value) return
+  if (value === 'p') editor.value.chain().focus().setParagraph().run()
+  else editor.value.chain().focus().toggleHeading({ level: Number(value) as 1 | 2 | 3 | 4 }).run()
+}
+
+function setAlign(align: 'left' | 'center' | 'right' | 'justify') {
+  editor.value?.chain().focus().setTextAlign(align).run()
+}
+
+function onColorInput(event: Event) {
+  return (event.target as HTMLInputElement).value
+}
+
+function setColor(event: Event) {
+  editor.value?.chain().focus().setColor(onColorInput(event)).run()
+}
+
+function setHighlight(event: Event) {
+  editor.value?.chain().focus().toggleHighlight({ color: onColorInput(event) }).run()
+}
+
+function openLink() {
+  linkUrl.value = editor.value?.getAttributes('link').href || ''
+  linkOpen.value = true
+}
+
+function applyLink() {
+  const href = linkUrl.value.trim()
+  if (!href) {
+    removeLink()
+    return
+  }
+  const url = /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : 'https://' + href
+  editor.value?.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+  linkOpen.value = false
+}
+
+function removeLink() {
+  editor.value?.chain().focus().extendMarkRange('link').unsetLink().run()
+  linkOpen.value = false
+}
+
+function toggleSource() {
+  sourceMode.value = !sourceMode.value
+  if (sourceMode.value) sourceHtml.value = editor.value?.getHTML() || ''
+  else applySource()
+}
+
+function applySource() {
+  editor.value?.commands.setContent(sourceHtml.value || '<p></p>', { emitUpdate: true })
+  sourceMode.value = false
+}
+
+function insertImage(url: string) {
+  editor.value?.chain().focus().setImage({ src: url }).run()
+}
+
+defineExpose({ insertImage })
+
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (!editor.value) return
+    if (value !== editor.value.getHTML()) {
+      editor.value.commands.setContent(value || '<p></p>', { emitUpdate: false })
+    }
+  },
+)
+</script>
+
+<style scoped>
+.rte-shell { position: relative; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: #fff; overflow: hidden; }
+.rte-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: rgba(251,252,252,.96); backdrop-filter: blur(8px); }
+.rte-group { display: flex; align-items: center; gap: 2px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--line); }
+.rte-group:last-child { border-right: 0; }
+.rte-group-end { margin-left: auto; }
+.rte-btn, .rte-select { height: 30px; border: 1px solid transparent; border-radius: var(--r-xs); background: transparent; color: var(--ink-muted); font-size: 12px; cursor: pointer; }
+.rte-btn { min-width: 28px; padding: 0 7px; }
+.rte-select { padding: 0 22px 0 8px; border-color: var(--line-strong); background: var(--input-bg); color: var(--ink); }
+.rte-btn:hover, .rte-btn.active { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }
+.rte-btn:disabled { opacity: .35; cursor: not-allowed; }
+.rte-color { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; cursor: pointer; color: var(--ink); font-size: 13px; }
+.rte-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.rte-highlight { border-left: 2px solid var(--line); }
+.rte-content { min-height: var(--rte-min-height, 480px); max-height: none; overflow-y: auto; }
+.rte-shell :deep(.rte-prosemirror) { min-height: var(--rte-min-height, 480px); padding: 22px 24px; outline: none; font-size: 14px; line-height: 1.75; color: var(--ink); }
+.rte-shell :deep(.rte-prosemirror p) { margin: 0 0 12px; }
+.rte-shell :deep(.rte-prosemirror h1) { font-size: 28px; line-height: 1.3; margin: 20px 0 12px; }
+.rte-shell :deep(.rte-prosemirror h2) { font-size: 23px; line-height: 1.35; margin: 18px 0 10px; }
+.rte-shell :deep(.rte-prosemirror h3) { font-size: 19px; line-height: 1.4; margin: 16px 0 8px; }
+.rte-shell :deep(.rte-prosemirror h4) { font-size: 16px; line-height: 1.45; margin: 14px 0 8px; }
+.rte-shell :deep(.rte-prosemirror ul), .rte-shell :deep(.rte-prosemirror ol) { padding-left: 24px; margin: 0 0 12px; }
+.rte-shell :deep(.rte-prosemirror blockquote) { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--blue); background: var(--blue-soft); color: var(--ink-muted); }
+.rte-shell :deep(.rte-prosemirror code) { padding: 1px 5px; border-radius: 4px; background: var(--groove-bg); font-family: var(--font-mono); font-size: .92em; }
+.rte-shell :deep(.rte-prosemirror pre) { padding: 14px; border-radius: var(--r-xs); background: #18202a; color: #e8eef4; overflow-x: auto; }
+.rte-shell :deep(.rte-prosemirror pre code) { background: transparent; color: inherit; padding: 0; }
+.rte-shell :deep(.rte-prosemirror a) { color: var(--blue); text-decoration: underline; }
+.rte-shell :deep(.rte-prosemirror img) { display: block; max-width: 100%; height: auto; margin: 14px 0; border-radius: var(--r-xs); }
+.rte-shell :deep(.rte-prosemirror table) { width: 100%; border-collapse: collapse; margin: 14px 0; }
+.rte-shell :deep(.rte-prosemirror th), .rte-shell :deep(.rte-prosemirror td) { min-width: 80px; padding: 8px 10px; border: 1px solid var(--line-strong); vertical-align: top; }
+.rte-shell :deep(.rte-prosemirror th) { background: var(--hover-bg); font-weight: 650; }
+.rte-shell :deep(.rte-prosemirror .is-empty::before) { content: attr(data-placeholder); float: left; height: 0; color: var(--ink-faint); pointer-events: none; }
+.rte-foot { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-faint); }
+.rte-link-popover, .rte-table-popover { position: absolute; z-index: 4; top: 48px; left: 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 20px); padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--surface-solid); box-shadow: var(--e2); }
+.rte-link-popover .a-input { width: 280px; }
+.rte-table-popover { display: grid; grid-template-columns: repeat(3, max-content); }
+.rte-icon-btn { width: 24px; height: 24px; border: 0; background: transparent; color: var(--ink-soft); font-size: 18px; cursor: pointer; }
+.rte-source { padding: 14px 16px; }
+.rte-source-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--ink-muted); }
+.rte-source textarea { width: 100%; min-height: 420px; box-sizing: border-box; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: #18202a; color: #e8eef4; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; }
+.rte-source-actions { display: flex; gap: 8px; margin-top: 10px; }
+.rte-shell.is-fullscreen { position: fixed; inset: 12px; z-index: 2000; display: flex; flex-direction: column; box-shadow: 0 30px 80px rgba(0,0,0,.28); }
+.rte-shell.is-fullscreen .rte-content, .rte-shell.is-fullscreen .rte-source { flex: 1; min-height: 0; overflow-y: auto; }
+.rte-shell.is-fullscreen :deep(.rte-prosemirror) { min-height: calc(100vh - 180px); }
+@media (max-width: 700px) {
+  .rte-toolbar { gap: 2px; padding: 7px 8px; }
+  .rte-group { padding-right: 3px; }
+  .rte-group-end { margin-left: 0; }
+  .rte-content, .rte-shell :deep(.rte-prosemirror) { min-height: min(var(--rte-min-height, 480px), 380px); }
+  .rte-link-popover { top: 84px; }
+  .rte-link-popover .a-input { width: 100%; flex: 1 1 100%; }
+  .rte-table-popover { grid-template-columns: repeat(2, max-content); }
+}
+</style>

@@ -149,10 +149,7 @@
             </label>
             <div class="a-field is-wide">
               <span class="a-field-label">答案 <span class="req">*</span></span>
-              <div class="editor-wrap">
-                <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
-                <Editor class="editor-body" v-model="itemForm.answer" :default-config="editorConfig" mode="default" @on-created="handleEditorCreated" />
-              </div>
+              <RichTextEditor v-model="itemForm.answer" :min-height="300" :enable-image="false" placeholder="请输入答案，可分段、加粗、添加链接或列表…" />
             </div>
             <label class="a-field">
               <span class="a-field-label">状态</span>
@@ -189,13 +186,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import '@wangeditor/editor/dist/css/style.css'
-import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import { contentState, contentStateLabel, contentStateTone, isOfflineTransition } from '../../utils/contentStatus'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
+import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
@@ -227,13 +223,6 @@ let pendingOfflineAction: (() => Promise<void>) | null = null
 const categoryForm = ref<any>({ name: '', slug: '', sort: 0, status: 'PUBLISHED' })
 const itemForm = ref<any>({ categoryId: null, question: '', answer: '', sort: 0, status: 'PUBLISHED' })
 
-const editorRef = shallowRef<any>()
-const toolbarConfig = { excludeKeys: ['group-video'] }
-const editorConfig = {
-  placeholder: '请输入答案，可分段、加粗、添加链接或列表...',
-  MENU_CONF: {},
-}
-
 const filteredItems = computed(() =>
   categoryFilter.value ? items.value.filter((item) => item.categoryId === categoryFilter.value) : items.value,
 )
@@ -242,10 +231,6 @@ const deleteMessage = computed(() => {
   if (deleteTarget.value.type === 'category') return `确定删除类别「${deleteTarget.value.value.name}」吗？类别下必须没有问答。`
   return `确定删除问答「${deleteTarget.value.value.question}」吗？删除后不可恢复。`
 })
-
-function handleEditorCreated(editor: any) {
-  editorRef.value = editor
-}
 
 async function load() {
   loading.value = true
@@ -340,8 +325,6 @@ function openItemForm(item?: any) {
 }
 function closeItemForm() {
   itemModalOpen.value = false
-  editorRef.value?.destroy()
-  editorRef.value = null
 }
 
 async function persistItem() {
@@ -434,7 +417,7 @@ async function confirmDelete() {
 }
 
 onMounted(load)
-onBeforeUnmount(() => editorRef.value?.destroy())
+onBeforeUnmount(() => {})
 </script>
 
 <style scoped>

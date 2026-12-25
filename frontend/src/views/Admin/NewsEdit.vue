@@ -53,16 +53,7 @@
           <template #tools>
             <ImageActions :uploading="contentUploading" :url-loading="contentUrlLoading" @file="onContentFile" @picker="openPicker('content')" @url="onContentUrlConfirm" />
           </template>
-          <div class="editor-wrap">
-            <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
-            <Editor
-              class="editor-body"
-              v-model="form.content"
-              :default-config="editorConfig"
-              mode="default"
-              @on-created="handleEditorCreated"
-            />
-          </div>
+          <RichTextEditor ref="editorRef" v-model="form.content" placeholder="请输入新闻正文…" @image="openPicker('content')" />
         </Panel>
 
         <div v-if="saveError" class="save-error" role="alert">{{ saveError }}</div>
@@ -98,13 +89,12 @@
 
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, nextTick } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import '@wangeditor/editor/dist/css/style.css'
-import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageActions from '../../components/Admin/ImageActions.vue'
+import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import Panel from '../../components/Admin/Panel.vue'
@@ -147,28 +137,7 @@ const form = ref({
   content: '',
 })
 
-const editorRef = shallowRef<any>()
-const toolbarConfig = { excludeKeys: ['group-video'] }
-const editorConfig = {
-  placeholder: '请输入新闻正文...',
-  MENU_CONF: {
-    uploadImage: {
-      async customUpload(file: File, insertFn: (url: string, alt?: string, href?: string) => void) {
-        try {
-          const res = await api.upload.image(file, 'news')
-          insertFn(res.url, '', res.url)
-        } catch (e: any) {
-          alert('图片上传失败: ' + e.message)
-        }
-      },
-    },
-  },
-}
-
-function handleEditorCreated(editor: any) {
-  editorRef.value = editor
-}
-
+const editorRef = ref<{ insertImage: (url: string) => void } | null>(null)
 watch(form, () => {
   if (!loading.value) dirty.value = true
 }, { deep: true })
@@ -236,8 +205,8 @@ async function onContentFile(file: File) {
   contentUploading.value = true
   try {
     const res = await api.upload.image(file, 'news')
-    editorRef.value?.focus()
-    editorRef.value?.dangerouslyInsertHtml('<img src="' + res.url + '" alt="" href="' + res.url + '" />')
+    editorRef.value?.insertImage(res.url)
+    dirty.value = true
   } catch (err: any) {
     saveError.value = '正文图片上传失败：' + err.message
   } finally {
@@ -252,12 +221,8 @@ function openPicker(target: 'cover' | 'content') {
 
 function onPickImage(url: string) {
   if (pickerTarget.value === 'content') {
-    try {
-      editorRef.value?.focus()
-      editorRef.value?.dangerouslyInsertHtml('<img src="' + url + '" alt="" href="' + url + '" />')
-    } catch (err: any) {
-      alert('插入图片失败: ' + err.message)
-    }
+    editorRef.value?.insertImage(url)
+    dirty.value = true
   } else {
     form.value.coverImageUrl = url
   }
@@ -280,10 +245,10 @@ async function onContentUrlConfirm(url: string) {
   contentUrlLoading.value = true
   try {
     const res = await api.upload.imageByUrl(url, 'news')
-    editorRef.value?.focus()
-    editorRef.value?.dangerouslyInsertHtml('<img src="' + res.url + '" alt="" href="' + res.url + '" />')
+    editorRef.value?.insertImage(res.url)
+    dirty.value = true
   } catch (err: any) {
-    alert('添加失败: ' + err.message)
+    saveError.value = '正文图片添加失败：' + err.message
   } finally {
     contentUrlLoading.value = false
   }
@@ -374,7 +339,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', beforeUnload)
-  editorRef.value?.destroy()
 })
 </script>
 

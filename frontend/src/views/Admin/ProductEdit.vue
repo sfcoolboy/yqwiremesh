@@ -117,19 +117,10 @@
 
         <Panel title="产品正文">
           <template #tools>
-            <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="insertTable">插入表格</button>
+            <ImageActions :uploading="contentUploading" :url-loading="contentUrlLoading" @file="onContentFile" @picker="openPicker('content')" @url="onContentUrlConfirm" />
           </template>
-          <p class="hint" style="margin: 0 0 10px">也可以使用工具栏的表格按钮；插入后点击单元格编辑内容。</p>
-          <div class="editor-wrap">
-            <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
-            <Editor
-              class="editor-body"
-              v-model="form.contentHtml"
-              :default-config="editorConfig"
-              mode="default"
-              @on-created="handleEditorCreated"
-            />
-          </div>
+          <p class="hint" style="margin: 0 0 10px">支持标题、颜色、对齐、列表、链接、图片、表格、源码和全屏编辑。</p>
+          <RichTextEditor ref="editorRef" v-model="form.contentHtml" placeholder="请输入产品正文…" @image="openPicker('content')" />
         </Panel>
 
         <Panel>
@@ -220,13 +211,12 @@
 
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
-import '@wangeditor/editor/dist/css/style.css'
-import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ImagePicker from '../../components/ImagePicker.vue'
+import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import ImageActions from '../../components/Admin/ImageActions.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
@@ -260,7 +250,9 @@ const saveError = ref('')
 const uploadingImage = ref(false)
 const imageUrlLoading = ref(false)
 const pickerVisible = ref(false)
-const pickerTarget = ref<'main' | 'gallery'>('main')
+const pickerTarget = ref<'main' | 'gallery' | 'content'>('main')
+const contentUploading = ref(false)
+const contentUrlLoading = ref(false)
 const galleryItems = ref<string[]>([])
 const galleryUploading = ref(false)
 const galleryUrlLoading = ref(false)
@@ -343,43 +335,7 @@ const preflightItems = computed<PreflightItem[]>(() => {
 })
 const preflightBlocking = computed(() => preflightItems.value.filter((item) => item.level === 'block'))
 
-const editorRef = shallowRef<any>()
-const toolbarConfig = { excludeKeys: ['group-video'] }
-const editorConfig = {
-  placeholder: '请输入产品正文，可插入表格...',
-  MENU_CONF: {
-    uploadImage: {
-      async customUpload(file: File, insertFn: (url: string, alt?: string, href?: string) => void) {
-        try {
-          const res = await api.upload.image(file, 'product')
-          insertFn(res.url, '', res.url)
-        } catch (e: any) {
-          alert('图片上传失败: ' + e.message)
-        }
-      },
-    },
-  },
-}
-
-function handleEditorCreated(editor: any) {
-  editorRef.value = editor
-}
-
-function insertTable() {
-  const html =
-    '<table><thead><tr><th>Parameter</th><th>Value</th></tr></thead>' +
-    '<tbody><tr><td>Mesh Size</td><td>&nbsp;</td></tr><tr><td>Material</td><td>&nbsp;</td></tr></tbody></table><p><br></p>'
-  try {
-    editorRef.value?.focus()
-    editorRef.value?.dangerouslyInsertHtml(html)
-    dirty.value = true
-  } catch (e: any) {
-    alert('插入表格失败：' + e.message)
-  }
-}
-onBeforeUnmount(() => {
-  editorRef.value?.destroy()
-})
+const editorRef = ref<{ insertImage: (url: string) => void } | null>(null)
 
 watch(
   form,
@@ -629,7 +585,7 @@ async function onFileSelect(file: File) {
   }
 }
 
-function openPicker(target: 'main' | 'gallery') {
+function openPicker(target: 'main' | 'gallery' | 'content') {
   pickerTarget.value = target
   pickerVisible.value = true
 }
@@ -647,7 +603,10 @@ function removeGalleryImage(index: number) {
 }
 
 function onPickImage(url: string) {
-  if (pickerTarget.value === 'gallery') addGalleryImage(url)
+  if (pickerTarget.value === 'content') {
+    editorRef.value?.insertImage(url)
+    dirty.value = true
+  } else if (pickerTarget.value === 'gallery') addGalleryImage(url)
   else {
     form.value.imageUrl = url
     dirty.value = true
@@ -690,9 +649,36 @@ async function onUrlConfirm(url: string) {
     form.value.imageUrl = res.url
     dirty.value = true
   } catch (err: any) {
-    alert('添加失败: ' + err.message)
+    saveError.value = '添加失败：' + err.message
   } finally {
     imageUrlLoading.value = false
+  }
+}
+
+async function onContentFile(file: File) {
+  if (!file) return
+  contentUploading.value = true
+  try {
+    const res = await api.upload.image(file, 'product')
+    editorRef.value?.insertImage(res.url)
+    dirty.value = true
+  } catch (err: any) {
+    saveError.value = '正文图片上传失败：' + err.message
+  } finally {
+    contentUploading.value = false
+  }
+}
+
+async function onContentUrlConfirm(url: string) {
+  contentUrlLoading.value = true
+  try {
+    const res = await api.upload.imageByUrl(url, 'product')
+    editorRef.value?.insertImage(res.url)
+    dirty.value = true
+  } catch (err: any) {
+    saveError.value = '正文图片添加失败：' + err.message
+  } finally {
+    contentUrlLoading.value = false
   }
 }
 
