@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from "vue-router";
+﻿import { createRouter, createWebHistory } from "vue-router";
 import { hasPermission, firstAllowedPath } from "../utils/auth";
 import type { RouteRecordRaw, RouterHistory } from "vue-router";
 
@@ -9,7 +9,6 @@ const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
   { prefix: "/admin/categories", permission: "category.view" },
   { prefix: "/admin/navigation", permission: "navigation.view" },
   { prefix: "/admin/faq", permission: "faq.view" },
-  { prefix: "/admin/pages", permission: "page.view" },
   { prefix: "/admin/products", permission: "product.view" },
   { prefix: "/admin/news", permission: "news.view" },
   { prefix: "/admin/image-manager", permission: "image.view" },
@@ -17,6 +16,7 @@ const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
   { prefix: "/admin/users", permission: "user.view" },
   { prefix: "/admin/roles", permission: "role.view" },
   { prefix: "/admin/content/home", permission: "settings.view" },
+  { prefix: "/admin/page-config/about", permission: "settings.view" },
   { prefix: "/admin/settings", permission: "settings.view" },
   { prefix: "/admin/email-settings", permission: "email.view" },
   { prefix: "/admin/audit-logs", permission: "audit.view" },
@@ -51,9 +51,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "categories/params", name: "AdminProductParams", component: () => import("../views/Admin/ProductParams.vue") },
       { path: "navigation", name: "AdminNavigation", component: () => import("../views/Admin/Navigation.vue") },
       { path: "faq", name: "AdminFaq", component: () => import("../views/Admin/Faq.vue") },
-      { path: "pages", name: "AdminPages", component: () => import("../views/Admin/Pages.vue") },
-      { path: "pages/new", name: "AdminPageNew", component: () => import("../views/Admin/PageEdit.vue") },
-      { path: "pages/:id", name: "AdminPageEdit", component: () => import("../views/Admin/PageEdit.vue") },
+
       { path: "products", name: "AdminProducts", component: () => import("../views/Admin/Products.vue") },
       { path: "products/new", name: "AdminProductNew", component: () => import("../views/Admin/ProductEdit.vue") },
       { path: "products/:id", name: "AdminProductEdit", component: () => import("../views/Admin/ProductEdit.vue") },
@@ -67,6 +65,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "users", name: "Users", component: () => import("../views/Admin/Users.vue") },
       { path: "roles", name: "AdminRoles", component: () => import("../views/Admin/Roles.vue") },
       { path: "content/home", name: "AdminHomeContent", component: () => import("../views/Admin/HomeContent.vue") },
+      { path: "page-config/about", name: "AdminAboutSettings", component: () => import("../views/Admin/Settings.vue"), props: { onlyTab: "about" } },
       { path: "settings", name: "AdminSettings", component: () => import("../views/Admin/Settings.vue") },
       { path: "email-settings", name: "AdminEmailSettings", component: () => import("../views/Admin/EmailSettings.vue") },
       { path: "audit-logs", name: "AdminAuditLogs", component: () => import("../views/Admin/AuditLogs.vue") },
@@ -110,3 +109,5 @@ export function createAppRouter(history?: RouterHistory) {
 
   return router;
 }
+
+

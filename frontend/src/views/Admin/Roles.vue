@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="a-page">
     <PageHeader title="角色权限设置" desc="按角色配置功能权限、数据范围与负责人能力">
       <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="openCreate()">新建角色</button>
@@ -389,7 +389,7 @@ const permissionGroups = computed(() => {
 const PAGE_CONFIG_ORDER = ['navigation.view', 'settings.view', 'faq.view', 'home.news.view']
 const PAGE_CONFIG_LABELS: Record<string, string> = {
   'navigation.view': '导航管理',
-  'settings.view': '首页内容与其他页面文案',
+  'settings.view': '首页/About/其他页面文案',
   'faq.view': 'FAQ 页配置',
   'home.news.view': '首页展会配置',
 }
@@ -405,7 +405,7 @@ const pageConfigGroups = computed(() =>
   })
 )
 const permissionSections = computed(() => {
-  const others = permissionGroups.value.filter((group) => !PAGE_CONFIG_ORDER.includes(group.menu.permissionCode))
+  const others = permissionGroups.value.filter((group) => !PAGE_CONFIG_ORDER.includes(group.menu.permissionCode) && group.menu.permissionCode !== 'page.view')
   return [
     { title: '页面配置', groups: pageConfigGroups.value },
     { title: '其他功能权限', groups: others },
@@ -584,3 +584,4 @@ onMounted(load)
 .perm-view-child { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); line-height: 1.8; }
 .perm-view-child input { margin: 0; }
 </style>
+

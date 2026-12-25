@@ -1,6 +1,6 @@
-<template>
+﻿<template>
   <div class="a-page">
-    <PageHeader title="其他页面文案" desc="维护前台各页面的标题、说明与 SEO 文案；留空时使用页面默认值">
+    <PageHeader :title="pageTitle" :desc="pageDesc">
       <button v-if="canEdit" type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
         {{ saving ? '保存中…' : '保存文案' }}
       </button>
@@ -10,9 +10,9 @@
       <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
       <p v-if="saved" class="a-success-text" role="status">文案已保存，网站将在约 2-10 分钟内自动更新。</p>
 
-      <div class="copy-tabs a-groove">
+      <div v-if="visibleTabs.length > 1" class="copy-tabs a-groove">
         <button
-          v-for="tab in tabs"
+          v-for="tab in visibleTabs"
           :key="tab.key"
           type="button"
           class="copy-tab"
@@ -20,6 +20,22 @@
           @click="activeTab = tab.key"
         >{{ tab.label }}</button>
       </div>
+
+      <div v-if="isAboutPage" class="about-links">
+        <div class="about-company">
+          <span class="about-company-title">公司数据（只读）</span>
+          <span class="about-company-item">年产能：{{ form['company.annual.capacity'] || '未填写' }}</span>
+          <span class="about-company-item">工厂面积：{{ form['company.factory.area'] || '未填写' }}</span>
+          <span class="about-company-item">认证：{{ form['company.certifications'] || '未填写' }}</span>
+          <span class="about-company-item">主营产品：{{ form['company.products'] || '未填写' }}</span>
+        </div>
+        <div class="about-link-actions">
+          <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/settings?tab=global">前往公司信息</RouterLink>
+          <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/image-manager?tab=hero">更换主图</RouterLink>
+          <a class="a-btn a-btn-text a-btn-sm" href="/about" target="_blank" rel="noopener">查看前台 About</a>
+        </div>
+      </div>
+
 
       <Panel v-if="activeTabData.seo?.length" title="SEO 标题与描述" meta="搜索结果页展示">
         <p class="panel-hint">搜索引擎结果页显示的标题和描述，留空时使用页面默认值。</p>
@@ -64,6 +80,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { api } from '../../api'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import Panel from '../../components/Admin/Panel.vue'
@@ -469,18 +486,28 @@ const tabs: CopyTab[] = [
   },
 ]
 
-const activeTab = ref('global')
+const props = withDefaults(defineProps<{ onlyTab?: string }>(), { onlyTab: '' })
+const route = useRoute()
+const isAboutPage = computed(() => props.onlyTab === 'about')
+const pageTitle = computed(() => (isAboutPage.value ? 'About 页面' : '其他页面文案'))
+const pageDesc = computed(() => (isAboutPage.value
+  ? '维护 About 主页面的标题、介绍、优势、能力与表单文案；公司数据与主图在各自模块维护'
+  : '维护前台各页面的标题、说明与 SEO 文案；留空时使用页面默认值'))
+const visibleTabs = computed(() => (props.onlyTab
+  ? tabs.filter((tab) => tab.key === props.onlyTab)
+  : tabs.filter((tab) => tab.key !== 'about')))
+const activeTab = ref(props.onlyTab || (typeof route.query.tab === 'string' ? route.query.tab : 'global'))
 const form = ref<Record<string, string>>({})
 const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
 const rebuild = ref<any>(null)
 const canEdit = computed(() => hasPermission('settings.edit'))
-const activeTabData = computed(() => tabs.find((tab) => tab.key === activeTab.value) || tabs[0])
+const activeTabData = computed(() => visibleTabs.value.find((tab) => tab.key === activeTab.value) || visibleTabs.value[0] || tabs[0])
 
 function allFields(): CopyField[] {
   const result: CopyField[] = []
-  for (const tab of tabs) {
+  for (const tab of visibleTabs.value) {
     if (tab.seo) result.push(...tab.seo)
     for (const card of tab.cards) result.push(...card.fields)
   }
@@ -547,7 +574,11 @@ async function save() {
   saved.value = false
   saveError.value = ''
   try {
-    await api.settings.save(form.value)
+    const payload: Record<string, string> = {}
+    if (props.onlyTab) {
+      for (const field of allFields()) payload[field.key] = form.value[field.key] ?? ''
+    }
+    await api.settings.save(props.onlyTab ? payload : form.value)
     saved.value = true
     setTimeout(loadRebuild, 800)
   } catch (e: any) {
@@ -570,10 +601,18 @@ onMounted(() => { load(); loadRebuild() })
 .copy-columns .a-form-grid { grid-template-columns: 1fr; }
 .reset-field { align-self: flex-start; padding: 0; height: 22px; margin-top: -2px; color: var(--ink-muted); font-size: 11.5px; }
 .reset-field:hover { color: var(--blue); }
+.about-links { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-solid); }
+.about-company { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); }
+.about-company-title { font-weight: 650; color: var(--ink); }
+.about-link-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .rebuild-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--r-sm); font-size: 12.5px; }
 .rebuild-time { color: var(--ink-2); }
 .rebuild-hint { color: var(--ink-muted); }
 @media (max-width: 1000px) {
   .copy-columns { grid-template-columns: 1fr; }
+  .about-links { flex-direction: column; align-items: flex-start; }
 }
 </style>
+
+
+

@@ -78,7 +78,6 @@ export const ADMIN_MENUS: AdminMenuItem[] = [
   { path: '/admin/products', label: '产品管理', permission: 'product.view', icon: '/icons/04_product.svg' },
   { path: '/admin/news', label: '新闻管理', permission: 'news.view', icon: '/icons/05_news.svg' },
   { path: '/admin/categories', label: '类目管理', permission: 'category.view', icon: '/icons/03_category.svg' },
-  { path: '/admin/pages', label: '页面管理', permission: 'page.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/image-manager', label: '图片管理', permission: 'image.view', icon: '/icons/06_image.svg' },
   { path: '/admin/docs', label: '资料库', permission: 'docs.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/users', label: '用户管理', permission: 'user.view', icon: '/icons/08_users.svg' },
@@ -91,6 +90,7 @@ export const ADMIN_MENUS: AdminMenuItem[] = [
     children: [
       { path: '/admin/navigation', label: '导航管理', permission: 'navigation.view' },
       { path: '/admin/content/home', label: '首页内容', permission: 'settings.view' },
+      { path: '/admin/page-config/about', label: 'About 页面', permission: 'settings.view' },
       { path: '/admin/settings', label: '其他页面文案', permission: 'settings.view' },
       { path: '/admin/faq', label: 'FAQ 页配置', permission: 'faq.view' },
     ],

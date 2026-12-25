@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
@@ -77,7 +77,6 @@ try {
   await login(page)
   await deleteAllMatching(page, '/admin/products', 'REQ45-P2')
   await deleteAllMatching(page, '/admin/news', 'REQ45-P2')
-  await deleteAllMatching(page, '/admin/pages', 'REQ45-P2')
   await page.goto(BASE + '/admin/faq', { waitUntil: 'networkidle' })
   await page.waitForTimeout(500)
   await page.click('.faq-tab:has-text("FAQ 类别")')
@@ -152,19 +151,12 @@ try {
   check('新闻新建草稿成功', await page.locator(`.a-table tbody tr:has-text("${newsTitle}")`).count() === 1)
   await page.screenshot({ path: OUT + '/p2-news.png' })
 
-  // 页面：新建草稿 / 删除
-  await page.goto(BASE + '/admin/pages', { waitUntil: 'networkidle' })
-  await page.waitForTimeout(700)
-  check('页面列表加载', await page.locator('.a-table').count() === 1)
-  await page.click('button:has-text("新增页面")')
-  await page.waitForURL('**/admin/pages/new', { timeout: 20000 })
-  await page.waitForTimeout(500)
-  await page.fill('input[placeholder="如：Certification"]', pageTitle)
-  await page.locator('.footer-actions button:has-text("保存草稿")').click()
-  await page.waitForURL('**/admin/pages', { timeout: 20000 })
-  await page.waitForTimeout(900)
-  check('页面新建草稿成功', await page.locator(`.a-table tbody tr:has-text("${pageTitle}")`).count() === 1)
-  await page.screenshot({ path: OUT + '/p2-pages.png' })
+  // 页面配置：About 页面（原「页面管理」已下线）
+  await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+  check('About 页面配置加载', await page.locator('.about-company').count() === 1)
+  check('About 页面无页签栏', await page.locator('.copy-tab').count() === 0)
+  await page.screenshot({ path: OUT + '/p2-about-page.png' })
 
   // FAQ：类别新建/删除 + 问答弹窗
   await page.goto(BASE + '/admin/faq', { waitUntil: 'networkidle' })
@@ -185,7 +177,7 @@ try {
   await page.waitForSelector('.a-modal:has-text("新增 FAQ 问答")')
   await page.locator('.a-modal select').first().selectOption({ label: faqCatName })
   await page.fill('input[placeholder="请输入问题"]', faqQuestion)
-  const editor = page.locator('.a-modal .editor-body [contenteditable="true"]').first()
+  const editor = page.locator('.a-modal .rte-prosemirror').first()
   await editor.click()
   await page.keyboard.type('REQ45 P2 answer.')
   await page.click('.a-modal-foot .a-btn-primary')
@@ -193,7 +185,7 @@ try {
   check('FAQ 问答新建成功', await page.locator(`.a-table tbody tr:has-text("${faqQuestion}")`).count() === 1)
   await page.locator(`.a-table tbody tr:has-text("${faqQuestion}")`).first().locator('button:has-text("编辑")').click()
   await page.waitForTimeout(700)
-  check('FAQ 问答弹窗含富文本', await page.locator('.a-modal .editor-body').count() === 1)
+  check('FAQ 问答弹窗含富文本', await page.locator('.a-modal .rte-shell').count() === 1)
   await page.click('.a-modal-foot .a-btn-secondary')
   await page.waitForTimeout(300)
   await page.screenshot({ path: OUT + '/p2-faq.png' })
@@ -209,7 +201,7 @@ try {
 
   // 390
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const [name, url] of [['产品', '/admin/products'], ['新闻', '/admin/news'], ['FAQ', '/admin/faq'], ['页面', '/admin/pages']]) {
+  for (const [name, url] of [['产品', '/admin/products'], ['新闻', '/admin/news'], ['FAQ', '/admin/faq'], ['About 页面', '/admin/page-config/about']]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' })
     await page.waitForTimeout(500)
     check(`390 ${name}无横向滚动`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
@@ -220,7 +212,6 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 })
   check('清理产品测试数据', await deleteRow(page, '/admin/products', productName))
   check('清理新闻测试数据', await deleteRow(page, '/admin/news', newsTitle))
-  check('清理页面测试数据', await deleteRow(page, '/admin/pages', pageTitle))
 
   await page.goto(BASE + '/admin/faq', { waitUntil: 'networkidle' })
   await page.waitForTimeout(600)
@@ -257,7 +248,6 @@ try {
       await login(p)
       await deleteRow(p, '/admin/products', productName)
       await deleteRow(p, '/admin/news', newsTitle)
-      await deleteRow(p, '/admin/pages', pageTitle)
       await p.close()
     } catch (e) { /* ignore cleanup */ }
   })()
@@ -270,3 +260,4 @@ if (fail) {
   console.log('FAILED: ' + failures.join('; '))
   process.exitCode = 1
 }
+
