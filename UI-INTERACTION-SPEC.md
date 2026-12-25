@@ -214,6 +214,18 @@
 **分页**
 - 12/页；数字页签 + `Next >` + `>>` + `Page x / y`；33px 高、1px `#ccc` 边框、桌面圆角 0、移动端 2px；当前页橙底白字；单页同样显示 `Page 1 / 1`。
 
+### 3.11.1 富文本正文排版（竞品产品详情页实测，2026-12-25）
+
+- 实测页面：`https://www.slocable.com.cn/crimp-free-connector-solar-connector-product/`、`.../slocable-20kw30kw40kw-on-wall-dc-ev-charger-product/`
+- 实测视口：1920 / 1440 / 390，三档字号一致（两页互相印证）。
+- 竞品实测：正文 `16px/400`；`li`/`td`/`a` 同为 `16px/400`；H1 `32px/700`；H2 `24px/700`；H3 `18.72px/700`（浏览器默认 1.17em）；H4 未出现。
+- 补测记录：竞品详情正文容器 `.fl-rich-text` 无任何排版样式（正文与 body 均为 `Times New Roman`、链接为浏览器默认 `#0000EE`、表格 `1px outset`），字号层级即浏览器默认值；因此只对齐字号与字重，字体族/链接色/表格边框/`normal` 行高不照抄。
+- 本项目规范（富文本内容区 `.yq-prose` 与后台富文本编辑器统一）：正文 **16px/400**、H1 **32px/700**、H2 **24px/700**、H3 **18px/700**（竞品 18.72 取整，用户 2026-12-25 确认）、H4 **16px/700**；行高保持 1.75（正文）/1.3–1.45（标题）。
+- H4 为补充规范：竞品无 H4 样本，采用与正文同字号、700 字重。
+- 后台编辑器：正文基准 16px，标题尺寸与前台一致；工具栏新增字号下拉 **12–40px**（步长 1，默认“默认 16”，写为 `span style="font-size:Npx"`），“清除格式”复位字号。
+- 前台净化：`sanitize.ts` 只保留 `color`/`background-color`/`font-size`/`text-align`/`width`/`height` 六类内联样式；`font-size` 仅接受 px 并钳制 10–72。
+- 该规范只作用于富文本正文区；全站导航、卡片、表格等非正文组件仍按各自规范。
+- 证据：`docs/competitor-ref/slocable-product-typography-{1920,1440,390}.png`、`slocable-product-typography-measured-*.json`。
 ### 3.12 首页行业应用（Industry Applications）
 
 **成果样本**：`docs/competitor-ref/home-applications-online-1440-v2.png`（线上）、`docs/admin-ref/home-applications-light-v3.png`（本地）；以 1920 视口验收。

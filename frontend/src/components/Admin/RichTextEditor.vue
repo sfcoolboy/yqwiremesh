@@ -9,6 +9,10 @@
           <option value="3">标题 3</option>
           <option value="4">标题 4</option>
         </select>
+        <select class="rte-select rte-size-select" :value="state.fontSize" aria-label="字号" title="字号（默认 16px）" @change="setFontSizeValue">
+          <option value="">默认 16</option>
+          <option v-for="size in FONT_SIZES" :key="size" :value="size + 'px'">{{ size }}</option>
+        </select>
       </div>
       <div class="rte-group">
         <button type="button" class="rte-btn" :class="{ active: state.bold }" title="加粗" aria-label="加粗" @click="run((e) => e.chain().focus().toggleBold().run())"><b>B</b></button>
@@ -47,7 +51,7 @@
       <div class="rte-group rte-group-end">
         <button type="button" class="rte-btn" :disabled="!state.canUndo" title="撤销" aria-label="撤销" @click="run((e) => e.chain().focus().undo().run())">↶</button>
         <button type="button" class="rte-btn" :disabled="!state.canRedo" title="重做" aria-label="重做" @click="run((e) => e.chain().focus().redo().run())">↷</button>
-        <button type="button" class="rte-btn" title="清除格式" aria-label="清除格式" @click="run((e) => e.chain().focus().unsetAllMarks().clearNodes().run())">清格式</button>
+        <button type="button" class="rte-btn" title="清除格式" aria-label="清除格式" @click="run((e) => e.chain().focus().unsetAllMarks().unsetFontSize().clearNodes().run())">清格式</button>
         <button type="button" class="rte-btn" :class="{ active: sourceMode }" title="HTML 源码" aria-label="HTML 源码" @click="toggleSource">源码</button>
         <button type="button" class="rte-btn" :class="{ active: fullscreen }" :title="fullscreen ? '退出全屏' : '全屏'" :aria-label="fullscreen ? '退出全屏' : '全屏'" @click="fullscreen = !fullscreen">{{ fullscreen ? '退出全屏' : '全屏' }}</button>
       </div>
@@ -97,7 +101,7 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
 import TextAlign from '@tiptap/extension-text-align'
-import { TextStyle } from '@tiptap/extension-text-style'
+import { TextStyle, FontSize } from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
 import Highlight from '@tiptap/extension-highlight'
 import { TableKit } from '@tiptap/extension-table'
@@ -139,6 +143,7 @@ const editor = useEditor({
     Image.configure({ allowBase64: false }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     TextStyle,
+    FontSize,
     Color,
     Highlight.configure({ multicolor: true }),
     TableKit.configure({ table: { resizable: false } }),
@@ -168,6 +173,7 @@ const state = computed(() => {
     heading: current?.isActive('heading') ? String(current.getAttributes('heading').level) : 'p',
     align: current?.getAttributes('paragraph').textAlign || (current?.isActive('heading') ? current.getAttributes('heading').textAlign : '') || '',
     color: current?.getAttributes('textStyle').color || '',
+    fontSize: current?.getAttributes('textStyle').fontSize || '',
     highlight: current?.getAttributes('highlight').color || '',
     canUndo: current?.can().undo() ?? false,
     canRedo: current?.can().redo() ?? false,
@@ -196,6 +202,21 @@ function setHeading(event: Event) {
 
 function setAlign(align: 'left' | 'center' | 'right' | 'justify') {
   editor.value?.chain().focus().setTextAlign(align).run()
+}
+
+const FONT_SIZES = Array.from({ length: 29 }, (_, index) => 12 + index)
+
+function setFontSizeValue(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  const current = editor.value
+  if (!current) return
+  if (!value) {
+    current.chain().focus().unsetFontSize().run()
+    return
+  }
+  const size = Number.parseInt(value, 10)
+  if (!Number.isFinite(size) || size < 12 || size > 40) return
+  current.chain().focus().setFontSize(`${size}px`).run()
 }
 
 function onColorInput(event: Event) {
@@ -268,18 +289,19 @@ watch(
 .rte-btn, .rte-select { height: 30px; border: 1px solid transparent; border-radius: var(--r-xs); background: transparent; color: var(--ink-muted); font-size: 12px; cursor: pointer; }
 .rte-btn { min-width: 28px; padding: 0 7px; }
 .rte-select { padding: 0 22px 0 8px; border-color: var(--line-strong); background: var(--input-bg); color: var(--ink); }
+.rte-size-select { min-width: 86px; }
 .rte-btn:hover, .rte-btn.active { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }
 .rte-btn:disabled { opacity: .35; cursor: not-allowed; }
 .rte-color { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; cursor: pointer; color: var(--ink); font-size: 13px; }
 .rte-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .rte-highlight { border-left: 2px solid var(--line); }
 .rte-content { min-height: var(--rte-min-height, 480px); max-height: none; overflow-y: auto; }
-.rte-shell :deep(.rte-prosemirror) { min-height: var(--rte-min-height, 480px); padding: 22px 24px; outline: none; font-size: 14px; line-height: 1.75; color: var(--ink); }
+.rte-shell :deep(.rte-prosemirror) { min-height: var(--rte-min-height, 480px); padding: 22px 24px; outline: none; font-size: 16px; line-height: 1.75; color: var(--ink); }
 .rte-shell :deep(.rte-prosemirror p) { margin: 0 0 12px; }
-.rte-shell :deep(.rte-prosemirror h1) { font-size: 28px; line-height: 1.3; margin: 20px 0 12px; }
-.rte-shell :deep(.rte-prosemirror h2) { font-size: 23px; line-height: 1.35; margin: 18px 0 10px; }
-.rte-shell :deep(.rte-prosemirror h3) { font-size: 19px; line-height: 1.4; margin: 16px 0 8px; }
-.rte-shell :deep(.rte-prosemirror h4) { font-size: 16px; line-height: 1.45; margin: 14px 0 8px; }
+.rte-shell :deep(.rte-prosemirror h1) { font-size: 32px; font-weight: 700; line-height: 1.3; margin: 20px 0 12px; }
+.rte-shell :deep(.rte-prosemirror h2) { font-size: 24px; font-weight: 700; line-height: 1.35; margin: 18px 0 10px; }
+.rte-shell :deep(.rte-prosemirror h3) { font-size: 18px; font-weight: 700; line-height: 1.4; margin: 16px 0 8px; }
+.rte-shell :deep(.rte-prosemirror h4) { font-size: 16px; font-weight: 700; line-height: 1.45; margin: 14px 0 8px; }
 .rte-shell :deep(.rte-prosemirror ul), .rte-shell :deep(.rte-prosemirror ol) { padding-left: 24px; margin: 0 0 12px; }
 .rte-shell :deep(.rte-prosemirror blockquote) { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--blue); background: var(--blue-soft); color: var(--ink-muted); }
 .rte-shell :deep(.rte-prosemirror code) { padding: 1px 5px; border-radius: 4px; background: var(--groove-bg); font-family: var(--font-mono); font-size: .92em; }

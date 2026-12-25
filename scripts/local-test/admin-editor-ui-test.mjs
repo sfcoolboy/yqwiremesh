@@ -72,7 +72,7 @@ try {
     await page.locator('.rte-link-popover .a-input').fill('https://example.com')
     await page.locator('.rte-link-popover button', { hasText: '应用' }).click()
     check('Tiptap 链接插入', (await editor.innerHTML()).includes('href="https://example.com"'))
-    await page.locator('.rte-toolbar select').selectOption('2')
+    await page.locator('.rte-toolbar select[aria-label="段落格式"]').selectOption('2')
     check('Tiptap 标题命令', (await editor.innerHTML()).includes('<h2>'))
 
     await page.locator('.rte-toolbar button[title="表格"]').click()

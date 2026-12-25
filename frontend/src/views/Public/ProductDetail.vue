@@ -466,7 +466,7 @@ useHead({
 .spec-section { margin-top: 44px; }
 .spec-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
 .product-content { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
-.product-content h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.product-content > h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
 .related { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 900px) {
