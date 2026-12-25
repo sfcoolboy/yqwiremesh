@@ -430,9 +430,12 @@ h4 {
 .yq-prose ul, .yq-prose ol { margin: 0 0 16px; padding-left: 24px; }
 .yq-prose li { margin-bottom: 6px; }
 .yq-prose a { color: var(--color-primary); }
-.yq-prose table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 16px; }
+.yq-prose table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 16px; }
 .yq-prose th, .yq-prose td { border: 1px solid var(--color-border); padding: 8px 10px; text-align: left; vertical-align: top; }
 .yq-prose th { font-weight: 700; }
+@media (max-width: 600px) {
+  .yq-prose table { display: block; overflow-x: auto; }
+}
 @media (max-width: 768px) {
   .yq-section-head { flex-direction: column; align-items: flex-start; gap: 10px; }
   .yq-cta-inner { flex-direction: column; align-items: flex-start; }

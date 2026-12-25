@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
-const BASE = 'http://localhost:5174'
+const BASE = process.env.UI_BASE || 'http://localhost:5175'
 const API = 'http://localhost:8082/api'
 let pass = 0
 let fail = 0
@@ -98,20 +98,23 @@ try {
     await page.keyboard.press('Enter')
     await page.keyboard.type('SIZE TEST')
     check('输入测试文本', (await editor.innerText()).includes('SIZE TEST'))
-    await page.keyboard.press('Shift+Home')
+    const sizeParagraph = editor.locator('p', { hasText: 'SIZE TEST' }).last()
+    await sizeParagraph.click({ clickCount: 3 })
+    await page.waitForTimeout(150)
     await sizeSelect.selectOption('24px')
     await page.waitForTimeout(400)
     const applied24 = await editor.locator('span', { hasText: 'SIZE TEST' }).first().evaluate((el) => getComputedStyle(el).fontSize).catch(() => '')
     check('应用 24px 写入 span', (await editor.innerHTML()).includes('font-size: 24px') || applied24 === '24px', applied24)
 
-    await page.keyboard.press('Shift+Home')
+    await sizeParagraph.click({ clickCount: 3 })
     await page.locator('.rte-toolbar button[title="清除格式"]').click()
     await page.waitForTimeout(150)
     check('清除格式移除字号', !(await editor.innerHTML()).includes('font-size: 24px'))
 
-    await page.keyboard.press('Shift+Home')
-    await sizeSelect.selectOption('20px')
+    await sizeParagraph.click({ clickCount: 3 })
     await page.waitForTimeout(150)
+    await sizeSelect.selectOption('20px')
+    await page.waitForTimeout(300)
     await page.locator('.rte-toolbar button[title="HTML 源码"]').click()
     const sourceText = await page.locator('.rte-source textarea').inputValue()
     check('源码模式保留字号', sourceText.includes('font-size: 20px'), sourceText.slice(-120))
@@ -214,6 +217,7 @@ try {
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+
 
 
 

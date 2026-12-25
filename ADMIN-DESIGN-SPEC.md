@@ -409,6 +409,18 @@
 - **编辑器字号**：正文基准 16px，标题 32/24/18/16（700），与前台 `.yq-prose` 一致；工具栏字号下拉 12–40px，默认“默认 16”，输出 `span style="font-size:Npx"`；“清除格式”复位字号。表格内文字同为 16px。
 - 桌面编辑区默认 560px（`min-height: clamp(480px, 60vh, 720px)`），移动端 380px；内容区 24px 内边距；全屏覆盖视口。
 - **GEO 内容区**：只使用后台令牌 `--ink/--line/--blue/--r-sm`，禁止 `--yq-*` 与硬编码 `#1677ff/#c00/#999`。
+
+## 17.2 富文本表格（2026-12-25）
+
+- 入口：工具栏「表格」打开**内联面板**（位于工具栏下方、进入文档流，不悬浮遮挡正文），点击正文任意位置自动收起。
+- 结构操作：插入 3×3、上下加行、左右加列、删除行/列/表格。
+- 列宽：拖动列边界（Tiptap 原生 `column-resize-handle`）调整，序列化为 `data-colwidth` + `width`，保存后前台按保存宽度渲染；「重置列宽」清空。
+- 行高：拖动行下边界（距边界 5px 内出现 `row-resize` 光标），或输入 24–800px 数值后「应用行高」；步进 2px，写入 `tr` 的 `style="height:Npx"`。
+- 背景：色板 7 色（白/浅灰/品牌浅蓝 `#E5F6FD`/浅黄/浅绿/浅橙/浅红）+ 自定义取色；作用范围 单元格/整行/整列/整表；「清除」置空。Tiptap 属性 `backgroundColor`，输出内联 `background-color`。
+- 选区：同一表格内 Shift+点击或拖拽跨格选择（prosemirror-tables `CellSelection`），可批量填背景、合并（矩形校验）。
+- 右键菜单：表格内右键出现 合并/拆分/整行背景/整列背景/整表背景/清除背景/删除行/删除列/删除表格；点击别处或按 Esc 关闭。
+- 前台渲染：`.yq-prose` 表格 16px；背景/行高/列宽沿用内联样式；≤600 视口表格 `display:block; overflow-x:auto`，页面不横向溢出。
+- 净化：`sanitize.ts` 内联样式仅保留 `color/background-color/font-size/text-align/width/height`，宽度/高度钳制 8–4000px，拒绝 `url()`、`expression`、引号与反斜杠。
 ## 18. 参考来源与许可
 
 - 来源：`https://github.com/wbr664393425-lgtm/scaffold-master`，参考提交 `577079e9a347555fadddd3865fc0bbcdb00d9fb4`。

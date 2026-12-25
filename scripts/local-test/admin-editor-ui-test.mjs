@@ -76,7 +76,7 @@ try {
     check('Tiptap 标题命令', (await editor.innerHTML()).includes('<h2>'))
 
     await page.locator('.rte-toolbar button[title="表格"]').click()
-    await page.locator('.rte-table-popover button', { hasText: '插入 3×3 表格' }).click()
+    await page.locator('.rte-table-panel button', { hasText: '插入 3×3' }).click()
     check('Tiptap 表格插入', (await editor.locator('table').count()) === 1)
 
     await page.locator('.rte-toolbar button', { hasText: '源码' }).click()
