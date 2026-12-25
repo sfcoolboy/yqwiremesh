@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
@@ -70,8 +70,12 @@ try {
 
   for (const [path, title] of [['/admin/content/home', '首页配置'], ['/admin/page-config/about', 'About页配置'], ['/admin/faq', 'FAQ 页配置'], ['/admin/settings', '其他页面文案'], ['/admin/navigation', '导航管理']]) {
     await page.goto(BASE + path, { waitUntil: 'domcontentloaded' })
-    await page.waitForTimeout(900)
-    const h1 = await page.locator('h1').first().innerText()
+    await page.waitForSelector('.a-page', { timeout: 30000 }).catch(() => {})
+    await page.waitForFunction((expected) => {
+      const title = document.querySelector('.a-page h1, .a-page-head h1')
+      return title ? title.textContent.includes(expected) : false
+    }, title, { timeout: 20000 }).catch(() => {})
+    const h1 = await page.locator('.a-page h1, .a-page-head h1').first().innerText().catch(() => 'none')
     check(`线上旧 URL ${path}`, h1.includes(title), h1.replace(/\n/g, ' '))
   }
 
@@ -107,3 +111,4 @@ try {
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+

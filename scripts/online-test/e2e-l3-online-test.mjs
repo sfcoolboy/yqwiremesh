@@ -168,8 +168,12 @@ try {
   const restoreField = page.locator('.a-field', { hasText: 'Who We Are 标题' }).locator('input').first()
   await restoreField.fill(originalTitle)
   await page.locator('button', { hasText: '保存文案' }).first().click()
-  await page.waitForTimeout(3000)
-  const restored = (await api('/admin/settings')).body || {}
+  let restored = {}
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    await page.waitForTimeout(1200)
+    restored = (await api('/admin/settings')).body || {}
+    if (restored['about.who.title'] === originalTitle) break
+  }
   check('线上 About 已恢复原值', restored['about.who.title'] === originalTitle, restored['about.who.title'])
   aboutChanged = restored['about.who.title'] !== originalTitle
 
