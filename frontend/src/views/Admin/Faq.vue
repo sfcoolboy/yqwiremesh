@@ -15,7 +15,7 @@
       </div>
 
       <template v-if="tab === 'categories'">
-        <Panel title="FAQ 类别" :meta="'共 ' + categories.length + ' 条'">
+        <Panel flush title="FAQ 类别" :meta="'共 ' + categories.length + ' 条'">
           <div class="a-table-wrap">
             <table class="a-table">
               <thead>
@@ -50,7 +50,7 @@
       </template>
 
       <template v-else>
-        <Panel title="问答列表" :meta="'共 ' + filteredItems.length + ' 条'">
+        <Panel flush title="问答列表" :meta="'共 ' + filteredItems.length + ' 条'">
           <template #tools>
             <select v-model.number="categoryFilter" class="a-select" style="width: 180px" @change="loadItems">
               <option :value="0">全部类别</option>

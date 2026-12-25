@@ -48,11 +48,7 @@
 
         <Panel title="产品图片">
           <p class="hint" style="margin: 0 0 10px">建议主图 1200×1200（1:1），白底或透明背景，产品主体居中留边。列表卡与详情主图均按 1:1 展示；详情附图最多 3 张，建议同样使用 1:1。</p>
-          <div class="image-row">
-            <input type="file" accept="image/*" :disabled="uploadingImage" @change="onFileSelect" />
-            <button type="button" class="a-btn a-btn-secondary" :disabled="uploadingImage" @click="openPicker('main')">从图片库选择</button>
-            <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
-          </div>
+          <ImageActions :uploading="uploadingImage" :url-loading="imageUrlLoading" @file="onFileSelect" @picker="openPicker('main')" @url="onUrlConfirm" />
           <p v-if="uploadingImage || imageUrlLoading" class="hint">图片处理中…</p>
           <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="产品主图" @load="onMainImageLoad" />
 
@@ -61,11 +57,8 @@
               <strong>详情附图</strong>
               <span class="hint">最多 3 张，主图 + 附图共 4 张缩略图</span>
             </div>
-            <div class="image-row">
-              <input type="file" accept="image/*" multiple :disabled="galleryUploading || galleryItems.length >= 3" @change="onGalleryFileSelect" />
-              <button type="button" class="a-btn a-btn-secondary" :disabled="galleryUploading || galleryItems.length >= 3" @click="openPicker('gallery')">从图片库选择</button>
-              <span v-if="galleryUploading" class="hint">附图上传中…</span>
-            </div>
+            <ImageActions :uploading="galleryUploading" :url-loading="galleryUrlLoading" :disabled="galleryItems.length >= 3" @file="onGalleryFileSelect" @picker="openPicker('gallery')" @url="onGalleryUrlConfirm" />
+            <p v-if="galleryUploading || galleryUrlLoading" class="hint">附图处理中…</p>
             <div v-if="galleryItems.length" class="gallery-admin-grid">
               <div v-for="(img, index) in galleryItems" :key="img" class="gallery-admin-item">
                 <img :src="img" :alt="`详情附图 ${index + 1}`" />
@@ -234,7 +227,7 @@ import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ImagePicker from '../../components/ImagePicker.vue'
-import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import ImageActions from '../../components/Admin/ImageActions.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
@@ -270,6 +263,7 @@ const pickerVisible = ref(false)
 const pickerTarget = ref<'main' | 'gallery'>('main')
 const galleryItems = ref<string[]>([])
 const galleryUploading = ref(false)
+const galleryUrlLoading = ref(false)
 const keyFeatureItems = ref<string[]>([])
 const previewVisible = ref(false)
 const imageSize = ref({ width: 0, height: 0 })
@@ -621,8 +615,7 @@ function buildSpecsJson(): string {
   return rows.length ? JSON.stringify(rows) : ''
 }
 
-async function onFileSelect(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
+async function onFileSelect(file: File) {
   if (!file) return
   uploadingImage.value = true
   try {
@@ -630,10 +623,9 @@ async function onFileSelect(e: Event) {
     form.value.imageUrl = res.url
     dirty.value = true
   } catch (err: any) {
-    alert('上传失败: ' + err.message)
+    saveError.value = '上传失败：' + err.message
   } finally {
     uploadingImage.value = false
-    ;(e.target as HTMLInputElement).value = ''
   }
 }
 
@@ -663,23 +655,31 @@ function onPickImage(url: string) {
   pickerVisible.value = false
 }
 
-async function onGalleryFileSelect(e: Event) {
-  const input = e.target as HTMLInputElement
-  const files = Array.from(input.files || [])
-  if (!files.length) return
+async function onGalleryFileSelect(file: File) {
+  if (!file || galleryItems.value.length >= 3) return
   galleryUploading.value = true
   saveError.value = ''
   try {
-    for (const file of files) {
-      if (galleryItems.value.length >= 3) break
-      const res = await api.upload.image(file, 'product')
-      addGalleryImage(res.url)
-    }
+    const res = await api.upload.image(file, 'product')
+    addGalleryImage(res.url)
   } catch (err: any) {
     saveError.value = '附图上传失败：' + err.message
   } finally {
     galleryUploading.value = false
-    input.value = ''
+  }
+}
+
+async function onGalleryUrlConfirm(url: string) {
+  if (galleryItems.value.length >= 3) return
+  galleryUrlLoading.value = true
+  saveError.value = ''
+  try {
+    const res = await api.upload.imageByUrl(url, 'product')
+    addGalleryImage(res.url)
+  } catch (err: any) {
+    saveError.value = '附图链接添加失败：' + err.message
+  } finally {
+    galleryUrlLoading.value = false
   }
 }
 
@@ -804,7 +804,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .editor-wrap { border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
 .editor-toolbar { border-bottom: 1px solid var(--line); background: var(--surface-solid); }
-.editor-body { height: 320px; overflow-y: auto; }
+.editor-body { height: clamp(480px, 60vh, 720px); min-height: 480px; overflow-y: auto; }
 .image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .image-row input[type=file] { font-size: 12px; color: var(--ink-muted); max-width: 220px; }
 .hint { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }

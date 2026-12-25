@@ -44,19 +44,14 @@
         </Panel>
 
         <Panel title="封面图片">
-          <div class="image-row">
-            <input type="file" accept="image/*" :disabled="uploadingCover" @change="onFileSelect" />
-            <button type="button" class="a-btn a-btn-secondary" :disabled="uploadingCover" @click="openPicker('cover')">从图片库选择</button>
-            <ImageUrlInput :loading="coverUrlLoading" @confirm="onCoverUrlConfirm" />
-          </div>
+          <ImageActions :uploading="uploadingCover" :url-loading="coverUrlLoading" @file="onFileSelect" @picker="openPicker('cover')" @url="onCoverUrlConfirm" />
           <p class="hint">建议 16:9（如 1280×720），前台铺满裁切，主体请居中。</p>
           <img v-if="form.coverImageUrl" :src="form.coverImageUrl" class="cover-preview" alt="新闻封面" />
         </Panel>
 
         <Panel title="正文内容">
           <template #tools>
-            <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="openPicker('content')">从图片库选择</button>
-            <ImageUrlInput :loading="contentUrlLoading" @confirm="onContentUrlConfirm" />
+            <ImageActions :uploading="contentUploading" :url-loading="contentUrlLoading" @file="onContentFile" @picker="openPicker('content')" @url="onContentUrlConfirm" />
           </template>
           <div class="editor-wrap">
             <Toolbar class="editor-toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="default" />
@@ -109,7 +104,7 @@ import '@wangeditor/editor/dist/css/style.css'
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'
 import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
-import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import ImageActions from '../../components/Admin/ImageActions.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import Panel from '../../components/Admin/Panel.vue'
@@ -136,6 +131,7 @@ const pickerVisible = ref(false)
 const pickerTarget = ref<'cover' | 'content'>('cover')
 const uploadingCover = ref(false)
 const coverUrlLoading = ref(false)
+const contentUploading = ref(false)
 const contentUrlLoading = ref(false)
 
 const form = ref({
@@ -222,17 +218,30 @@ function today(): string {
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
 }
 
-async function onFileSelect(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
+async function onFileSelect(file: File) {
   if (!file) return
   uploadingCover.value = true
   try {
     const res = await api.upload.image(file, 'news')
     form.value.coverImageUrl = res.url
   } catch (err: any) {
-    alert('上传失败: ' + err.message)
+    saveError.value = '上传失败：' + err.message
   } finally {
     uploadingCover.value = false
+  }
+}
+
+async function onContentFile(file: File) {
+  if (!file) return
+  contentUploading.value = true
+  try {
+    const res = await api.upload.image(file, 'news')
+    editorRef.value?.focus()
+    editorRef.value?.dangerouslyInsertHtml('<img src="' + res.url + '" alt="" href="' + res.url + '" />')
+  } catch (err: any) {
+    saveError.value = '正文图片上传失败：' + err.message
+  } finally {
+    contentUploading.value = false
   }
 }
 
@@ -372,7 +381,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .editor-wrap { border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
 .editor-toolbar { border-bottom: 1px solid var(--line); background: var(--surface-solid); }
-.editor-body { height: 320px; overflow-y: auto; }
+.editor-body { height: clamp(480px, 60vh, 720px); min-height: 480px; overflow-y: auto; }
 .image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .image-row input[type=file] { font-size: 12px; color: var(--ink-muted); max-width: 220px; }
 .hint { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }

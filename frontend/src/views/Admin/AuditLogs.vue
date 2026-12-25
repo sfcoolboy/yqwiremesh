@@ -21,7 +21,7 @@
         </div>
       </form>
 
-      <Panel title="日志列表" :meta="`共 ${total} 条`">
+      <Panel flush title="日志列表" :meta="`共 ${total} 条`">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>

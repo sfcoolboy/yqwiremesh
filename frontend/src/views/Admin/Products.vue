@@ -14,7 +14,7 @@
       <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
       <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
 
-      <Panel title="产品列表" :meta="'共 ' + products.length + ' 条'">
+      <Panel flush title="产品列表" :meta="'共 ' + products.length + ' 条'">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>

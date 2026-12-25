@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .editor-wrap { border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
 .editor-toolbar { border-bottom: 1px solid var(--line); background: var(--surface-solid); }
-.editor-body { height: 320px; overflow-y: auto; }
+.editor-body { height: clamp(480px, 60vh, 720px); min-height: 480px; overflow-y: auto; }
 .image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .image-row input[type=file] { font-size: 12px; color: var(--ink-muted); max-width: 220px; }
 .hint { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }

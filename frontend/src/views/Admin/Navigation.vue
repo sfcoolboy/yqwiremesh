@@ -14,7 +14,7 @@
         <button type="button" :class="['nav-tab', { active: tab === 'group' }]" @click="tab = 'group'">导航分组</button>
       </div>
 
-      <Panel v-if="tab === 'menu'" title="导航结构" :meta="'共 ' + menus.length + ' 个一级项'">
+      <Panel flush v-if="tab === 'menu'" title="导航结构" :meta="'共 ' + menus.length + ' 个一级项'">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>
@@ -68,7 +68,7 @@
         </div>
       </Panel>
 
-      <Panel v-else title="导航分组" :meta="'共 ' + groups.length + ' 个'">
+      <Panel flush v-else title="导航分组" :meta="'共 ' + groups.length + ' 个'">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>

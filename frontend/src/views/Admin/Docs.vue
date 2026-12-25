@@ -9,7 +9,7 @@
     <div v-if="errorMsg" class="a-error-text">{{ errorMsg }}</div>
     <div v-if="successMsg" class="a-success-text">{{ successMsg }}</div>
 
-    <Panel title="全部资料" :meta="`共 ${total} 份`">
+    <Panel flush title="全部资料" :meta="`共 ${total} 份`">
       <template #tools>
         <div class="docs-tools">
           <input

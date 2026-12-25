@@ -28,7 +28,7 @@
         </div>
       </form>
 
-      <Panel title="参数列表" :meta="`共 ${params.length} 条`">
+      <Panel flush title="参数列表" :meta="`共 ${params.length} 条`">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>

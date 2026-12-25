@@ -5,7 +5,7 @@
     </PageHeader>
 
     <div class="a-stack">
-      <Panel title="角色列表" :meta="'共 ' + roles.length + ' 条'">
+      <Panel flush title="角色列表" :meta="'共 ' + roles.length + ' 条'">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>

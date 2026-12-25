@@ -183,45 +183,50 @@ function removeProofPoint(index: number) {
 </script>
 
 <style scoped>
-.geo-editor { margin: 16px 0 12px; border: 1px solid var(--yq-gray-200); border-radius: 4px; background: #fafcfa; }
-.geo-editor > summary { cursor: pointer; padding: 11px 12px; font-size: 13px; font-weight: 600; color: var(--yq-gray-800); list-style: none; }
+.geo-editor { margin: 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-solid); overflow: hidden; }
+.geo-editor > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; cursor: pointer; padding: 14px 16px; font-size: 13px; font-weight: 650; color: var(--ink); list-style: none; }
 .geo-editor > summary::-webkit-details-marker { display: none; }
-.geo-editor > summary::before { content: '▸'; display: inline-block; margin-right: 6px; color: var(--yq-gray-400); }
+.geo-editor > summary::before { content: '▸'; color: var(--ink-soft); }
 .geo-editor[open] > summary::before { content: '▾'; }
-.geo-summary-hint { margin-left: 6px; font-weight: 400; font-size: 12px; color: #999; }
-.geo-editor[open] > summary { border-bottom: 1px solid var(--yq-gray-100); }
-.geo-hint { margin: 10px 12px 0; font-size: 12px; line-height: 1.5; color: #888; }
-.geo-editor .field { margin: 12px; }
-.geo-repeat-block { margin: 14px 12px; }
-.geo-repeat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; color: var(--yq-gray-800); }
-.geo-add { border: 1px solid #1677ff; color: #1677ff; background: #fff; border-radius: 4px; padding: 4px 9px; font-size: 12px; cursor: pointer; }
-.geo-repeat-empty { border: 1px dashed var(--yq-gray-200); border-radius: 4px; padding: 9px; font-size: 12px; color: #999; text-align: center; }
+.geo-editor[open] > summary { border-bottom: 1px solid var(--line); background: var(--hover-bg); }
+.geo-summary-hint { margin-left: 2px; font-weight: 400; font-size: 12px; color: var(--ink-soft); }
+.geo-hint { margin: 14px 16px 0; font-size: 12px; line-height: 1.6; color: var(--ink-muted); }
+.geo-editor .field { margin: 14px 16px; }
+.geo-editor .field label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.geo-editor .field input,
+.geo-editor .field textarea,
+.geo-repeat-row input,
+.geo-repeat-row textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--input-bg); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; outline: none; }
+.geo-editor .field input,
+.geo-repeat-row input { height: var(--control-h); }
+.geo-editor .field textarea,
+.geo-repeat-row textarea { min-height: 84px; resize: vertical; }
+.geo-editor .field input:focus,
+.geo-editor .field textarea:focus,
+.geo-repeat-row input:focus,
+.geo-repeat-row textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.geo-repeat-block { margin: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.geo-repeat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--ink); }
+.geo-add, .geo-remove { height: var(--control-h-sm); padding: 0 10px; border-radius: var(--r-xs); font-size: 12px; cursor: pointer; background: var(--input-bg); }
+.geo-add { border: 1px solid var(--line-strong); color: var(--blue); }
+.geo-add:hover { border-color: var(--blue); background: var(--blue-soft); }
+.geo-remove { border: 1px solid var(--red-soft); color: var(--red-text); }
+.geo-remove:hover { background: var(--red-soft); }
+.geo-repeat-empty { border: 1px dashed var(--line-strong); border-radius: var(--r-xs); padding: 12px; font-size: 12px; color: var(--ink-soft); text-align: center; }
 .geo-repeat-row { display: grid; gap: 8px; align-items: start; margin-bottom: 8px; }
-.geo-standard-row {
-  grid-template-columns: 1fr 1fr auto;
-  grid-template-areas:
-    'code market remove'
-    'scope scope remove';
-}
+.geo-standard-row { grid-template-columns: 1fr 1fr auto; grid-template-areas: 'code market remove' 'scope scope remove'; }
 .geo-standard-row input:nth-child(1) { grid-area: code; }
 .geo-standard-row input:nth-child(2) { grid-area: scope; }
 .geo-standard-row input:nth-child(3) { grid-area: market; }
-.geo-standard-row .geo-remove { grid-area: remove; height: 100%; }
+.geo-standard-row .geo-remove { grid-area: remove; height: var(--control-h); }
 .geo-faq-row { grid-template-columns: 1fr auto; }
 .geo-faq-row textarea { grid-column: 1 / 2; }
 .geo-proof-row { grid-template-columns: 1fr 1.4fr auto; }
-.geo-repeat-row input, .geo-repeat-row textarea { width: 100%; padding: 7px 8px; border: 1px solid var(--yq-gray-200); border-radius: 4px; font-size: 13px; }
-.geo-remove { border: 1px solid #fcc; color: #c00; background: #fff; border-radius: 4px; padding: 5px 8px; font-size: 12px; cursor: pointer; }
-.geo-reviewed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.geo-proof-row .geo-remove { height: var(--control-h); }
+.geo-reviewed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 16px 16px; }
 @media (max-width: 640px) {
-  .geo-standard-row, .geo-faq-row, .geo-proof-row {
-    grid-template-columns: 1fr;
-    grid-template-areas: none;
-  }
-  .geo-standard-row input:nth-child(1),
-  .geo-standard-row input:nth-child(2),
-  .geo-standard-row input:nth-child(3),
-  .geo-standard-row .geo-remove { grid-area: auto; }
+  .geo-standard-row, .geo-faq-row, .geo-proof-row { grid-template-columns: 1fr; grid-template-areas: none; }
+  .geo-standard-row input:nth-child(1), .geo-standard-row input:nth-child(2), .geo-standard-row input:nth-child(3), .geo-standard-row .geo-remove { grid-area: auto; }
   .geo-faq-row textarea { grid-column: auto; }
   .geo-reviewed-row { grid-template-columns: 1fr; }
 }

@@ -18,7 +18,7 @@
         <button type="button" :class="['cat-tab', { active: type === 'PRODUCT' }]" @click="switchType('PRODUCT')">产品类目</button>
         <button type="button" :class="['cat-tab', { active: type === 'NEWS' }]" @click="switchType('NEWS')">新闻类目</button>
       </div>
-    <Panel title="类目列表" :meta="'共 ' + categories.length + ' 条'">
+    <Panel flush title="类目列表" :meta="'共 ' + categories.length + ' 条'">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>
@@ -123,11 +123,7 @@
             </div>
             <div class="a-field is-wide">
               <span class="a-field-label">分类图片</span>
-              <div class="image-row">
-                <input type="file" accept="image/*" @change="onFileSelect($event, 'imageUrl')" />
-                <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="pickerVisible = true">从图片库选择</button>
-                <ImageUrlInput :loading="imageUrlLoading" @confirm="onUrlConfirm" />
-              </div>
+              <ImageActions :uploading="imageUploading" :url-loading="imageUrlLoading" @file="onFileSelect" @picker="pickerVisible = true" @url="onUrlConfirm" />
               <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="分类图片预览" />
             </div>
           </div>
@@ -178,7 +174,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
-import ImageUrlInput from '../../components/ImageUrlInput.vue'
+import ImageActions from '../../components/Admin/ImageActions.vue'
 import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
@@ -242,6 +238,7 @@ const saveError = ref('')
 const saveSuccess = ref('')
 const pickerVisible = ref(false)
 const imageUrlLoading = ref(false)
+const imageUploading = ref(false)
 const form = ref<any>({ nameEn: '', navGroupId: null, status: 'DRAFT', sort: 0, description: '', imageUrl: '', contentSections: '' })
 const categoryParams = ref<any[]>([])
 const draggedParamIndex = ref<number | null>(null)
@@ -462,14 +459,16 @@ function cancelDelete() {
   deleteTarget.value = null
 }
 
-async function onFileSelect(event: Event, field: 'imageUrl') {
-  const file = (event.target as HTMLInputElement).files?.[0]
+async function onFileSelect(file: File) {
   if (!file) return
+  imageUploading.value = true
   try {
     const res = await api.upload.image(file, 'category')
-    form.value[field] = res.url
+    form.value.imageUrl = res.url
   } catch (err: any) {
     pageError.value = ('上传失败: ' + err.message)
+  } finally {
+    imageUploading.value = false
   }
 }
 

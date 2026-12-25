@@ -7,7 +7,7 @@
     <div class="a-stack">
       <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
 
-      <Panel title="用户列表" :meta="`共 ${users.length} 条`">
+      <Panel flush title="用户列表" :meta="`共 ${users.length} 条`">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>

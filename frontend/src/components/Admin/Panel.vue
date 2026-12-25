@@ -1,8 +1,9 @@
 <script setup lang="ts">
-defineProps<{
+withDefaults(defineProps<{
   title?: string
   meta?: string
-}>()
+  flush?: boolean
+}>(), { flush: false })
 </script>
 
 <template>
@@ -18,6 +19,8 @@ defineProps<{
         <slot name="tools" />
       </div>
     </header>
-    <slot />
+    <div class="a-panel-body" :class="{ 'is-flush': flush }">
+      <slot />
+    </div>
   </section>
 </template>
