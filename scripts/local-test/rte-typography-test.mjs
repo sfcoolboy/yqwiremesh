@@ -26,7 +26,6 @@ async function api(path, options = {}) {
 }
 
 const stamp = String(Date.now()).slice(-6)
-const slug = 'rte-typo-' + stamp
 const sample = [
   '<h1>Heading One</h1>',
   '<h2>Heading Two</h2>',
@@ -36,23 +35,30 @@ const sample = [
   '<ul><li>List item text</li></ul>',
   '<table><tbody><tr><th>Header cell</th><td>Data cell</td></tr></tbody></table>'
 ].join('')
-const created = await api('/admin/pages', {
+const categories = (await api('/categories/admin/list/PRODUCT')).body || []
+const mainCategory = categories.find((item) => item.parentId === null || item.parentId === 0) || categories[0]
+const existingProducts = (await api('/products/admin/list')).body || []
+const sourceImage = existingProducts.find((item) => item.imageUrl)?.imageUrl || ''
+const created = await api('/products', {
   method: 'POST',
   body: JSON.stringify({
-    title: 'RTE 字号测试 ' + stamp,
-    slug,
-    icon: 'page',
-    summary: '',
-    contentHtml: sample,
-    seoTitle: '',
-    seoDescription: '',
+    name: 'RTE 字号测试 ' + stamp,
+    status: 'PUBLISHED',
+    categoryId: mainCategory.id,
     sort: 999,
-    showInAboutNav: false,
-    status: 'PUBLISHED'
+    description: 'typography test',
+    imageUrl: sourceImage,
+    galleryImages: '',
+    keyFeatures: '',
+    specs: '[]',
+    contentHtml: sample,
+    contentSections: ''
   })
 })
-const pageId = created.body?.id
-check('创建临时页面', !!pageId, JSON.stringify(created.body || {}).slice(0, 120))
+const productId = created.body?.id
+const productSlug = created.body?.slug
+check('创建临时产品', !!productId, JSON.stringify(created.body || {}).slice(0, 120))
+
 
 const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe' })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
@@ -64,14 +70,14 @@ page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('Fail
 const style = (locator, prop) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop)
 
 try {
-  if (pageId) {
+  if (productId) {
     await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
     await page.fill('input[autocomplete="username"]', 'admin')
     await page.fill('input[autocomplete="current-password"]', 'admin123')
     await page.click('.a-login-form .a-btn-primary')
     await page.waitForURL('**/admin/dashboard')
 
-    await page.goto(BASE + '/admin/pages/' + pageId, { waitUntil: 'domcontentloaded' })
+    await page.goto(BASE + '/admin/products/' + productId, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.rte-prosemirror', { timeout: 20000 })
     await page.waitForTimeout(400)
 
@@ -131,7 +137,7 @@ try {
     ]
     for (const view of views) {
       await page.setViewportSize({ width: view.width, height: view.height })
-      await page.goto(BASE + '/about/' + slug, { waitUntil: 'domcontentloaded' })
+      await page.goto(BASE + '/products/' + mainCategory.slug + '/' + productSlug, { waitUntil: 'domcontentloaded' })
       await page.waitForSelector('.yq-prose', { timeout: 15000 })
       await page.waitForTimeout(300)
       const prose = page.locator('.yq-prose').first()
@@ -154,41 +160,10 @@ try {
     }
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    const existingProducts = (await api('/products/admin/list')).body || []
-    const sourceImage = existingProducts.find((item) => item.imageUrl)?.imageUrl || ''
-    const categoryList = (await api('/categories/admin/list/PRODUCT')).body || []
-    const category = categoryList.find((item) => item.parentId === null || item.parentId === 0) || categoryList[0]
-    const tempProduct = await api('/products', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: 'RTE 字号测试产品 ' + stamp,
-        status: 'PUBLISHED',
-        categoryId: category?.id,
-        sort: 999,
-        description: 'typography test',
-        imageUrl: sourceImage,
-        galleryImages: '',
-        keyFeatures: '',
-        specs: '[]',
-        contentHtml: '<h2>Detail Heading</h2><p>Detail body text.</p>',
-        contentSections: ''
-      })
-    })
-    const tempProductId = tempProduct.body?.id
-    check('创建临时产品', !!tempProductId, JSON.stringify(tempProduct.body || {}).slice(0, 100))
-    if (tempProductId) {
-      await page.goto(BASE + '/products/' + category.slug + '/' + tempProduct.body.slug, { waitUntil: 'domcontentloaded' })
-      await page.waitForSelector('.product-content .yq-prose', { timeout: 15000 })
-      await page.waitForTimeout(300)
-      const detailBody = await page.locator('.product-content .yq-prose').first().evaluate((el) => getComputedStyle(el).fontSize)
-      const detailH2 = await page.locator('.product-content .yq-prose h2').first().evaluate((el) => getComputedStyle(el).fontSize)
-      const sectionTitle = await page.locator('.product-content > h2').first().evaluate((el) => getComputedStyle(el).fontSize)
-      check('产品详情正文 16px', detailBody === '16px', detailBody)
-      check('产品详情正文 H2 24px', detailH2 === '24px', detailH2)
-      check('产品详情区块标题保持 20px', sectionTitle === '20px', sectionTitle)
-      const removedProduct = await api('/products/' + tempProductId, { method: 'DELETE' })
-      check('临时产品已清理', removedProduct.status === 200 || removedProduct.status === 204, String(removedProduct.status))
-    }
+    await page.goto(BASE + '/products/' + mainCategory.slug + '/' + productSlug, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.product-content > h2', { timeout: 15000 })
+    const sectionTitle = await page.locator('.product-content > h2').first().evaluate((el) => getComputedStyle(el).fontSize)
+    check('产品详情区块标题保持 20px', sectionTitle === '20px', sectionTitle)
     const distFiles = [
       'frontend/dist/about/index.html',
       'frontend/dist/products/index.html',
@@ -209,14 +184,15 @@ try {
   }
 } finally {
   await browser.close()
-  if (pageId) {
-    const removed = await api('/admin/pages/' + pageId, { method: 'DELETE' })
-    check('临时页面已清理', removed.status === 200 || removed.status === 204, String(removed.status))
+  if (productId) {
+    const removed = await api('/products/' + productId, { method: 'DELETE' })
+    check('临时产品已清理', removed.status === 200 || removed.status === 204, String(removed.status))
   }
   console.log(`\n==== 汇总: ${pass}/${pass + fail} 通过 ====`)
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+
 
 
 

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="yq-main">
     <PublicHeader />
     <SubHead
@@ -23,7 +23,7 @@
             <span v-if="news.author"> · {{ s('newsDetail.authorPrefix', 'By') }} {{ news.author }}</span>
             <span v-if="news.source"> · {{ s('newsDetail.sourcePrefix', 'Source:') }} {{ news.source }}</span>
           </div>
-          <div class="body yq-prose" v-html="news.content" />
+          <div class="body yq-prose" v-html="safeContent" />
           <RouterLink to="/news" class="back">{{ s('newsDetail.back', '← Back to News') }}</RouterLink>
         </article>
 
@@ -78,6 +78,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
 import PublicFooter from '../../components/PublicFooter.vue'
 import SubHead from '../../components/SubHead.vue'
+import { sanitizeHtml } from '../../utils/sanitize'
 import { newsArticle } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
@@ -120,6 +121,7 @@ const { data: allNews } = useSsrData<any[]>(
 )
 
 const s = (key: string, fallback: string) => settings.value[key] || fallback
+const safeContent = computed(() => sanitizeHtml(news.value?.content))
 const keyword = ref('')
 
 const crumbs = computed(() => [
@@ -195,3 +197,4 @@ useHead({
   .side { position: static; }
 }
 </style>
+

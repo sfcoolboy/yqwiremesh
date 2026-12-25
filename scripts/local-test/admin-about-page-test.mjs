@@ -51,6 +51,12 @@ try {
   check('About 字段 ≥25', (await page.locator('.a-field').count()) >= 25, String(await page.locator('.a-field').count()))
   const aboutText = await page.locator('.a-page').innerText()
   check('About 含 SEO 与 Who We Are', aboutText.includes('SEO 标题') && aboutText.includes('Who We Are 标题'))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.waitForTimeout(300)
+  const saveVisible = await page.locator('button', { hasText: '保存文案' }).first().isVisible()
+  const lastFieldVisible = await page.locator('.a-field').last().isVisible()
+  check('900 高度滚动到底保存可见', saveVisible && lastFieldVisible)
 
   const company = page.locator('.about-company')
   check('公司数据只读 4 项', (await company.locator('.about-company-item').count()) === 4)

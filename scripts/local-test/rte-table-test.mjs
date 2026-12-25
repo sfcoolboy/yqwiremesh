@@ -24,25 +24,31 @@ const api = async (path, options = {}) => {
 }
 
 const stamp = String(Date.now()).slice(-6)
-const slug = 'rte-table-' + stamp
 const tableHtml = '<table><tbody><tr><th><p>H1</p></th><th><p>H2</p></th><th><p>H3</p></th></tr><tr><td><p>A1</p></td><td><p>A2</p></td><td><p>A3</p></td></tr><tr><td><p>B1</p></td><td><p>B2</p></td><td><p>B3</p></td></tr></tbody></table>'
-const created = await api('/admin/pages', {
+const categories = (await api('/categories/admin/list/PRODUCT')).body || []
+const mainCategory = categories.find((item) => item.parentId === null || item.parentId === 0) || categories[0]
+const existingProducts = (await api('/products/admin/list')).body || []
+const sourceImage = existingProducts.find((item) => item.imageUrl)?.imageUrl || ''
+const created = await api('/products', {
   method: 'POST',
   body: JSON.stringify({
-    title: 'RTE 表格测试 ' + stamp,
-    slug,
-    icon: 'page',
-    summary: '',
-    contentHtml: tableHtml,
-    seoTitle: '',
-    seoDescription: '',
+    name: 'RTE 表格测试 ' + stamp,
+    status: 'PUBLISHED',
+    categoryId: mainCategory.id,
     sort: 999,
-    showInAboutNav: false,
-    status: 'DRAFT'
+    description: 'table test',
+    imageUrl: sourceImage,
+    galleryImages: '',
+    keyFeatures: '',
+    specs: '[]',
+    contentHtml: tableHtml,
+    contentSections: ''
   })
 })
-const pageId = created.body?.id
-check('创建表格测试页面', !!pageId, String(created.status))
+const productId = created.body?.id
+const productSlug = created.body?.slug
+check('创建表格测试产品', !!productId, String(created.status))
+
 
 const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe' })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
@@ -82,18 +88,20 @@ const clickCell = async (row, col) => {
 }
 
 try {
-  if (pageId) {
+  if (productId) {
     await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
     await page.fill('input[autocomplete="username"]', 'admin')
     await page.fill('input[autocomplete="current-password"]', 'admin123')
     await page.click('.a-login-form .a-btn-primary')
     await page.waitForURL('**/admin/dashboard')
-    await page.goto(BASE + '/admin/pages/' + pageId, { waitUntil: 'domcontentloaded' })
+    await page.goto(BASE + '/admin/products/' + productId, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.rte-prosemirror table', { timeout: 20000 })
     await page.waitForTimeout(400)
 
     check('表格 3×3 渲染', (await page.locator('.rte-prosemirror tr').count()) === 3 && (await page.locator('.rte-prosemirror tr').first().locator('td,th').count()) === 3)
 
+    await page.locator('.rte-prosemirror table').first().scrollIntoViewIfNeeded()
+    await page.waitForTimeout(200)
     const tableBox = await page.locator('.rte-prosemirror table').first().boundingBox()
     const firstHeaderBox = await page.locator('.rte-prosemirror th').first().boundingBox()
     if (tableBox && firstHeaderBox) {
@@ -115,6 +123,8 @@ try {
     check('重置列宽移除 colwidth', !(await editorHtml()).includes('data-colwidth'))
 
     await clickCell(1, 0)
+    await page.locator('.rte-prosemirror tr').nth(1).scrollIntoViewIfNeeded()
+    await page.waitForTimeout(200)
     const row2 = await page.locator('.rte-prosemirror tr').nth(1).boundingBox()
     if (row2) {
       const y = row2.y + row2.height - 1
@@ -133,6 +143,19 @@ try {
     await page.locator('.rte-table-panel button', { hasText: '应用行高' }).click()
     await page.waitForTimeout(200)
     check('行高数值输入 120px', (await editorHtml()).includes('height: 120px'), '')
+
+    await page.locator('input[aria-label="行高"]').fill('10')
+    await page.locator('.rte-table-panel button', { hasText: '应用行高' }).click()
+    await page.waitForTimeout(200)
+    check('行高下限钳制 24px', (await editorHtml()).includes('height: 24px'), (await editorHtml()).match(/height:\s*\d+px/)?.[0] || '')
+    await page.locator('input[aria-label="行高"]').fill('999')
+    await page.locator('.rte-table-panel button', { hasText: '应用行高' }).click()
+    await page.waitForTimeout(200)
+    check('行高上限钳制 800px', (await editorHtml()).includes('height: 800px'), (await editorHtml()).match(/height:\s*\d+px/)?.[0] || '')
+    await page.locator('input[aria-label="行高"]').fill('80')
+    await page.locator('.rte-table-panel button', { hasText: '应用行高' }).click()
+    await page.waitForTimeout(200)
+
 
     await clickCell(1, 0)
     await applySwatch('浅黄', 'cell')
@@ -194,6 +217,8 @@ try {
     check('单格时合并按钮禁用', await page.locator('.rte-table-panel button', { hasText: '合并单元格' }).isDisabled())
     await applySwatch('浅黄', 'cell')
     await clickCell(1, 0)
+    await page.locator('.rte-prosemirror th').first().scrollIntoViewIfNeeded()
+    await page.waitForTimeout(200)
     const headerBox = await page.locator('.rte-prosemirror th').first().boundingBox()
     if (headerBox) {
       const edgeX = headerBox.x + headerBox.width - 1
@@ -219,13 +244,13 @@ try {
     await page.locator('.footer-actions button.a-btn-primary').click()
     await page.waitForTimeout(2500)
 
-    const published = await api('/public/pages/' + slug)
+    const published = { body: ((await api('/products/admin/list')).body || []).find((item) => item.id === productId) }
     const publicHtml = published.body?.contentHtml || ''
     check('存储保留列宽', publicHtml.includes('width=') || publicHtml.includes('data-colwidth'), publicHtml.slice(0, 120))
     check('非法背景样式被剔除（存储层）', !publicHtml.includes('javascript:'), publicHtml.slice(0, 120))
 
-    await page.goto(BASE + '/about/' + slug, { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('.yq-prose table', { timeout: 15000 })
+    await page.goto(BASE + '/products/' + mainCategory.slug + '/' + productSlug, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.product-content .yq-prose table', { timeout: 15000 })
     const publicCell = await page.locator('.yq-prose td').first().evaluate((el) => getComputedStyle(el).backgroundColor)
     const publicRowHeight = await page.locator('.yq-prose tr').nth(1).evaluate((el) => el.getAttribute('style') || '')
     check('前台渲染单元格背景', publicCell !== 'rgba(0, 0, 0, 0)', publicCell)
@@ -235,8 +260,8 @@ try {
     check('前台表格字号 16px', (await page.locator('.yq-prose td').first().evaluate((el) => getComputedStyle(el).fontSize)) === '16px')
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(BASE + '/about/' + slug, { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('.yq-prose table', { timeout: 15000 })
+    await page.goto(BASE + '/products/' + mainCategory.slug + '/' + productSlug, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.product-content .yq-prose table', { timeout: 15000 })
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     const tableOverflow = await page.locator('.yq-prose table').first().evaluate((el) => getComputedStyle(el).display)
     check('390 页面无横向溢出', overflow <= 1, String(overflow))
@@ -246,14 +271,16 @@ try {
   }
 } finally {
   await browser.close()
-  if (pageId) {
-    const removed = await api('/admin/pages/' + pageId, { method: 'DELETE' })
+  if (productId) {
+    const removed = await api('/products/' + productId, { method: 'DELETE' })
     check('清理表格测试页面', removed.status === 200 || removed.status === 204, String(removed.status))
   }
   console.log(`\n==== 表格汇总: ${pass}/${pass + fail} 通过 ====`)
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+
+
 
 
 

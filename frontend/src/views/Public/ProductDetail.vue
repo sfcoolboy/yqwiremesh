@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="yq-main">
     <PublicHeader />
     <SubHead
@@ -117,7 +117,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import DOMPurify from 'dompurify'
+import { sanitizeHtml } from '../../utils/sanitize'
 import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
@@ -348,12 +348,7 @@ const groups = computed<SpecGroup[]>(() => {
   return result
 })
 
-const safeHtml = computed(() => {
-  const html = product.value?.contentHtml || ''
-  if (!html) return ''
-  if (typeof window === 'undefined') return html
-  return DOMPurify.sanitize(html)
-})
+const safeHtml = computed(() => sanitizeHtml(product.value?.contentHtml))
 
 const related = computed(() => {
   const list = detailData.value.allProducts.filter((p: any) => p.slug !== product.value?.slug)
@@ -482,3 +477,4 @@ useHead({
   .gallery-thumbs img { width: 60px; height: 60px; }
 }
 </style>
+

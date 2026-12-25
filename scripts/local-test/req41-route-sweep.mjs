@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
@@ -42,7 +42,7 @@ let pass = 0
 let fail = 0
 const failures = []
 
-for (const width of [1440, 390]) {
+for (const width of [1920, 1440, 390]) {
   const page = await browser.newPage({ viewport: { width, height: 900 } })
   const jsErrors = []
   page.on('pageerror', (err) => jsErrors.push(err.message))
@@ -70,3 +70,4 @@ await browser.close()
 console.log(`==== 路由回归: ${pass}/${pass + fail} 通过 ====`)
 if (fail) console.log(failures.join('\n'))
 process.exit(fail ? 1 : 0)
+
