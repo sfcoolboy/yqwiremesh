@@ -101,7 +101,7 @@
                         </option>
                       </select>
                     </td>
-                    <template v-if="m.supportAssignee">
+                    <template v-if="m.supportAssignee && form.capabilities[m.moduleCode]">
                       <td class="matrix-cell">
                         <input type="checkbox" class="a-checkbox" v-model="form.capabilities[m.moduleCode].assignable" />
                       </td>
@@ -204,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
@@ -495,6 +495,14 @@ function openClone(role: RoleDetail) {
   saveError.value = ''
   modalOpen.value = true
 }
+
+watch(modules, (list) => {
+  for (const item of list) {
+    if (!form.value.capabilities[item.moduleCode]) {
+      form.value.capabilities[item.moduleCode] = { assignable: false, requireWorkEmail: false }
+    }
+  }
+})
 
 async function save() {
   if (!form.value.roleName.trim()) {
