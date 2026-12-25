@@ -461,3 +461,19 @@
 
 
 
+
+## 17.4 左侧菜单重组、图标与选中态（2026-12-25）
+
+- 分组：概览 / 运营 / 页面 / 资源 / 系统（原「内容」改名「页面」）。
+- 运营顺序：询单管理 → 类目管理 → 产品管理 → 新闻管理。
+- 页面组（取消「页面配置」父级）：首页配置 → About页配置 → FAQ 页配置 → 其他页面文案 → 导航管理；URL 保持不变。
+- 面包屑：两级「页面 › 当前页」；角色权限弹窗分组改名「页面」，模块顺序 settings→faq→navigation→home.news。
+- 图标：12 个 SVG 为白色填充，原 <img> 在浅色侧栏上不可见。改为 <span class="a-nav-ico" :style="--icon-url"> + CSS mask-image + ackground: currentColor，16 项全部显示并随 hover/选中变色（18×18）。
+- 选中态：--nav-active-bg: #E9F1FD 浅蓝底 + #236DE9 文字 + 左侧 3px 圆角蓝条；hover 未选中用 --surface-muted。
+
+## 17.5 资料库封面与内边距（2026-12-25）
+
+- 封面：/images/docs-cover.jpg（720×960，3:4，≈110KB，纸张拼贴风）；卡片 .book-cover 3:4、object-fit: cover、hover scale(1.02)。
+- 标题：叠加封面中上部（	op:5%，左右 8%），白色 **19.5px**（原 13px×1.5）、line-height:1.15、柔和阴影；最多 3 行、行宽递增，容量按视口取 7/6/5 单位（首行≈55%、次行≈80%、第三行满宽），短名（≤第三行容量）单行居中，超长第三行省略号；	itle 保留全名。
+- 徽标：No.xxx 移到卡片底部信息行，不覆盖封面与标题。
+- 内边距：Docs.vue 去掉 <Panel flush>（flush 仅用于表格），恢复 .a-panel-body 左右 20px；.book-grid 保留自身 4px/16px 间距。

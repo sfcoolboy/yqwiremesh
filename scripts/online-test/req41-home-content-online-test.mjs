@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
@@ -64,8 +64,8 @@ try {
   check('L1.1 二级菜单父项存在', (await page.getByRole('button', { name: '页面内容管理' }).count()) === 1)
   await page.getByRole('button', { name: '页面内容管理' }).click()
   await page.waitForTimeout(300)
-  check('L1.2 子项「首页内容」存在', (await page.getByRole('link', { name: '首页内容', exact: true }).count()) === 1)
-  await page.getByRole('link', { name: '首页内容', exact: true }).click()
+  check('L1.2 子项「首页配置」存在', (await page.getByRole('link', { name: '首页配置', exact: true }).count()) === 1)
+  await page.getByRole('link', { name: '首页配置', exact: true }).click()
   await page.waitForTimeout(1800)
   const tabs = await page.locator('.block-tab').allTextContents()
   check('L1.3 9 个页签', tabs.map((t) => t.replace('•', '').trim()).length === 9, tabs.join('|'))
@@ -150,3 +150,4 @@ try {
   if (fail) console.log('失败项:', failures.join(' ; '))
   process.exit(fail ? 1 : 0)
 }
+

@@ -1,4 +1,4 @@
-/* 管理后台设计令牌（珍珠玻璃 · 仅浅色）——只作用于 .admin-shell */
+﻿/* 管理后台设计令牌（珍珠玻璃 · 仅浅色）——只作用于 .admin-shell */
 .admin-shell {
   --ink: #101418;
   --ink-muted: #596368;
@@ -9,6 +9,7 @@
   --blue: #236de9;
   --blue-hover: #1d61d5;
   --blue-soft: rgba(35, 109, 233, .1);
+  --nav-active-bg: #e9f1fd;
   --lime: #82dd2d;
   --lime-soft: rgba(130, 221, 45, .14);
   --red: #ff5a50;
@@ -82,3 +83,4 @@
   --row-h: 48px;
   --cell-px: 16px;
 }
+

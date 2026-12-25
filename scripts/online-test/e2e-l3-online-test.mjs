@@ -182,7 +182,7 @@ try {
     await salesPage.waitForURL('**/admin/dashboard', { timeout: 30000 })
     const salesMenu = await salesPage.locator('.a-rail-nav').evaluate((el) => el.textContent || '')
     check('线上 SALES 无产品管理', !salesMenu.includes('产品管理'), salesMenu.replace(/\s+/g, ' ').slice(0, 80))
-    check('线上 SALES 无页面配置', !salesMenu.includes('页面配置'))
+    check('线上 SALES 无首页配置', !salesMenu.includes('首页配置'))
     await salesPage.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
     await salesPage.waitForTimeout(1200)
     check('线上 SALES 无法进入 About 配置', !salesPage.url().includes('/admin/page-config/about'), salesPage.url())
@@ -221,5 +221,6 @@ try {
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+
 
 

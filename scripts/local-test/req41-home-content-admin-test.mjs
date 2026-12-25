@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
@@ -106,10 +106,8 @@ try {
   await page.fill('input[type=password]', 'admin123')
   await page.keyboard.press('Enter')
   await page.waitForTimeout(2500)
-  check('A1.1 页面内容管理父菜单存在', (await page.getByRole('button', { name: '页面内容管理' }).count()) === 1)
-  await page.getByRole('button', { name: '页面内容管理' }).click()
-  await page.waitForTimeout(300)
-  const homeLink = page.getByRole('link', { name: '首页内容', exact: true })
+  check('A1.1 页面组含首页配置（无页面内容管理父级）', (await page.getByRole('link', { name: '首页配置', exact: true }).count()) === 1 && (await page.getByRole('button', { name: '页面内容管理' }).count()) === 0)
+  const homeLink = page.getByRole('link', { name: '首页配置', exact: true })
   const otherLink = page.getByRole('link', { name: '其他页面文案', exact: true })
   check('A1.2 两个子菜单存在', (await homeLink.count()) === 1 && (await otherLink.count()) === 1)
   await homeLink.click()
@@ -360,3 +358,4 @@ try {
   if (fail) console.log('失败项:', failures.join(' ; '))
   process.exit(fail ? 1 : 0)
 }
+

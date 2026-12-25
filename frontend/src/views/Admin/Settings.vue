@@ -216,7 +216,7 @@ const tabs: CopyTab[] = [
     cards: [
       {
         title: '公司与联系信息',
-        desc: '公司联系信息（首页文案与图片已移到「页面内容管理 → 首页内容」）。',
+        desc: '公司联系信息（首页文案与图片已移到「页面 › 首页配置」）。',
         fields: [
           f('company.phone', '联系电话', ''),
           f('company.address', '公司地址', 'No. 229, Chengnan Industrial Park, Anping County, Hebei, China'),
@@ -489,7 +489,7 @@ const tabs: CopyTab[] = [
 const props = withDefaults(defineProps<{ onlyTab?: string }>(), { onlyTab: '' })
 const route = useRoute()
 const isAboutPage = computed(() => props.onlyTab === 'about')
-const pageTitle = computed(() => (isAboutPage.value ? 'About 页面' : '其他页面文案'))
+const pageTitle = computed(() => (isAboutPage.value ? 'About页配置' : '其他页面文案'))
 const pageDesc = computed(() => (isAboutPage.value
   ? '维护 About 主页面的标题、介绍、优势、能力与表单文案；公司数据与主图在各自模块维护'
   : '维护前台各页面的标题、说明与 SEO 文案；留空时使用页面默认值'))
@@ -613,6 +613,8 @@ onMounted(() => { load(); loadRebuild() })
   .about-links { flex-direction: column; align-items: flex-start; }
 }
 </style>
+
+
 
 
 

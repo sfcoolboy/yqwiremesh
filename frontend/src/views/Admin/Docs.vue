@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="a-page docs-page">
     <PageHeader title="资料库" desc="上传 Markdown 文件夹，图片自动归入「所有图片 → 资料库」；点击卡片阅读。">
       <button v-if="canCreate" type="button" class="a-btn a-btn-primary" :disabled="uploading" @click="pickFolder">
@@ -9,7 +9,7 @@
     <div v-if="errorMsg" class="a-error-text">{{ errorMsg }}</div>
     <div v-if="successMsg" class="a-success-text">{{ successMsg }}</div>
 
-    <Panel flush title="全部资料" :meta="`共 ${total} 份`">
+    <Panel title="全部资料" :meta="`共 ${total} 份`">
       <template #tools>
         <div class="docs-tools">
           <input
@@ -38,12 +38,12 @@
           @click="openDoc(doc)"
           @keyup.enter="openDoc(doc)"
         >
-          <span class="doc-no">No.{{ padNo(doc.seqNo) }}</span>
           <div class="book-cover">
-            <span class="book-spine"></span>
-            <span class="book-title" :title="doc.fileName">{{ doc.fileName }}</span>
+            <img class="book-cover-img" src="/images/docs-cover.jpg" alt="" loading="lazy" />
+            <span class="book-title" :title="doc.fileName"><template v-for="(line, index) in splitBookTitle(doc.fileName)" :key="index">{{ line }}<br v-if="index < splitBookTitle(doc.fileName).length - 1" /></template></span>
           </div>
           <div class="book-body">
+            <span class="doc-no">No.{{ padNo(doc.seqNo) }}</span>
             <span class="book-size">{{ formatSize(doc.fileSize) }}</span>
             <span class="book-time">{{ formatDateTime(doc.createTime) }}</span>
           </div>
@@ -94,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { hasPermission } from '../../utils/auth'
 import { api } from '../../api'
@@ -142,6 +142,55 @@ const downloadingId = ref<number | null>(null)
 
 function padNo(seqNo?: number): string {
   return seqNo ? String(seqNo).padStart(3, '0') : '---'
+}
+
+const titleCaps = ref<number[]>([4, 6, 8])
+const FULL_WIDTH = /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/
+
+function titleUnits(char: string): number {
+  if (FULL_WIDTH.test(char)) return 1
+  if (char === ' ') return 0.3
+  return 0.55
+}
+
+/** 封面标题：最多 3 行，行宽递增（首行短、次行长、第三行最长）；超出第三行用省略号。 */
+function splitBookTitle(name: string): string[] {
+  const text = (name || '').trim()
+  if (!text) return ['']
+  const caps = titleCaps.value
+  const total = [...text].reduce((sum, char) => sum + titleUnits(char), 0)
+  if (total <= caps[caps.length - 1]) return [text]
+  const lines: string[] = []
+  let index = 0
+  for (let line = 0; line < caps.length && index < text.length; line += 1) {
+    const cap = caps[line]
+    let used = 0
+    let end = index
+    while (end < text.length) {
+      const unit = titleUnits(text[end])
+      if (used + unit > cap) break
+      used += unit
+      end += 1
+    }
+    if (end === index) end = index + 1
+    lines.push(text.slice(index, end).trim())
+    index = end
+  }
+  if (index < text.length) {
+    const lastIndex = lines.length - 1
+    const last = lines[lastIndex] || ''
+    lines[lastIndex] = last.length > 1 ? last.slice(0, -1) + '…' : last + '…'
+  }
+  return lines
+}
+
+function updateTitleCaps() {
+  if (typeof window === 'undefined') return
+  const width = window.innerWidth
+  const perLine = width >= 1400 ? 7 : (width >= 1000 ? 6 : 5)
+  const first = Math.max(2, Math.round(perLine * 0.55))
+  const second = Math.max(first + 1, Math.round(perLine * 0.8))
+  titleCaps.value = [first, second, perLine]
 }
 
 function formatSize(bytes: number): string {
@@ -321,7 +370,16 @@ async function doDelete() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  await nextTick()
+  requestAnimationFrame(updateTitleCaps)
+  window.addEventListener('resize', updateTitleCaps)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateTitleCaps)
+})
 </script>
 
 <style scoped>
@@ -331,10 +389,12 @@ onMounted(load)
 .book-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: pointer; transition: box-shadow .15s, transform .15s; }
 .book-card:hover { box-shadow: var(--e1), var(--edge); transform: translateY(-1px); }
 .book-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.doc-no { position: absolute; top: 18px; left: 18px; z-index: 1; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.86); border: 1px solid var(--line); color: var(--ink-muted); font-size: 11px; font-weight: 650; }
-.book-cover { position: relative; aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; padding: 30px 16px 20px; border-radius: var(--r-sm); background: linear-gradient(150deg, #f7faff 0%, #e9f1fe 55%, #dfeafc 100%); overflow: hidden; }
-.book-spine { position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(to bottom, var(--blue), #82dd2d); opacity: .7; }
-.book-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 650; line-height: 1.5; text-align: center; word-break: break-word; }
+.doc-no { flex: none; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-muted); font-size: 10.5px; font-weight: 650; }
+.book-cover { position: relative; aspect-ratio: 3 / 4; border-radius: var(--r-sm); background: #7e94a8; overflow: hidden; }
+.book-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s ease; }
+.book-card:hover .book-cover-img { transform: scale(1.02); }
+
+.book-title { position: absolute; top: 5%; left: 8%; right: 8%; z-index: 2; color: #fff; font-size: 19.5px; font-weight: 650; line-height: 1.15; text-align: center; word-break: break-word; text-shadow: 0 1px 3px rgba(12, 26, 48, .38); pointer-events: none; }
 .book-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px 0; color: var(--ink-muted); font-size: 11.5px; }
 .card-actions { display: flex; gap: 6px; padding-top: 8px; }
 .card-actions .a-btn { flex: 1; }
@@ -347,3 +407,5 @@ onMounted(load)
   .book-body { flex-direction: column; align-items: flex-start; gap: 3px; }
 }
 </style>
+
+

@@ -154,7 +154,7 @@ try {
   // 页面配置：About 页面（原「页面管理」已下线）
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'networkidle' })
   await page.waitForTimeout(800)
-  check('About 页面配置加载', await page.locator('.about-company').count() === 1)
+  check('About页配置加载', await page.locator('.about-company').count() === 1)
   check('About 页面无页签栏', await page.locator('.copy-tab').count() === 0)
   await page.screenshot({ path: OUT + '/p2-about-page.png' })
 
@@ -201,7 +201,7 @@ try {
 
   // 390
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const [name, url] of [['产品', '/admin/products'], ['新闻', '/admin/news'], ['FAQ', '/admin/faq'], ['About 页面', '/admin/page-config/about']]) {
+  for (const [name, url] of [['产品', '/admin/products'], ['新闻', '/admin/news'], ['FAQ', '/admin/faq'], ['About页配置', '/admin/page-config/about']]) {
     await page.goto(BASE + url, { waitUntil: 'networkidle' })
     await page.waitForTimeout(500)
     check(`390 ${name}无横向滚动`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
@@ -260,4 +260,5 @@ if (fail) {
   console.log('FAILED: ' + failures.join('; '))
   process.exitCode = 1
 }
+
 

@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
@@ -30,12 +30,12 @@ try {
 
   const navText = await page.locator('.a-rail-nav').evaluate((el) => el.textContent || '')
   check('线上菜单无页面管理', !navText.includes('页面管理'))
-  check('线上菜单含 About 页面', navText.includes('About 页面'))
+  check('线上菜单含 About页配置', navText.includes('About页配置'))
 
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.about-company', { timeout: 20000 })
   await page.waitForTimeout(800)
-  check('线上 About 页面标题', (await page.locator('h1').first().innerText()).includes('About 页面'))
+  check('线上 About页配置标题', (await page.locator('h1').first().innerText()).includes('About页配置'))
   check('线上 About 无页签栏', (await page.locator('.copy-tab').count()) === 0)
   check('线上 About 字段 ≥25', (await page.locator('.a-field').count()) >= 25, String(await page.locator('.a-field').count()))
   check('线上公司数据只读 4 项', (await page.locator('.about-company-item').count()) === 4)
@@ -91,3 +91,4 @@ try {
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+

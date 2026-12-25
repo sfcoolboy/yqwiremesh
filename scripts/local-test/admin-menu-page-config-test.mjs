@@ -1,23 +1,34 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
-const BASE = process.env.SITE_BASE || 'http://localhost:5174'
+const BASE = process.env.SITE_BASE || 'http://localhost:5175'
 const OUT = 'L:/AI Project/international trade website/docs/admin-ref'
 let pass = 0
 let fail = 0
 const failures = []
-function check(name, ok, extra = '') {
+const check = (name, ok, extra = '') => {
   if (ok) { pass++; console.log(`PASS ${name}${extra ? ' ' + extra : ''}`) }
   else { fail++; failures.push(name); console.log(`FAIL ${name}${extra ? ' ' + extra : ''}`) }
 }
 mkdirSync(OUT, { recursive: true })
 
+const EXPECTED_GROUPS = ['概览', '运营', '页面', '资源', '系统']
+const OPERATION_ORDER = ['询单管理', '类目管理', '产品管理', '新闻管理']
+const PAGE_ORDER = ['首页配置', 'About页配置', 'FAQ 页配置', '其他页面文案', '导航管理']
+const PAGE_PATHS = [
+  ['/admin/content/home', '首页配置'],
+  ['/admin/page-config/about', 'About页配置'],
+  ['/admin/faq', 'FAQ 页配置'],
+  ['/admin/settings', '其他页面文案'],
+  ['/admin/navigation', '导航管理']
+]
+
 const browser = await chromium.launch({
   executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe',
-  args: ['--proxy-server=direct://', '--proxy-bypass-list=*'],
+  args: ['--proxy-server=direct://', '--proxy-bypass-list=*']
 })
 
 try {
@@ -25,93 +36,137 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push('JS ' + e.message))
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push('CONSOLE ' + m.text()) })
+  const iconResponses = []
+  page.on('response', (response) => { if (response.url().includes('/icons/')) iconResponses.push(response.status()) })
 
-  await page.goto(BASE + '/admin/login', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
   await page.fill('input[autocomplete="username"]', 'admin')
   await page.fill('input[autocomplete="current-password"]', 'admin123')
   await page.click('.a-login-form .a-btn-primary')
-  await page.waitForURL('**/admin/dashboard')
-  await page.waitForTimeout(700)
+  await page.waitForURL('**/admin/dashboard', { timeout: 30000 })
+  await page.waitForTimeout(900)
 
-  check('页面配置父菜单存在', await page.locator('.a-nav-item:has-text("页面配置")').count() === 1)
-  check('旧页面内容管理已移除', await page.locator('.a-nav-item:has-text("页面内容管理")').count() === 0)
-  check('导航/FAQ 默认收起在页面配置内', !(await page.locator('.a-nav-children').first().isVisible()))
-  await page.locator('.a-nav-item:has-text("页面配置")').first().click()
-  await page.waitForTimeout(400)
-  const children = await page.locator('.a-nav-children .a-nav-item').allTextContents()
-  check('页面配置 4 个子项', JSON.stringify(children.map((s) => s.trim())) === JSON.stringify(['导航管理', '首页内容', '其他页面文案', 'FAQ 页配置']), children.join('|'))
+  const groupTitles = (await page.locator('.a-nav-group-title').allTextContents()).map((item) => item.trim())
+  check('分组顺序 概览/运营/页面/资源/系统', JSON.stringify(groupTitles) === JSON.stringify(EXPECTED_GROUPS), groupTitles.join('|'))
 
-  await page.locator('.a-nav-children a:has-text("导航管理")').click()
-  await page.waitForTimeout(600)
-  check('导航面包屑三级', (await page.locator('.a-crumbs').innerText()).replace(/\s+/g, ' ').includes('内容 › 页面配置 › 导航管理'))
-  await page.locator('.a-nav-children a:has-text("首页内容")').click()
-  await page.waitForTimeout(600)
-  check('首页内容面包屑三级', (await page.locator('.a-crumbs').innerText()).replace(/\s+/g, ' ').includes('内容 › 页面配置 › 首页内容'))
-  await page.locator('.a-nav-children a:has-text("FAQ 页配置")').click()
-  await page.waitForTimeout(600)
-  check('FAQ 标题已改名', (await page.locator('h1').first().innerText()).includes('FAQ 页配置'))
-
-  for (const [path, title] of [['/admin/navigation', '导航管理'], ['/admin/content/home', '首页内容'], ['/admin/settings', '其他页面文案'], ['/admin/faq', 'FAQ 页配置']]) {
-    await page.goto(BASE + path, { waitUntil: 'networkidle' })
-    await page.waitForTimeout(500)
-    check(`旧地址可用 ${path}`, (await page.locator('h1').first().innerText()).includes(title), await page.locator('h1').first().innerText())
+  const groupItems = {}
+  const groups = page.locator('.a-nav-group')
+  for (let i = 0; i < await groups.count(); i += 1) {
+    const title = (await groups.nth(i).locator('.a-nav-group-title').innerText()).trim()
+    groupItems[title] = (await groups.nth(i).locator('.a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
   }
+  check('运营顺序 询单→类目→产品→新闻', JSON.stringify(groupItems['运营']) === JSON.stringify(OPERATION_ORDER), (groupItems['运营'] || []).join('|'))
+  check('页面 5 项顺序', JSON.stringify(groupItems['页面']) === JSON.stringify(PAGE_ORDER), (groupItems['页面'] || []).join('|'))
+  check('资源顺序 图片→资料库', JSON.stringify(groupItems['资源']) === JSON.stringify(['图片管理', '资料库']), (groupItems['资源'] || []).join('|'))
 
-  await page.goto(BASE + '/admin/roles', { waitUntil: 'networkidle' })
-  await page.waitForTimeout(700)
-  await page.locator('button:has-text("编辑")').first().click()
-  await page.waitForSelector('.a-modal')
-  await page.waitForTimeout(500)
-  check('权限弹窗两个分组', JSON.stringify(await page.locator('.perm-subtitle').allTextContents()) === JSON.stringify(['页面配置', '其他功能权限']))
-  const labels = await page.locator('.perm-group strong').allTextContents()
-  check('页面配置权限名称', ['导航管理', '首页内容与其他页面文案', 'FAQ 页配置', '首页展会配置'].every((x) => labels.includes(x)), labels.slice(0, 4).join('|'))
-  await page.click('.a-modal-foot .a-btn-secondary')
+  const allLabels = Object.values(groupItems).flat()
+  check('无页面配置父级', !allLabels.includes('页面配置'))
+  check('无内容分组', !groupTitles.includes('内容'))
 
-  const original = await page.evaluate(() => localStorage.getItem('yqmetals_user'))
-  async function perms(list) {
-    await page.evaluate((p) => {
-      const raw = localStorage.getItem('yqmetals_user')
-      const u = raw ? JSON.parse(raw) : {}
-      u.superAdmin = false
-      u.permissions = p
-      localStorage.setItem('yqmetals_user', JSON.stringify(u))
-    }, list)
-    await page.goto(BASE + '/admin/dashboard', { waitUntil: 'networkidle' })
-    await page.waitForTimeout(500)
-    const parent = await page.locator('.a-nav-item:has-text("页面配置")').count()
-    let names = []
-    if (parent) {
-      await page.locator('.a-nav-item:has-text("页面配置")').first().click()
-      await page.waitForTimeout(250)
-      names = (await page.locator('.a-nav-children .a-nav-item').allTextContents()).map((s) => s.trim())
+  const icons = page.locator('.a-nav-item .a-nav-ico')
+  const iconCount = await icons.count()
+  check('16 个菜单项均有图标', iconCount === 16 && allLabels.length === 16, `${iconCount}/${allLabels.length}`)
+  const iconInfo = await icons.evaluateAll((list) => list.map((el) => {
+    const style = getComputedStyle(el)
+    return {
+      mask: style.maskImage || style.webkitMaskImage || '',
+      bg: style.backgroundColor,
+      width: style.width,
+      height: style.height
     }
-    return { parent, names }
+  }))
+  check('图标全部为 mask 渲染', iconInfo.every((item) => item.mask && item.mask !== 'none'), iconInfo[0]?.mask?.slice(0, 40))
+  check('图标尺寸 18×18', iconInfo.every((item) => item.width === '18px' && item.height === '18px'), iconInfo[0]?.width)
+  check('图标颜色非白色透明', iconInfo.every((item) => item.bg !== 'rgba(0, 0, 0, 0)' && !/rgba\(255,\s*255,\s*255/.test(item.bg)), iconInfo[0]?.bg)
+  check('图标请求全部 200', iconResponses.length > 0 && iconResponses.every((status) => status === 200), iconResponses.join(','))
+
+  const active = page.locator('.a-nav-item.is-active .a-nav-label', { hasText: '数据看板' }).first()
+  check('当前项存在（数据看板）', await active.count() === 1)
+  const activeStyle = await page.locator('.a-nav-item.is-active').first().evaluate((el) => {
+    const style = getComputedStyle(el)
+    return { bg: style.backgroundColor, color: style.color, before: getComputedStyle(el, '::before').width }
+  })
+  check('选中底色浅蓝', activeStyle.bg === 'rgb(233, 241, 253)', activeStyle.bg)
+  check('选中文字品牌蓝', activeStyle.color === 'rgb(35, 109, 233)', activeStyle.color)
+  check('选中左侧蓝条', activeStyle.before === '3px', activeStyle.before)
+
+  for (const [path, title] of PAGE_PATHS) {
+    await page.goto(BASE + path, { waitUntil: 'domcontentloaded' })
+    await page.waitForTimeout(700)
+    const h1 = await page.locator('h1').first().innerText()
+    check(`旧 URL 可用：${path}`, h1.includes(title), h1.replace(/\n/g, ' '))
   }
-  const nav = await perms(['dashboard.view', 'navigation.view'])
-  check('仅导航权限只显示导航', nav.parent === 1 && nav.names.length === 1 && nav.names[0] === '导航管理')
-  const faq = await perms(['dashboard.view', 'faq.view'])
-  check('仅 FAQ 权限只显示 FAQ', faq.parent === 1 && faq.names.length === 1 && faq.names[0] === 'FAQ 页配置')
-  const settings = await perms(['dashboard.view', 'settings.view'])
-  check('仅 settings 显示两项', settings.parent === 1 && settings.names.length === 2)
-  const none = await perms(['dashboard.view'])
-  check('无权限隐藏父菜单', none.parent === 0)
-  await page.evaluate((raw) => { if (raw) localStorage.setItem('yqmetals_user', raw) }, original)
+
+  await page.goto(BASE + '/admin/content/home', { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(700)
+  const crumbs = (await page.locator('.a-crumbs').innerText()).replace(/\s+/g, ' ')
+  check('面包屑两级 页面 › 首页配置', crumbs.includes('页面 › 首页配置'), crumbs)
+  check('面包屑无页面配置', !crumbs.includes('页面配置'))
+
+  await page.goto(BASE + '/admin/roles', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.a-page', { timeout: 20000 })
+  await page.waitForTimeout(900)
+  const editButton = page.locator('button.a-btn-text', { hasText: '编辑' }).first()
+  if (await editButton.count()) {
+    await editButton.click()
+    await page.waitForTimeout(900)
+  }
+  const dialog = page.locator('[role="dialog"]')
+  const dialogText = (await dialog.count()) ? await dialog.first().innerText() : await page.locator('body').innerText()
+  const subtitles = await page.locator('.perm-subtitle').allTextContents()
+  check('权限分组名 页面', subtitles.includes('页面'), subtitles.join('|'))
+  check('权限无页面配置/页面管理', !dialogText.includes('页面配置') && !dialogText.includes('页面管理'), dialogText.slice(0, 60).replace(/\n/g, ' '))
+  const permOrder = (await page.locator('.perm-group .perm-menu strong').allTextContents()).map((item) => item.trim())
+  const pageModules = permOrder.filter((label) => ['首页/About/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置'].includes(label))
+  check('权限模块顺序 settings→faq→导航→展会', JSON.stringify(pageModules) === JSON.stringify(['首页/About/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置']), pageModules.join('|'))
+
+  const adminUser = await page.evaluate(() => JSON.parse(localStorage.getItem('yqmetals_user') || '{}'))
+  const withPermissions = async (permissions) => {
+    await page.evaluate((payload) => {
+      localStorage.setItem('yqmetals_user', JSON.stringify(payload))
+    }, { ...adminUser, superAdmin: false, permissions })
+    await page.goto(BASE + '/admin/dashboard', { waitUntil: 'domcontentloaded' })
+    await page.waitForTimeout(800)
+    return (await page.locator('.a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
+  }
+  const settingsLabels = await withPermissions(['settings.view', 'dashboard.view'])
+  check('仅 settings 权限：页面 3 项', PAGE_ORDER.filter((label) => settingsLabels.includes(label)).join('|') === '首页配置|About页配置|其他页面文案', settingsLabels.join('|'))
+  check('仅 settings 权限：无导航/FAQ', !settingsLabels.includes('导航管理') && !settingsLabels.includes('FAQ 页配置'))
+  const navLabels = await withPermissions(['navigation.view', 'dashboard.view'])
+  check('仅导航权限：只显示导航管理', navLabels.includes('导航管理') && !navLabels.includes('首页配置'), navLabels.join('|'))
+  const faqLabels = await withPermissions(['faq.view', 'dashboard.view'])
+  check('仅 FAQ 权限：只显示 FAQ 页配置', faqLabels.includes('FAQ 页配置') && !faqLabels.includes('首页配置'), faqLabels.join('|'))
+  const catLabels = await withPermissions(['category.view', 'dashboard.view'])
+  check('仅类目权限：类目管理在运营', catLabels.includes('类目管理'), catLabels.join('|'))
+
+  await page.evaluate((payload) => localStorage.setItem('yqmetals_user', JSON.stringify(payload)), adminUser)
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(BASE + '/admin/dashboard', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/dashboard', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
-  check('390 无横向滚动', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-  check('菜单用例无 JS / 控制台错误', errors.length === 0, errors.slice(0, 2).join(' | '))
-} catch (err) {
-  console.log('EXCEPTION ' + err.message)
-  fail++
-  failures.push('exception: ' + err.message)
+  await page.locator('.a-topbar-toggle').click()
+  await page.waitForTimeout(500)
+  const drawerLabels = (await page.locator('.a-rail-nav .a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
+  const drawerIcons = await page.locator('.a-rail-nav .a-nav-ico').count()
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  check('390 抽屉 16 项可用', drawerLabels.length === 16, String(drawerLabels.length))
+  check('390 抽屉图标 16 个', drawerIcons === 16, String(drawerIcons))
+  check('390 无横向溢出', overflow <= 1, String(overflow))
+  await page.screenshot({ path: OUT + '/menu-flatten-390.png' })
+
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(BASE + '/admin/dashboard', { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: OUT + '/menu-flatten-1440.png' })
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: OUT + '/menu-flatten-1920.png' })
+
+  check('无 JS 错误', errors.length === 0, errors.slice(0, 2).join(' | '))
 } finally {
   await browser.close()
+  console.log(`\n==== 菜单专项: ${pass}/${pass + fail} 通过 ====`)
+  if (failures.length) console.log('失败：' + failures.join(' / '))
+  if (fail > 0) process.exitCode = 1
 }
 
-console.log(`==== 汇总: ${pass}/${pass + fail} ====`)
-if (fail) {
-  console.log('FAILED: ' + failures.join('; '))
-  process.exitCode = 1
-}

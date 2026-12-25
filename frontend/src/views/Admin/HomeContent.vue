@@ -1,6 +1,6 @@
-<template>
+﻿<template>
   <div class="a-page">
-    <PageHeader title="首页内容" desc="按前台区块维护文案与图片；改完点「保存本区块」，前台刷新即可看到">
+    <PageHeader title="首页配置" desc="按前台区块维护文案与图片；改完点「保存本区块」，前台刷新即可看到">
       <StatusTag v-if="!canEdit" tone="neutral">只读账号，无保存权限</StatusTag>
       <button type="button" class="a-btn a-btn-secondary" @click="reload">重新加载</button>
     </PageHeader>
@@ -453,3 +453,4 @@ onBeforeUnmount(() => {
   .style-row { grid-template-columns: 1fr; }
 }
 </style>
+

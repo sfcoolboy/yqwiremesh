@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
@@ -85,9 +85,9 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1000)
   check('页面文案 1 个 h1', await page.locator('h1').count() === 1)
-  check('页面文案 8 个页签', await page.locator('.copy-tab').count() === 8)
+  check('页面文案 7 个页签', await page.locator('.copy-tab').count() === 7)
   let tabFieldsOk = 0
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 7; i++) {
     await page.locator('.copy-tab').nth(i).click()
     await page.waitForTimeout(400)
     const fields = await page.locator('.a-panel .a-field').count()
@@ -155,3 +155,4 @@ if (fail) {
   console.log('FAILED: ' + failures.join('; '))
   process.exitCode = 1
 }
+

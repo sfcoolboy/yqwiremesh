@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
@@ -132,7 +132,7 @@ try {
   await salesPage.waitForURL((url) => !url.pathname.endsWith('/admin/login'))
   await salesPage.waitForTimeout(800)
   const labels = (await salesPage.locator('.a-nav-label').allTextContents()).map((s) => s.trim())
-  check('SALES 仅看允许菜单', labels.includes('数据看板') && labels.includes('询单管理') && labels.includes('资料库') && !labels.includes('页面配置') && !labels.includes('用户管理'), labels.join('|'))
+  check('SALES 仅看允许菜单', labels.includes('数据看板') && labels.includes('询单管理') && labels.includes('资料库') && !labels.includes('首页配置') && !labels.includes('用户管理'), labels.join('|'))
   await salesPage.goto(UI + '/admin/navigation', { waitUntil: 'networkidle' })
   await salesPage.waitForTimeout(600)
   check('SALES 无法进入导航管理', !salesPage.url().includes('/admin/navigation'), salesPage.url())
@@ -155,3 +155,4 @@ if (fail) {
   console.log('FAILED: ' + failures.join('; '))
   process.exitCode = 1
 }
+

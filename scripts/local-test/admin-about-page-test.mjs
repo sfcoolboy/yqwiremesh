@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
@@ -41,12 +41,12 @@ try {
 
   const navText = await page.locator('.a-rail-nav').evaluate((el) => el.textContent || '')
   check('菜单无页面管理', !navText.includes('页面管理'), navText.replace(/\n/g, ' '))
-  check('菜单含 About 页面', navText.includes('About 页面'))
+  check('菜单含 About页配置', navText.includes('About页配置'))
 
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.a-page', { timeout: 15000 })
   await page.waitForTimeout(800)
-  check('About 页标题', (await page.locator('.a-page-head h1, h1').first().innerText()).includes('About 页面'))
+  check('About页配置标题', (await page.locator('.a-page-head h1, h1').first().innerText()).includes('About页配置'))
   check('About 页无页签栏', (await page.locator('.copy-tab').count()) === 0)
   check('About 字段 ≥25', (await page.locator('.a-field').count()) >= 25, String(await page.locator('.a-field').count()))
   const aboutText = await page.locator('.a-page').innerText()
@@ -165,3 +165,4 @@ try {
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+

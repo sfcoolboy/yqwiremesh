@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="admin-shell" :class="{ 'is-mobile-open': mobileOpen }">
     <aside class="a-rail">
       <div class="a-rail-brand">
@@ -22,7 +22,7 @@
                 :aria-expanded="isOpen(item)"
                 @click="toggleGroup(item.path)"
               >
-                <img v-if="item.icon" :src="item.icon" :alt="item.label" class="a-nav-ico" />
+                <span v-if="item.icon" class="a-nav-ico" :style="{ '--icon-url': `url(${item.icon})` }" aria-hidden="true" />
                 <span class="a-nav-label">{{ item.label }}</span>
                 <span class="a-nav-caret" :class="{ 'is-open': isOpen(item) }">▾</span>
               </button>
@@ -44,7 +44,7 @@
               class="a-nav-item"
               :class="{ 'is-active': isActive(item.path) }"
             >
-              <img v-if="item.icon" :src="item.icon" :alt="item.label" class="a-nav-ico" />
+              <span v-if="item.icon" class="a-nav-ico" :style="{ '--icon-url': `url(${item.icon})` }" aria-hidden="true" />
               <span class="a-nav-label">{{ item.label }}</span>
             </RouterLink>
           </template>
@@ -136,15 +136,18 @@ const initial = computed(() => {
 
 const menus = computed(() => ADMIN_MENUS.filter((item) => canSeeMenu(item)))
 
-const GROUP_ORDER = ['概览', '运营', '内容', '资源', '系统']
+const GROUP_ORDER = ['概览', '运营', '页面', '资源', '系统']
 const GROUP_OF: Record<string, string> = {
   '/admin/dashboard': '概览',
   '/admin/inquiries': '运营',
   '/admin/products': '运营',
   '/admin/news': '运营',
-  '/admin/categories': '内容',
-  '/admin/pages': '内容',
-  '/admin/page-config': '内容',
+  '/admin/categories': '运营',
+  '/admin/content/home': '页面',
+  '/admin/page-config/about': '页面',
+  '/admin/faq': '页面',
+  '/admin/settings': '页面',
+  '/admin/navigation': '页面',
   '/admin/image-manager': '资源',
   '/admin/docs': '资源',
   '/admin/users': '系统',
@@ -303,3 +306,5 @@ onBeforeUnmount(() => {
   closeMenu()
 })
 </script>
+
+

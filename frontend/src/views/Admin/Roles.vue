@@ -386,7 +386,7 @@ const permissionGroups = computed(() => {
   }))
 })
 
-const PAGE_CONFIG_ORDER = ['navigation.view', 'settings.view', 'faq.view', 'home.news.view']
+const PAGE_CONFIG_ORDER = ['settings.view', 'faq.view', 'navigation.view', 'home.news.view']
 const PAGE_CONFIG_LABELS: Record<string, string> = {
   'navigation.view': '导航管理',
   'settings.view': '首页/About/其他页面文案',
@@ -407,7 +407,7 @@ const pageConfigGroups = computed(() =>
 const permissionSections = computed(() => {
   const others = permissionGroups.value.filter((group) => !PAGE_CONFIG_ORDER.includes(group.menu.permissionCode) && group.menu.permissionCode !== 'page.view')
   return [
-    { title: '页面配置', groups: pageConfigGroups.value },
+    { title: '页面', groups: pageConfigGroups.value },
     { title: '其他功能权限', groups: others },
   ].filter((section) => section.groups.length > 0)
 })
@@ -584,4 +584,5 @@ onMounted(load)
 .perm-view-child { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); line-height: 1.8; }
 .perm-view-child input { margin: 0; }
 </style>
+
 
