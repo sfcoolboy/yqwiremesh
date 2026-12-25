@@ -55,7 +55,7 @@ try {
   await page.fill('input[autocomplete="current-password"]', 'admin123')
   await page.click('.a-login-form .a-btn-primary')
   await page.waitForURL('**/admin/dashboard', { timeout: 30000 })
-  await page.waitForTimeout(1200)
+  await page.waitForTimeout(3500)
 
   const traffic = page.locator('.chart-section').first()
   const trendCards = traffic.locator('.trend-card')
