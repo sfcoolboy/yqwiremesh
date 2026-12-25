@@ -370,3 +370,9 @@
 - **批次 1 字号**：已上线 `b74e8bd`（Actions #264 绿色）；本地 40/40、编辑器 20/20、P2 31/31、路由 54/54；线上 9/9。竞品实测与偏差表已写入 `UI-INTERACTION-SPEC.md` §3.11.1 与 `ADMIN-DESIGN-SPEC.md` §17.1。
 - **批次 2 表格**：本地 `rte-table-test` **31/31**、编辑器 **21/21**、排版 40/40（两次）、P2 31/31、路由 54/54、build+prerender 通过；面板/前台截图已归档；规范见 `ADMIN-DESIGN-SPEC.md` §17.2。
 - **批次 3 About**：待执行（菜单/路由/Settings onlyTab/权限展示/残留页清理）。
+
+**上线记录（2026-12-25）**
+- 批次 1：`b74e8bd`（Actions #264），线上 `rte-typography-online-test` **9/9**。
+- 批次 2：`68e5c16`（Actions #265），线上 `rte-table-online-test` **10/10**。
+- 批次 3：`a5ab30c`（Actions #266），线上 `about-page-online-test` **20/20**；线上残留页 `REQ45-P2 页面 77610` 已备份至 `backup/req45-p2-pages-backup-*.json` 后删除，现有自定义页 0 条。
+- 本地最终回归：排版 40/40、表格 31/31、About 26/26、编辑器 21/21、P2 30/30、role 11/11、路由 54/54、build+prerender 通过。
