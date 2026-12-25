@@ -226,6 +226,23 @@
 - 前台净化：`sanitize.ts` 只保留 `color`/`background-color`/`font-size`/`text-align`/`width`/`height` 六类内联样式；`font-size` 仅接受 px 并钳制 10–72。
 - 该规范只作用于富文本正文区；全站导航、卡片、表格等非正文组件仍按各自规范。
 - 证据：`docs/competitor-ref/slocable-product-typography-{1920,1440,390}.png`、`slocable-product-typography-measured-*.json`。
+
+**竞品 / 我方三视口对照表（2026-12-25 补测）**
+
+| 项 | 竞品 1920 | 竞品 1440 | 竞品 390 | 我方 1920 | 我方 1440 | 我方 390 | 结论 |
+|---|---|---|---|---|---|---|---|
+| 正文 | 16/400 | 16/400 | 16/400 | 16/400 | 16/400 | 16/400 | 一致 |
+| H1 | 32/700 | 32/700 | 32/700 | 32/700 | 32/700 | 32/700 | 一致 |
+| H2 | 24/700 | 24/700 | 24/700 | 24/700 | 24/700 | 24/700 | 一致 |
+| H3 | 18.72/700 | 18.72/700 | 18.72/700 | 18/700 | 18/700 | 18/700 | 有意偏差：取整（用户确认） |
+| H4 | 无样本 | 无样本 | 无样本 | 16/700 | 16/700 | 16/700 | 补充规范 |
+| 表格单元格 | 16/400 | 16/400 | 16/400 | 16/400 | 16/400 | 16/400 | 一致 |
+| 行高 | normal≈1.15 | 同 | 同 | 1.75 | 1.75 | 1.75 | 有意偏差：可读性 |
+| 字体族 | Times New Roman（无样式） | 同 | 同 | 站点字体 | 同 | 同 | 有意偏差：竞品缺陷 |
+| 链接色 | 默认蓝 `#0000EE` | 同 | 同 | 品牌蓝 | 同 | 同 | 有意偏差：竞品缺陷 |
+
+> 我方数值来自 `rte-typography-test.mjs`（36/36）与线上 `rte-typography-online-test.mjs`；竞品数值来自两页实测 JSON（`crimp-free-connector-*`、`slocable-20kw30kw40kw-on-wall-dc-ev-charger-*`）。
+
 ### 3.12 首页行业应用（Industry Applications）
 
 **成果样本**：`docs/competitor-ref/home-applications-online-1440-v2.png`（线上）、`docs/admin-ref/home-applications-light-v3.png`（本地）；以 1920 视口验收。

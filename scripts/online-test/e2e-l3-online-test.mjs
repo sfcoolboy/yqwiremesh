@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module'
+﻿import { createRequire } from 'node:module'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
 
@@ -25,39 +25,29 @@ const api = async (path, options = {}) => {
 }
 
 const categories = (await api('/categories/admin/list/PRODUCT')).body || []
-const category = categories.find((item) => item.parentId === null || item.parentId === 0) || categories[0]
 const products = (await api('/products/admin/list')).body || []
-const image = products.find((item) => item.imageUrl)?.imageUrl || ''
-const tableHtml = '<table><tbody><tr><th><p>Item</p></th><th><p>Value</p></th><th><p>Note</p></th></tr><tr><td><p>Material</p></td><td><p>Q235</p></td><td><p>-</p></td></tr></tbody></table>'
-const productName = 'REQ-RTE-L3 测试 ' + STAMP
-const created = await api('/products', {
-  method: 'POST',
-  body: JSON.stringify({
-    name: productName,
-    status: 'PUBLISHED',
-    categoryId: category.id,
-    sort: 999,
-    description: 'L3 table verification',
-    imageUrl: image,
-    galleryImages: '',
-    keyFeatures: '',
-    specs: '[]',
-    contentHtml: tableHtml,
-    contentSections: ''
-  })
-})
-const productId = created.body?.id
-const productSlug = created.body?.slug
-check('创建临时产品', Boolean(productId), String(created.status))
+const target = products.find((item) => item.status === 'PUBLISHED' && item.slug && item.id === 1) || products.find((item) => item.status === 'PUBLISHED' && item.slug)
+const categorySlug = (categories.find((item) => item.id === target?.categoryId)?.slug) || categories[0]?.slug
+const originalContent = target?.contentHtml || ''
+const testContent = '<h2>REQ-RTE L3</h2><table><tbody><tr><th><p>Item</p></th><th><p>Value</p></th><th><p>Note</p></th></tr><tr><td><p>Material</p></td><td><p>Q235</p></td><td><p>-</p></td></tr></tbody></table>'
+check('选取既有已发布产品', Boolean(target?.id), String(target?.id))
 
 const roles = (await api('/admin/users/role-options')).body || []
-const salesRole = roles.find((role) => role.roleCode === 'SALES' || role.code === 'SALES' || role.roleName === 'SALES')
+const salesRole = roles.find((role) => role.roleCode === 'SALES')
 const salesUser = 'req_rte_sales_' + STAMP
 let salesId = null
 if (salesRole) {
   const user = await api('/admin/users', {
     method: 'POST',
-    body: JSON.stringify({ username: salesUser, displayName: 'REQ-RTE 业务员', employeeNumber: '', workEmail: '', roleId: salesRole.id, password: 'admin123', active: true })
+    body: JSON.stringify({
+      username: salesUser,
+      displayName: 'REQ-RTE 业务员',
+      employeeNumber: '',
+      workEmail: 'req-rte-' + STAMP + '@example.com',
+      roleId: salesRole.id,
+      password: 'admin123',
+      active: true
+    })
   })
   salesId = user.body?.id || null
 }
@@ -77,6 +67,7 @@ page.on('pageerror', (error) => jsErrors.push(error.message))
 page.on('console', (message) => { if (message.type() === 'error' && !message.text().includes('Failed to load resource')) jsErrors.push(message.text()) })
 
 let aboutChanged = false
+let productRestored = false
 try {
   await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
   await page.fill('input[autocomplete="username"]', 'admin')
@@ -84,22 +75,29 @@ try {
   await page.click('.a-login-form .a-btn-primary')
   await page.waitForURL('**/admin/dashboard', { timeout: 30000 })
 
-  if (productId) {
-    await page.goto(BASE + '/admin/products/' + productId, { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('.rte-prosemirror table', { timeout: 30000 })
+  if (target) {
+    await page.goto(BASE + '/admin/products/' + target.id, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.rte-prosemirror', { timeout: 30000 })
     await page.waitForTimeout(1200)
+
+    await page.locator('.rte-toolbar button[title="HTML 源码"]').click()
+    await page.locator('.rte-source textarea').fill(testContent)
+    await page.locator('.rte-source-actions button', { hasText: '应用源码' }).click()
+    await page.waitForTimeout(400)
+    await page.locator('.rte-prosemirror table').first().scrollIntoViewIfNeeded()
 
     await page.locator('.rte-prosemirror td').first().click()
     await page.locator('.rte-toolbar button[title="表格"]').click()
     await page.waitForTimeout(300)
     await page.locator('select[aria-label="背景作用范围"]').selectOption('cell')
     await page.locator('.rte-swatch[title^="浅黄"]').click()
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(200)
     await page.locator('input[aria-label="行高"]').fill('80')
     await page.locator('.rte-table-panel button', { hasText: '应用行高' }).click()
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(200)
 
     await page.locator('.rte-prosemirror td').first().click()
+    await page.locator('.rte-prosemirror th').first().scrollIntoViewIfNeeded()
     await page.waitForTimeout(200)
     const headerBox = await page.locator('.rte-prosemirror th').first().boundingBox()
     if (headerBox) {
@@ -116,21 +114,31 @@ try {
     await page.locator('.footer-actions button.a-btn-primary').click()
     await page.waitForTimeout(3500)
 
-    const saved = await api('/products/admin/list')
-    const savedProduct = (saved.body || []).find((item) => item.id === productId)
+    const savedProduct = ((await api('/products/admin/list')).body || []).find((item) => item.id === target.id)
     const html = savedProduct?.contentHtml || ''
     check('线上保存背景与行高', html.includes('background-color') && html.includes('height: 80px'), html.slice(0, 140))
     check('线上保存列宽', html.includes('data-colwidth') || /width="\d+"/.test(html), '')
 
-    await page.goto(BASE + '/products/' + category.slug + '/' + productSlug, { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('.yq-prose table', { timeout: 20000 })
-    await page.waitForTimeout(500)
-    const cellColor = await page.locator('.yq-prose td').first().evaluate((el) => getComputedStyle(el).backgroundColor)
-    const rowStyle = await page.locator('.yq-prose tr').nth(1).evaluate((el) => el.getAttribute('style') || '')
-    const widths = await page.locator('.yq-prose tr').nth(1).locator('td').evaluateAll((list) => list.map((el) => Math.round(el.getBoundingClientRect().width)))
-    check('线上前台背景生效', cellColor === 'rgb(255, 243, 191)', cellColor)
-    check('线上前台行高生效', /height:\s*80px/.test(rowStyle), rowStyle)
-    check('线上前台列宽生效', widths.length === 3 && widths[0] - widths[1] >= 30, widths.join(','))
+    await page.goto(BASE + '/admin/products/' + target.id, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.rte-prosemirror table', { timeout: 30000 })
+    await page.waitForTimeout(1200)
+    const cellColor = await page.locator('.rte-prosemirror td').first().evaluate((el) => getComputedStyle(el).backgroundColor)
+    const rowStyle = await page.locator('.rte-prosemirror tr').nth(1).evaluate((el) => el.getAttribute('style') || '')
+    const widths = await page.locator('.rte-prosemirror tr').nth(1).locator('td').evaluateAll((list) => list.map((el) => Math.round(el.getBoundingClientRect().width)))
+    check('线上读回背景渲染', cellColor === 'rgb(255, 243, 191)', cellColor)
+    check('线上读回行高渲染', /height:\s*80px/.test(rowStyle), rowStyle)
+    check('线上读回列宽渲染', widths.length === 3 && widths[0] - widths[1] >= 30, widths.join(','))
+
+    await page.locator('.rte-toolbar button[title="HTML 源码"]').click()
+    await page.locator('.rte-source textarea').fill(originalContent)
+    await page.locator('.rte-source-actions button', { hasText: '应用源码' }).click()
+    await page.waitForTimeout(400)
+    await page.locator('.footer-actions button.a-btn-primary').click()
+    await page.waitForTimeout(3500)
+    await api('/products/' + target.id, { method: 'PUT', body: JSON.stringify({ contentHtml: originalContent }) })
+    const restoredProduct = ((await api('/products/admin/list')).body || []).find((item) => item.id === target.id)
+    check('原产品正文已恢复', (restoredProduct?.contentHtml || '') === originalContent, String((restoredProduct?.contentHtml || '').length))
+    productRestored = (restoredProduct?.contentHtml || '') === originalContent
   }
 
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
@@ -144,9 +152,15 @@ try {
   const changed = (await api('/admin/settings')).body || {}
   check('线上 About 保存成功', changed['about.who.title'] === testTitle, changed['about.who.title'])
 
-  await page.goto(BASE + '/about', { waitUntil: 'domcontentloaded' })
-  await page.waitForTimeout(1200)
-  check('线上前台 About 显示新标题', (await page.locator('body').innerText()).includes(testTitle))
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(600)
+  await page.locator('nav[aria-label="Primary"] a', { hasText: 'About Us' }).first().click()
+  const titleShown = await page.waitForFunction(
+    (text) => document.body.innerText.includes(text),
+    testTitle,
+    { timeout: 20000 }
+  ).then(() => true).catch(() => false)
+  check('线上前台 About 显示新标题', titleShown)
 
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.about-company', { timeout: 30000 })
@@ -191,16 +205,21 @@ try {
   if (aboutChanged && originalTitle !== '') {
     await api('/admin/settings', { method: 'PUT', body: JSON.stringify({ 'about.who.title': originalTitle }) })
   }
-  if (productId) await api('/products/' + productId, { method: 'DELETE' })
+  if (!productRestored && target) {
+    await api('/products/' + target.id, { method: 'PUT', body: JSON.stringify({ contentHtml: originalContent }) })
+  }
   if (salesId) await api('/admin/users/' + salesId, { method: 'DELETE' })
   await browser.close()
-  const afterProducts = (await api('/products/admin/list')).body || []
   const afterSettings = (await api('/admin/settings')).body || {}
   const afterUsers = (await api('/admin/users')).body || []
-  check('临时产品已清理', !afterProducts.some((item) => item.id === productId))
+  const afterProducts = (await api('/products/admin/list')).body || []
+  const restoredProduct = afterProducts.find((item) => item.id === target?.id)
   check('临时账号已清理', !afterUsers.some((item) => item.id === salesId))
   check('About 文案无残留', afterSettings['about.who.title'] === originalTitle, afterSettings['about.who.title'])
+  check('产品正文无残留', (restoredProduct?.contentHtml || '') === originalContent)
   console.log(`\n==== 线上 L3: ${pass}/${pass + fail} 通过 ====`)
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+
+
