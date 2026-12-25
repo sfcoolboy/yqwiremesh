@@ -18,7 +18,7 @@
       </div>
 
 
-    <div class="chart-section a-panel a-surface" v-if="canTraffic">
+    <div ref="visitChartSection" class="chart-section a-panel a-surface" v-if="canTraffic">
       <div class="chart-head">
         <h2 class="chart-title">
           流量统计
@@ -45,21 +45,21 @@
           v-for="d in deviceDevices"
           :key="d.key"
           :class="{ active: visitDevice === d.key }"
-          @click="visitDevice = d.key"
+          @click="selectVisitDevice(d.key)"
         >{{ d.label }}<small v-if="d.key !== 'all'"> {{ d.uv }}</small></button>
       </div>
       <div class="trend-row">
         <div class="trend-card">
           <span class="trend-label">独立访客（UV）</span>
-          <strong class="trend-value">{{ visitStats.totalUv ?? 0 }}</strong>
+          <strong class="trend-value">{{ visitUvTotal }}</strong>
         </div>
         <div class="trend-card">
           <span class="trend-label">页面浏览（PV）</span>
           <strong class="trend-value">{{ visitPvTotal }}</strong>
         </div>
         <div class="trend-card">
-          <span class="trend-label">今日独立访客</span>
-          <strong class="trend-value">{{ todayUv }}</strong>
+          <span class="trend-label">{{ visitBucketLabel }}</span>
+          <strong class="trend-value">{{ visitBucketUv }}</strong>
         </div>
       </div>
       <div v-if="visitChartType === 'line'" class="line-chart">
@@ -84,8 +84,18 @@
             v-for="(p, i) in visitPoints"
             :key="i"
             class="line-point"
+            :class="{ selected: isVisitSelected(i) }"
             :style="{ left: p.leftPercent + '%', bottom: p.bottomPercent + '%' }"
-            :title="`${visitSeries[i].label}：${visitSeries[i].uv} UV`"
+            role="button"
+            tabindex="0"
+            :aria-label="`${visitSeries[i].label} UV PV`"
+            @click="selectVisitBucket(i)"
+            @mouseenter="showVisitTooltip(i, $event)"
+            @mousemove="moveVisitTooltip"
+            @mouseleave="hideVisitTooltip"
+            @keydown.enter.prevent="selectVisitBucket(i)"
+            @focus="showVisitTooltip(i)"
+            @blur="hideVisitTooltip"
           />
         </div>
         <div class="line-labels">
@@ -98,16 +108,38 @@
         </div>
       </div>
       <div v-else class="daily-chart" :style="{ height: visitChartHeight + 'px' }">
-        <div v-for="(count, i) in visitDaily" :key="i" class="day-bar-wrap">
+        <div
+          v-for="(count, i) in visitDaily"
+          :key="i"
+          class="day-bar-wrap"
+          :class="{ selected: isVisitSelected(i) }"
+          role="button"
+          tabindex="0"
+          :aria-label="`${visitSeries[i].label} UV PV`"
+          @click="selectVisitBucket(i)"
+          @mouseenter="showVisitTooltip(i, $event)"
+          @mousemove="moveVisitTooltip"
+          @mouseleave="hideVisitTooltip"
+          @keydown.enter.prevent="selectVisitBucket(i)"
+          @focus="showVisitTooltip(i)"
+          @blur="hideVisitTooltip"
+        >
           <span class="day-bar-value">{{ count > 0 ? count : '' }}</span>
           <div
             class="day-bar"
-            :class="{ empty: count === 0 }"
+            :class="{ empty: count === 0, selected: isVisitSelected(i) }"
             :style="{ height: visitBarHeight(count) + 'px' }"
-            :title="`${visitSeries[i].label}：${count} UV`"
           />
           <span class="day-label">{{ showVisitLabel(i) ? visitSeries[i].label : '' }}</span>
         </div>
+      </div>
+      <div
+        v-if="visitTooltipData"
+        class="visit-tooltip"
+        :style="{ left: (visitTooltip?.left ?? 0) + 'px', top: (visitTooltip?.top ?? 0) + 'px' }"
+      >
+        <strong>{{ visitTooltipData.label }}</strong>
+        <span>{{ visitTooltipData.device }} · UV {{ visitTooltipData.uv }} · PV {{ visitTooltipData.pv }}</span>
       </div>
     </div>
 
@@ -439,6 +471,9 @@ const visitStats = ref<any>({})
 const visitPeriod = ref<'daily' | 'monthly'>('daily')
 const visitChartType = ref<'line' | 'bar'>('line')
 const visitDevice = ref<'all' | DeviceSource>('all')
+const visitSelectedIndex = ref<number | null>(null)
+const visitTooltip = ref<{ index: number; left: number; top: number } | null>(null)
+const visitChartSection = ref<HTMLElement | null>(null)
 
 const visitNow = new Date()
 const visitYear = ref(visitNow.getFullYear())
@@ -460,6 +495,13 @@ const visitPvTotal = computed<number>(() => {
   if (visitDevice.value === 'all') return visitStats.value.totalPv ?? 0
   const bd = visitStats.value.byDevice || {}
   return bd[visitDevice.value]?.pv ?? 0
+})
+
+// UV 总数随页签联动：按天/按月分别去重后的序列 UV 相加
+const visitUvTotal = computed<number>(() => {
+  if (visitDevice.value === 'all') return visitStats.value.totalUv ?? 0
+  const bd = visitStats.value.byDevice || {}
+  return bd[visitDevice.value]?.uv ?? 0
 })
 
 // 按所选终端过滤后的 UV 序列，"全部"取合计 UV
@@ -517,13 +559,110 @@ const showVisitLabel = (i: number) => {
   return day === 1 || day % 5 === 0 || day === visitSeries.value.length
 }
 
-const todayUv = computed(() => {
-  if (visitPeriod.value !== 'daily') return 0
+const visitTodayLabel = computed(() => {
   const now = new Date()
-  const label = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const item = (visitStats.value.series || []).find((i: any) => i.label === label)
-  return item ? item.uv ?? 0 : 0
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 })
+
+const visitDefaultIndex = computed(() => {
+  const series = (visitStats.value.series as any[]) || []
+  if (!series.length) return 0
+  const now = new Date()
+  if (visitPeriod.value === 'daily') {
+    if (visitYear.value === now.getFullYear() && visitMonth.value === now.getMonth() + 1) {
+      const todayIndex = series.findIndex((item: any) => item.label === visitTodayLabel.value)
+      if (todayIndex >= 0) return todayIndex
+    }
+    return series.length - 1
+  }
+  if (visitYear.value === now.getFullYear()) return Math.min(now.getMonth(), series.length - 1)
+  return series.length - 1
+})
+
+const visitActiveIndex = computed(() => {
+  const series = (visitStats.value.series as any[]) || []
+  if (!series.length) return 0
+  const selected = visitSelectedIndex.value ?? visitDefaultIndex.value
+  return Math.max(0, Math.min(selected, series.length - 1))
+})
+
+const visitBucketItem = computed(() => ((visitStats.value.series as any[]) || [])[visitActiveIndex.value] || null)
+const visitBucketUv = computed(() => {
+  const item = visitBucketItem.value
+  if (!item) return 0
+  return Number(visitDevice.value === 'all' ? item.uv ?? 0 : item[visitDevice.value] ?? 0)
+})
+const visitBucketLabel = computed(() => {
+  const item = visitBucketItem.value
+  if (!item) return '独立访客'
+  const raw = String(item.label || '')
+  const display = raw.replace(/-/g, '/')
+  const isDefault = visitSelectedIndex.value === null || visitSelectedIndex.value === visitDefaultIndex.value
+  if (visitPeriod.value === 'daily') {
+    if (isDefault && raw === visitTodayLabel.value) return `今日独立访客（${display}）`
+    if (isDefault) return `独立访客（${display}）`
+    return `所选日独立访客（${display}）`
+  }
+  const now = new Date()
+  if (isDefault && visitYear.value === now.getFullYear()) return `本月独立访客（${display}）`
+  if (isDefault) return `独立访客（${display}）`
+  return `所选月独立访客（${display}）`
+})
+
+const visitTooltipData = computed(() => {
+  if (!visitTooltip.value) return null
+  const item = ((visitStats.value.series as any[]) || [])[visitTooltip.value.index]
+  if (!item) return null
+  return {
+    label: String(item.label || '').replace(/-/g, '/'),
+    uv: Number(visitDevice.value === 'all' ? item.uv ?? 0 : item[visitDevice.value] ?? 0),
+    pv: Number(visitDevice.value === 'all' ? item.pv ?? 0 : item[visitDevice.value + 'Pv'] ?? 0),
+    device: visitDevice.value === 'all' ? '全部设备' : visitDevice.value === 'mobile' ? '移动端' : visitDevice.value === 'desktop' ? 'PC端' : '其他',
+  }
+})
+
+function isVisitSelected(index: number): boolean {
+  return visitSelectedIndex.value === index
+}
+
+function selectVisitBucket(index: number) {
+  visitSelectedIndex.value = visitSelectedIndex.value === index ? null : index
+  hideVisitTooltip()
+}
+
+function selectVisitDevice(device: 'all' | DeviceSource) {
+  visitDevice.value = device
+  hideVisitTooltip()
+}
+
+function showVisitTooltip(index: number, event?: MouseEvent) {
+  const section = visitChartSection.value
+  if (!section) return
+  const sectionRect = section.getBoundingClientRect()
+  const target = event?.currentTarget as HTMLElement | null
+  const targetRect = target?.getBoundingClientRect()
+  const left = event ? event.clientX - sectionRect.left : targetRect ? targetRect.left + targetRect.width / 2 - sectionRect.left : 0
+  const top = event ? event.clientY - sectionRect.top : targetRect ? targetRect.top - sectionRect.top : 0
+  visitTooltip.value = {
+    index,
+    left: Math.max(12, Math.min(left, sectionRect.width - 12)),
+    top: Math.min(Math.max(40, top), sectionRect.height - 8),
+  }
+}
+
+function moveVisitTooltip(event: MouseEvent) {
+  if (!visitTooltip.value) return
+  showVisitTooltip(visitTooltip.value.index, event)
+}
+
+function hideVisitTooltip() {
+  visitTooltip.value = null
+}
+
+function resetVisitSelection() {
+  visitSelectedIndex.value = null
+  hideVisitTooltip()
+}
 
 async function loadVisitStats() {
   try {
@@ -539,6 +678,7 @@ async function loadVisitStats() {
 
 function setVisitPeriod(p: 'daily' | 'monthly') {
   visitPeriod.value = p
+  resetVisitSelection()
   loadVisitStats()
 }
 
@@ -633,6 +773,7 @@ watch(overviewYear, () => {
 })
 
 watch([visitYear, visitMonth], () => {
+  resetVisitSelection()
   if (canTraffic.value) loadVisitStats()
 })
 
@@ -660,7 +801,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.chart-section { padding: 18px 20px; margin-bottom: 0; }
+.chart-section { position: relative; padding: 18px 20px; margin-bottom: 0; }
 .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .chart-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; color: var(--ink); }
 .month-select { width: auto; height: var(--control-h-sm); padding: 0 28px 0 9px; font-size: 12.5px; border-radius: var(--r-xs); }
@@ -671,7 +812,7 @@ onMounted(load)
 .chart-toggle button.active { background: var(--pill-bg); color: var(--ink); box-shadow: var(--e1); font-weight: 650; }
 .trend-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .trend-card { background: var(--groove-bg); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; }
-.trend-label { font-size: 11px; color: var(--ink-soft); letter-spacing: .06em; }
+.trend-label { font-size: 11px; line-height: 1.45; color: var(--ink-soft); letter-spacing: .06em; }
 .trend-value { display: block; margin-top: 4px; font-family: var(--font-mono); font-size: 26px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .trend-value.up { color: var(--leaf-text); }
 .trend-value.down { color: var(--red-text); }
@@ -683,18 +824,27 @@ onMounted(load)
 .area-stop { stop-color: var(--blue); }
 .line-stroke { stroke: var(--blue); }
 .line-points { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - 24px); }
-.line-point { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); transform: translate(-50%, 50%); box-shadow: 0 0 0 2px var(--surface-solid); }
+.line-point { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); transform: translate(-50%, 50%); box-shadow: 0 0 0 2px var(--surface-solid); cursor: pointer; }
+.line-point::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+.line-point.selected { width: 10px; height: 10px; box-shadow: 0 0 0 3px var(--blue-soft), 0 0 0 2px var(--surface-solid); }
+.line-point:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 .line-labels { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; }
 .line-label { position: absolute; transform: translateX(-50%); font-size: 9px; color: var(--ink-faint); white-space: nowrap; }
-.day-bar-wrap { flex: 1; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+.day-bar-wrap { position: relative; flex: 1; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; cursor: pointer; }
+.day-bar-wrap:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .day-bar { width: 100%; max-width: 18px; background: var(--blue); border-radius: 2px 2px 0 0; min-height: 2px; transition: height .3s; }
 .day-bar.empty { background: var(--groove-bg); }
+.day-bar.selected { outline: 2px solid var(--blue); outline-offset: 1px; }
+.day-bar-wrap.selected .day-bar-value { color: var(--blue); }
 .day-bar-value { font-size: 9px; font-weight: 600; color: var(--ink-muted); }
 .day-label { font-size: 9px; color: var(--ink-faint); white-space: nowrap; }
 .device-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .device-tabs button { height: 30px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--input-bg); font-size: 12px; color: var(--ink-muted); }
 .device-tabs button.active { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); font-weight: 600; }
 .device-tabs small { margin-left: 4px; color: var(--ink-soft); }
+.visit-tooltip { position: absolute; z-index: 5; transform: translate(-50%, -100%); min-width: 154px; padding: 8px 10px; background: var(--surface-solid); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--e2); display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+.visit-tooltip strong { font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.visit-tooltip span { font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
 .seo-list { display: flex; flex-direction: column; gap: 10px; }
 .seo-row { display: grid; grid-template-columns: 180px 1fr 56px 150px; align-items: center; gap: 12px; }
 .seo-query { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

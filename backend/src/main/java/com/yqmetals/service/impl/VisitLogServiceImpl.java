@@ -165,6 +165,7 @@ public class VisitLogServiceImpl extends ServiceImpl<VisitLogMapper, VisitLog> i
         }
 
         List<Map<String, Object>> series = new ArrayList<>();
+        int totalUv = 0;
         int totalPv = 0;
         for (String label : labels) {
             Map<String, int[]> deviceMap = byLabel.getOrDefault(label, Map.of());
@@ -175,6 +176,7 @@ public class VisitLogServiceImpl extends ServiceImpl<VisitLogMapper, VisitLog> i
             for (String dev : DEVICES) {
                 int[] arr = deviceMap.getOrDefault(dev, new int[2]);
                 item.put(dev, arr[0]);
+                item.put(dev + "Pv", arr[1]);
                 dayUv += arr[0];
                 dayPv += arr[1];
                 byDevice.get(dev)[0] += arr[0];
@@ -182,6 +184,7 @@ public class VisitLogServiceImpl extends ServiceImpl<VisitLogMapper, VisitLog> i
             }
             item.put("uv", dayUv);
             item.put("pv", dayPv);
+            totalUv += dayUv;
             totalPv += dayPv;
             series.add(item);
         }
@@ -200,7 +203,8 @@ public class VisitLogServiceImpl extends ServiceImpl<VisitLogMapper, VisitLog> i
         if (daily) {
             result.put("month", month != null ? month : today.getMonthValue());
         }
-        result.put("totalUv", baseMapper.countDistinctUv(start, end));
+        // 按当前统计粒度分别去重后累加：按天=每天 UV 相加，按月=每月 UV 相加。
+        result.put("totalUv", totalUv);
         result.put("totalPv", totalPv);
         result.put("byDevice", byDeviceOut);
         result.put("series", series);
