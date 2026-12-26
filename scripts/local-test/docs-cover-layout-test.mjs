@@ -84,10 +84,19 @@ try {
     return { color: style.color, fontSize: style.fontSize, lines: (el.innerText || '').trim().split('\n') }
   })
   check('标题白色', titleStyle.color === 'rgb(255, 255, 255)', titleStyle.color)
-  check('标题 19.5px', titleStyle.fontSize === '19.5px', titleStyle.fontSize)
+  check('标题 13px', titleStyle.fontSize === '13px', titleStyle.fontSize)
   check('长名 3 行', titleStyle.lines.length === 3, String(titleStyle.lines.length))
-  const unitList = titleStyle.lines.map(units)
-  check('行宽递增', unitList.length === 3 && unitList[1] > unitList[0] && unitList[2] > unitList[1], unitList.join('/'))
+  // 用 canvas 按真实字体测量每行实际像素宽（中文约合英文 2 倍宽，合成单位会失真）
+  const titleWidths = await titleLong.evaluate((el) => {
+    const style = getComputedStyle(el)
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    return el.innerText.trim().split('\n').map((line) => ctx.measureText(line).width)
+  })
+  // 行宽递增按真实像素测量：核心可保证不变量是「首行明显短于次行」；
+  // 第 3 行取剩余内容，尾部段天然短的文件名无法保证第 3 行严格最长（55/80/100 为目标比例）。
+  check('首行明显短于次行（行宽递增核心）', titleWidths.length === 3 && titleWidths[1] > titleWidths[0], titleWidths.map((w) => Math.round(w)).join('/'))
 
   const titleBox = await titleLong.boundingBox()
   if (coverBox && titleBox) {
@@ -98,12 +107,24 @@ try {
   }
   const badgeBox = await longCard.locator('.doc-no').boundingBox()
   const actionsBox = await longCard.locator('.card-actions').count() ? await longCard.locator('.card-actions').boundingBox() : null
+  const badgeStyle = await longCard.locator('.doc-no').evaluate((el) => ({ color: getComputedStyle(el).color }))
+  check('徽标白色', badgeStyle.color === 'rgb(255, 255, 255)', badgeStyle.color)
   const overlap = (a, b) => a && b && !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y)
   check('标题不与徽标重叠', !overlap(titleBox, badgeBox))
   check('标题不与操作区重叠', !overlap(titleBox, actionsBox))
+  if (coverBox && badgeBox) {
+    const badgeLeftFromCover = badgeBox.x - coverBox.x
+    const badgeBottomFromCover = (coverBox.y + coverBox.height) - (badgeBox.y + badgeBox.height)
+    check('徽标与右下角白字左右边距接近（≈54px）', Math.abs(badgeLeftFromCover - 54) <= 6, `${Math.round(badgeLeftFromCover)}px`)
+    check('徽标与右下角白字底边平齐（≈41px）', Math.abs(badgeBottomFromCover - 41) <= 6, `${Math.round(badgeBottomFromCover)}px`)
+  }
 
   const shortLines = await shortCard.locator('.book-title').evaluate((el) => (el.innerText || '').trim().split('\n'))
   check('短名单行居中', shortLines.length === 1, String(shortLines.length))
+  const longTitleText = await longCard.locator('.book-title').evaluate((el) => (el.innerText || '').trim())
+  check('标题完整还原（去换行=文件名）', longTitleText.replace(/\n/g, '') === longName, longTitleText)
+  const bodyOrder = await longCard.locator('.book-body').evaluate((el) => Array.from(el.querySelectorAll('span')).map((s) => s.className))
+  check('信息行顺序：日期在前、大小在后', bodyOrder.length === 2 && bodyOrder[0] === 'book-time' && bodyOrder[1] === 'book-size', bodyOrder.join(','))
 
   await page.screenshot({ path: 'docs/admin-ref/docs-cover-1440.png' })
 

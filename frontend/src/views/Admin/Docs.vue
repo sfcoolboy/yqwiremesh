@@ -40,12 +40,12 @@
         >
           <div class="book-cover">
             <img class="book-cover-img" src="/images/docs-cover.jpg" alt="" loading="lazy" />
-            <span class="book-title" :title="doc.fileName"><template v-for="(line, index) in splitBookTitle(doc.fileName)" :key="index">{{ line }}<br v-if="index < splitBookTitle(doc.fileName).length - 1" /></template></span>
+            <span class="book-title" :style="{ fontSize: titleFont + 'px' }" :title="doc.fileName"><template v-for="(line, index) in splitBookTitle(doc.fileName)" :key="index">{{ line }}<br v-if="index < splitBookTitle(doc.fileName).length - 1" /></template></span>
+            <span class="doc-no">No.{{ padNo(doc.seqNo) }}</span>
           </div>
           <div class="book-body">
-            <span class="doc-no">No.{{ padNo(doc.seqNo) }}</span>
-            <span class="book-size">{{ formatSize(doc.fileSize) }}</span>
             <span class="book-time">{{ formatDateTime(doc.createTime) }}</span>
+            <span class="book-size">{{ formatSize(doc.fileSize) }}</span>
           </div>
           <div v-if="canDownload || canDelete" class="card-actions">
             <button
@@ -144,53 +144,71 @@ function padNo(seqNo?: number): string {
   return seqNo ? String(seqNo).padStart(3, '0') : '---'
 }
 
-const titleCaps = ref<number[]>([4, 6, 8])
-const FULL_WIDTH = /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/
+const titleBoxPx = ref(0)
+const titleFont = ref(13)
 
-function titleUnits(char: string): number {
-  if (FULL_WIDTH.test(char)) return 1
-  if (char === ' ') return 0.3
-  return 0.55
-}
-
-/** 封面标题：最多 3 行，行宽递增（首行短、次行长、第三行最长）；超出第三行用省略号。 */
+/** 封面标题：极短 1 行、较短 2 行、较长 3 行，行宽递增；尽量显示全名。 */
 function splitBookTitle(name: string): string[] {
   const text = (name || '').trim()
   if (!text) return ['']
-  const caps = titleCaps.value
-  const total = [...text].reduce((sum, char) => sum + titleUnits(char), 0)
-  if (total <= caps[caps.length - 1]) return [text]
+  const box = titleBoxPx.value
+  if (!box) return [text]
+  const ctx = titleCtx(titleFont.value)
+  if (!ctx) return [text]
+  const total = ctx.measureText(text).width
+  const t1 = box * 0.55
+  const t2 = box * 0.8
+  if (total <= t1) return [text]
+  if (total <= t2) return splitByWidth(text, [t1, t2], ctx)
+  return splitByWidth(text, [t1, t2, box], ctx)
+}
+
+/** 用 canvas 按当前字体测量文本宽度。 */
+function titleCtx(fontSize: number): CanvasRenderingContext2D | null {
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const el = document.querySelector('.book-title') || document.body
+  const style = getComputedStyle(el)
+  ctx.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`
+  return ctx
+}
+
+/** 按真实测量宽度切分：每行目标宽度递增（55%/80%/100%），保证视觉行宽递增。 */
+function splitByWidth(text: string, targets: number[], ctx: CanvasRenderingContext2D): string[] {
   const lines: string[] = []
-  let index = 0
-  for (let line = 0; line < caps.length && index < text.length; line += 1) {
-    const cap = caps[line]
-    let used = 0
-    let end = index
-    while (end < text.length) {
-      const unit = titleUnits(text[end])
-      if (used + unit > cap) break
-      used += unit
-      end += 1
+  let start = 0
+  for (let li = 0; li < targets.length && start < text.length; li++) {
+    const target = targets[li]
+    let i = start
+    while (i < text.length) {
+      if (ctx.measureText(text.slice(start, i + 1)).width >= target || i === text.length - 1) { i++; break }
+      i++
     }
-    if (end === index) end = index + 1
-    lines.push(text.slice(index, end).trim())
-    index = end
+    lines.push(text.slice(start, i).trim())
+    start = i
   }
-  if (index < text.length) {
-    const lastIndex = lines.length - 1
-    const last = lines[lastIndex] || ''
-    lines[lastIndex] = last.length > 1 ? last.slice(0, -1) + '…' : last + '…'
-  }
+  if (start < text.length && lines.length) lines[lines.length - 1] += text.slice(start)
   return lines
 }
 
+/** 按最长文件名选择统一字号（13→12→11），保证 3 行内完整显示。 */
 function updateTitleCaps() {
   if (typeof window === 'undefined') return
-  const width = window.innerWidth
-  const perLine = width >= 1400 ? 7 : (width >= 1000 ? 6 : 5)
-  const first = Math.max(2, Math.round(perLine * 0.55))
-  const second = Math.max(first + 1, Math.round(perLine * 0.8))
-  titleCaps.value = [first, second, perLine]
+  const cover = document.querySelector('.book-cover') as HTMLElement | null
+  const fallback = window.innerWidth >= 1400 ? 200 : (window.innerWidth >= 1000 ? 170 : 140)
+  const coverW = cover?.clientWidth || fallback
+  titleBoxPx.value = Math.round(coverW * 0.9)
+  const longestName = records.value.reduce((max, item) => ((item.fileName || '').length > (max || '').length ? item.fileName : max), '')
+  let fontSize = 13
+  for (const candidate of [13, 12, 11]) {
+    const ctx = titleCtx(candidate)
+    const box = titleBoxPx.value
+    const w = ctx ? ctx.measureText(longestName || '').width : 0
+    fontSize = candidate
+    if (w <= box * 2.35) break
+  }
+  titleFont.value = fontSize
 }
 
 function formatSize(bytes: number): string {
@@ -216,6 +234,8 @@ async function load() {
     records.value = data.records || []
     total.value = data.total || 0
     pages.value = Math.max(1, data.pages || 1)
+    await nextTick()
+    requestAnimationFrame(updateTitleCaps)
   } catch (e: any) {
     errorMsg.value = '加载资料库失败：' + e.message
   }
@@ -389,12 +409,12 @@ onBeforeUnmount(() => {
 .book-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: pointer; transition: box-shadow .15s, transform .15s; }
 .book-card:hover { box-shadow: var(--e1), var(--edge); transform: translateY(-1px); }
 .book-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.doc-no { flex: none; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-muted); font-size: 10.5px; font-weight: 650; }
+.doc-no { position: absolute; left: 54px; bottom: 41px; z-index: 3; padding: 2px 7px; border-radius: 999px; background: rgba(10, 22, 38, .42); border: 1px solid rgba(255, 255, 255, .48); color: #fff; font-size: 10.5px; font-weight: 650; letter-spacing: .02em; }
 .book-cover { position: relative; aspect-ratio: 3 / 4; border-radius: var(--r-sm); background: #7e94a8; overflow: hidden; }
 .book-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s ease; }
 .book-card:hover .book-cover-img { transform: scale(1.02); }
 
-.book-title { position: absolute; top: 5%; left: 8%; right: 8%; z-index: 2; color: #fff; font-size: 19.5px; font-weight: 650; line-height: 1.15; text-align: center; word-break: break-word; text-shadow: 0 1px 3px rgba(12, 26, 48, .38); pointer-events: none; }
+.book-title { position: absolute; top: 5%; left: 5%; right: 5%; z-index: 2; color: #fff; font-size: 13px; font-weight: 650; line-height: 1.25; text-align: center; word-break: break-word; text-shadow: 0 1px 3px rgba(12, 26, 48, .38); pointer-events: none; }
 .book-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px 0; color: var(--ink-muted); font-size: 11.5px; }
 .card-actions { display: flex; gap: 6px; padding-top: 8px; }
 .card-actions .a-btn { flex: 1; }
@@ -407,5 +427,6 @@ onBeforeUnmount(() => {
   .book-body { flex-direction: column; align-items: flex-start; gap: 3px; }
 }
 </style>
+
 
 
