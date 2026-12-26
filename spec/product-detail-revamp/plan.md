@@ -151,3 +151,15 @@
 
 1. **CTA 口径**：按“只保留 Contact Us、宽度=描述全宽”执行（我按此理解），确认？
 2. **核心卖点样式**：改为竞品风格（单列、16px/1.6、前置 `:` 小标记、无橙框），确认？
+
+---
+
+## 14. 执行结果（2026-12-26）
+
+- 提交：`34889f9`（详情改版 + 附图/正文引用）；Actions #282 绿色；服务器 `deployed_sha=34889f9`。
+- 后端：`ImageReferenceServiceImpl` 解析 `galleryImages`（JSON）+ 产品 `contentHtml`，附图/正文图均计入引用。
+- 前端：`ProductDetail.vue` hero（page-hero `products`，1920×400）、42% 图库/1px 外框/4 缩略图/hover lens+放大窗、右列 45px 标题/黑点参数/单列卖点/描述上边框/全宽 44px Contact；`ImageManager` 新增 `products` 选项与 1920×400 提示。
+- 规范：`UI-INTERACTION-SPEC.md` §3.11.2、`ADMIN-DESIGN-SPEC.md` §17.6。
+- 本地：详情/引用 **25/25**、水印 **3/3**、路由 **81/81**、e2e **14/14**、P2 **30/30**、role **11/11**、p4b **19/19**、products **25/25**、home **11/11**。
+- 线上：详情 **16/16**（临时改产品 1 附图/卖点 + 新建 hero → 验证 → 全部恢复）、路由 **66/66**、L0 200/401/容器 Up；水印只读证据：product meta 文件 `uploads` 与 `uploads-original` MD5 不同。
+- 截图：`docs/ours-ref/req48-detail-{1440,390}.png`、`req48-detail-online-{1440,390}.png`。
