@@ -1,6 +1,7 @@
 ﻿<template>
   <div class="yq-main">
     <PublicHeader />
+    <div v-if="heroImage" class="detail-hero"><img :src="heroImage" alt="" loading="lazy" /></div>
     <SubHead
       :title="product?.name || s('productDetail.title', 'Product')"
       :crumbs="crumbs"
@@ -18,10 +19,12 @@
       <template v-else>
         <div class="detail-top">
           <div class="gallery" :class="{ 'has-thumbs': galleryImages.length > 1 }">
-            <div class="main-img">
-              <img v-if="activeImage" :src="activeImage" :alt="product.name" />
+            <div class="main-img" @mouseenter="onZoomEnter" @mousemove="onZoomMove" @mouseleave="onZoomLeave">
+              <img v-if="activeImage" ref="mainImageEl" :src="activeImage" :alt="product.name" />
               <div v-else class="img-empty" />
+              <div v-if="zoom.active" class="zoom-lens" :style="zoom.lensStyle" />
             </div>
+            <div v-if="zoom.active" class="zoom-window" :style="zoom.windowStyle" />
             <div v-if="galleryImages.length > 1" class="gallery-thumbs">
               <button
                 v-for="img in galleryImages"
@@ -29,7 +32,7 @@
                 type="button"
                 :class="{ active: activeImage === img }"
                 :aria-label="`View ${product.name} image`"
-                @click="activeImage = img"
+                @click="selectImage(img)"
               >
                 <img :src="img" :alt="product.name" loading="lazy" />
               </button>
@@ -40,12 +43,14 @@
             <h1>{{ product.name }}</h1>
             <ul v-if="heroSpecs.length" class="hero-specs">
               <li v-for="row in heroSpecs" :key="row.key">
-                <span class="hero-dot" aria-hidden="true">·</span>
+                <span class="hero-dot" aria-hidden="true" />
                 <span class="hero-spec-name">{{ row.label }}</span>
                 <span class="hero-spec-value">{{ row.value }}</span>
               </li>
             </ul>
-            <div v-if="heroDescription" class="hero-divider" />
+            <ul v-if="keyFeatures.length" class="feature-list">
+              <li v-for="feature in keyFeatures" :key="feature">{{ feature }}</li>
+            </ul>
             <p v-if="heroDescription" class="short-desc">{{ heroDescription }}</p>
             <RouterLink :to="contactLink" class="contact-btn">
               <span>{{ s('productDetail.contact', 'Contact Us') }}</span>
@@ -56,14 +61,8 @@
           </div>
         </div>
 
-        <section v-if="keyFeatures.length" class="key-features">
-          <h2>{{ s('productDetail.features.title', 'Key Features') }}</h2>
-          <ul>
-            <li v-for="feature in keyFeatures" :key="feature">
-              <span aria-hidden="true">✓</span>{{ feature }}
-            </li>
-          </ul>
-        </section>
+
+
 
         <section v-if="groups.length" class="spec-section">
           <h2>{{ s('productDetail.specs.title', 'Product Specifications') }}</h2>
@@ -206,6 +205,46 @@ const contactLink = computed(() =>
     ? `/contact?product=${encodeURIComponent(product.value.name)}#contact-form`
     : '/contact#contact-form'
 )
+const { data: heroData } = useSsrData<string | null>('productDetail.hero', async () => {
+  const data = await api.pageHeroes.getByPage('products')
+  return data && data.imageUrl ? data.imageUrl : null
+}, null)
+const heroImage = computed(() => heroData.value || '')
+
+const mainImageEl = ref<HTMLImageElement | null>(null)
+const ZOOM_SIZE = 420
+const zoom = ref({ active: false, lensStyle: {} as Record<string, string>, windowStyle: {} as Record<string, string> })
+function onZoomEnter() {
+  if (typeof window !== 'undefined' && window.innerWidth < 1200) return
+  zoom.value.active = true
+}
+function onZoomMove(event: MouseEvent) {
+  const img = mainImageEl.value
+  if (!img || !zoom.value.active) return
+  const rect = img.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const lensW = rect.width * 0.4
+  const lensH = rect.height * 0.4
+  const x = Math.max(0, Math.min(rect.width - lensW, event.clientX - rect.left - lensW / 2))
+  const y = Math.max(0, Math.min(rect.height - lensH, event.clientY - rect.top - lensH / 2))
+  const scale = ZOOM_SIZE / lensW
+  zoom.value.lensStyle = { left: x + 'px', top: y + 'px', width: lensW + 'px', height: lensH + 'px' }
+  zoom.value.windowStyle = {
+    width: ZOOM_SIZE + 'px',
+    height: ZOOM_SIZE + 'px',
+    backgroundImage: `url(${activeImage.value})`,
+    backgroundSize: `${rect.width * scale}px ${rect.height * scale}px`,
+    backgroundPosition: `${-x * scale}px ${-y * scale}px`
+  }
+}
+function onZoomLeave() {
+  zoom.value.active = false
+}
+function selectImage(image: string) {
+  activeImage.value = image
+  onZoomLeave()
+}
+
 const galleryImages = computed<string[]>(() => {
   const raw = parseJson(product.value?.galleryImages)
   const extras = Array.isArray(raw)
@@ -429,29 +468,35 @@ useHead({
 </script>
 
 <style scoped>
-.detail-top { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.detail-hero img { display: block; width: 100%; aspect-ratio: 1920 / 400; min-height: 240px; max-height: 400px; object-fit: cover; }
+.detail-top { display: grid; grid-template-columns: minmax(0, 0.84fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 .detail-missing { padding: 72px 0 96px; text-align: center; }
 .detail-missing h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
 .detail-missing p { color: var(--color-text-muted); margin-bottom: 24px; }
-.gallery { border: 1px solid #D0D0D0; background: #fff; padding: 0 0 20px; }
+.gallery { position: relative; border: 1px solid #D0D0D0; background: #fff; padding: 0 0 20px; }
 .gallery:not(.has-thumbs) { padding-bottom: 0; }
-.main-img { aspect-ratio: 1 / 1; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.main-img { position: relative; aspect-ratio: 1 / 1; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: crosshair; }
+.zoom-lens { position: absolute; border: 1px solid #eee; background: rgba(0, 162, 233, .14); pointer-events: none; z-index: 2; }
+.zoom-window { position: absolute; top: 0; left: calc(100% + 16px); z-index: 30; border: 1px solid #ddd; background-color: #fff; background-repeat: no-repeat; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); pointer-events: none; }
 .main-img img { width: 100%; height: 100%; object-fit: contain; }
 .img-empty { width: 100%; height: 100%; background: #fff; }
-.gallery-thumbs { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.gallery-thumbs { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
 .gallery-thumbs button { width: 87px; height: 87px; padding: 0; border: 1px solid #DDD; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .gallery-thumbs button.active { border-color: #00A2E9; }
 .gallery-thumbs img { width: 85px; height: 85px; object-fit: contain; display: block; }
-.info h1 { font-size: 32px; font-weight: 700; line-height: 1.3; color: var(--color-text-heading); margin-bottom: 12px; }
-.hero-specs { list-style: none; margin: 20px 0 0; padding: 0; }
-.hero-specs li { display: grid; grid-template-columns: 12px minmax(120px, max-content) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 10px; font-size: 15px; line-height: 1.6; }
-.hero-dot { color: #FF9055; font-weight: 700; line-height: 1.4; }
-.hero-spec-name { color: #797979; font-weight: 500; }
-.hero-spec-value { color: #29364E; font-weight: 600; overflow-wrap: anywhere; }
+.info h1 { font-size: 45px; font-weight: 600; line-height: 1.2; color: #505050; margin-bottom: 12px; }
+.hero-specs { list-style: none; margin: 25px 0 0; padding: 0; }
+.hero-specs li { display: grid; grid-template-columns: 8px minmax(120px, max-content) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 10px; font-size: 18px; line-height: 1.6666; }
+.hero-dot { width: 8px; height: 8px; margin-top: 12px; border-radius: 50%; background: #000; }
+.hero-spec-name { color: rgba(0, 0, 0, .5); font-weight: 400; }
+.hero-spec-value { color: #000; font-weight: 500; overflow-wrap: anywhere; }
 .hero-divider { height: 1px; background: #E5E5E5; margin: 22px 0; }
-.short-desc { font-size: 16px; line-height: 1.7; color: var(--color-text-muted); margin-bottom: 22px; }
-.contact-btn { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 200px; height: 48px; padding: 0 20px; background: #FF9055; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; box-sizing: border-box; transition: background .2s ease; }
-.contact-btn:hover { background: #F07A3C; color: #fff; }
+.feature-list { list-style: none; margin: 25px 0 0; padding: 0; }
+.feature-list li { position: relative; padding-left: 16px; font-size: 18px; line-height: 1.6666; color: #000; margin-bottom: 6px; }
+.feature-list li::before { content: ''; position: absolute; left: 0; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: #000; }
+.short-desc { margin-top: 10px; padding-top: 20px; border-top: 1px solid #ccc; font-size: 16px; line-height: 1.7; color: #000; margin-bottom: 0; }
+.contact-btn { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 44px; margin-top: 45px; padding: 0 20px; background: #FF9055; color: #fff; font-size: 18px; font-weight: 500; text-decoration: none; box-sizing: border-box; transition: background .2s ease; }
+.contact-btn:hover { background: #000; color: #fff; }
 .contact-btn svg { width: 18px; height: 18px; flex: none; }
 .key-features { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
 .key-features h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
@@ -464,12 +509,14 @@ useHead({
 .product-content > h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
 .related { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.zoom-off { display: none; }
+@media (max-width: 1199px) { .zoom-window { display: none; } }
 @media (max-width: 900px) {
   .detail-top { grid-template-columns: 1fr; gap: 24px; }
   .gallery { max-width: 100%; }
 }
 @media (max-width: 600px) {
-  .info h1 { font-size: 24px; }
+  .info h1 { font-size: 30px; }
   .hero-specs li { grid-template-columns: 12px minmax(100px, max-content) minmax(0, 1fr); gap: 8px; font-size: 14px; }
   .contact-btn { width: 100%; }
   .key-features ul { grid-template-columns: 1fr; }
@@ -477,4 +524,10 @@ useHead({
   .gallery-thumbs img { width: 60px; height: 60px; }
 }
 </style>
+
+
+
+
+
+
 

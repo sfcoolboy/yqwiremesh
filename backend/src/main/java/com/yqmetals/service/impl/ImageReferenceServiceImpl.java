@@ -54,6 +54,19 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
         }
         for (Product p : productService.list()) {
             addRef(refMap, p.getImageUrl(), "product", "产品：" + safeName(p.getName()));
+            // 附图（gallery_images 为 JSON 数组）与产品正文图片，避免被误判为未使用
+            for (String galleryUrl : parseGallery(p.getGalleryImages())) {
+                addRef(refMap, galleryUrl, "product-gallery",
+                        "产品：" + safeName(p.getName()) + "（附图）");
+            }
+            String productContent = p.getContentHtml();
+            if (productContent != null && !productContent.isBlank()) {
+                Matcher matcher = DOC_IMAGE_PATTERN.matcher(productContent);
+                while (matcher.find()) {
+                    addRef(refMap, "/uploads/" + matcher.group(1), "product-content",
+                            "产品正文：" + safeName(p.getName()));
+                }
+            }
         }
         for (Category c : categoryService.list()) {
             addRef(refMap, c.getImageUrl(), "category", "类目：" + safeName(c.getNameEn()));
@@ -91,6 +104,22 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
             return false;
         }
         return collectReferences().containsKey(filename);
+    }
+
+    /** 从 gallery_images JSON 中提取 /uploads/ 图片地址（去重，保持顺序）。 */
+    private List<String> parseGallery(String raw) {
+        List<String> result = new ArrayList<>();
+        if (raw == null || raw.isBlank()) {
+            return result;
+        }
+        Matcher matcher = DOC_IMAGE_PATTERN.matcher(raw);
+        while (matcher.find()) {
+            String url = "/uploads/" + matcher.group(1);
+            if (!result.contains(url)) {
+                result.add(url);
+            }
+        }
+        return result;
     }
 
     private void addRef(Map<String, List<Map<String, String>>> refMap,

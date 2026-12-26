@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="a-page image-page">
     <PageHeader title="图片管理" desc="统一维护工厂图片、导航 Logo、页面单图与图片库；上传后按引用位置展示。">
       <button v-if="canWatermark" type="button" class="a-btn a-btn-secondary" @click="openWatermark">水印设置</button>
@@ -174,6 +174,7 @@
               <select v-model="form.page" class="a-select">
                 <option value="home">首页大图（轮播为空时使用）</option>
                 <option value="about">About 页顶部大图</option>
+                <option value="products">产品页顶部大图（列表/详情共用）</option>
               </select>
             </label>
 
@@ -468,7 +469,9 @@ const getPageLabel = (page: string) => {
 const pageHeroHint = computed(() =>
   form.value.page === 'about'
     ? '建议 1200×900（4:3），铺满裁切，主体请居中'
-    : '建议 1920×640（宽屏 3:1），铺满裁切，主体请居中；首页轮播为空时使用'
+    : form.value.page === 'products'
+      ? '建议 1920×400（4.8:1），铺满裁切，主体请居中；用于产品详情页顶部'
+      : '建议 1920×640（宽屏 3:1），铺满裁切，主体请居中；首页轮播为空时使用'
 )
 
 
