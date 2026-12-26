@@ -39,9 +39,11 @@ try{
   const heroBox=await page.locator('.detail-hero img').boundingBox().catch(()=>null)
   check('线上 hero 显示',Boolean(heroBox),heroBox?`${Math.round(heroBox.width)}x${Math.round(heroBox.height)}`:'none')
   check('线上 hero 宽=视口',heroBox?Math.abs(heroBox.width-1440)<=2:false,heroBox?String(Math.round(heroBox.width)):'none')
-  check('线上 hero 高 560',heroBox?Math.abs(heroBox.height-560)<=2:false,heroBox?String(Math.round(heroBox.height)):'none')
+  check('线上 hero 高 360',heroBox?Math.abs(heroBox.height-360)<=2:false,heroBox?String(Math.round(heroBox.height)):'none')
   check('线上图库外框',(await page.locator('.gallery').evaluate(el=>getComputedStyle(el).borderTop)).includes('1px solid rgb(208, 208, 208)'))
   check('线上缩略图 4',(await page.locator('.gallery-thumbs button').count())===4,String(await page.locator('.gallery-thumbs button').count()))
+  const gBox=await page.locator('.gallery').boundingBox(); const tBox=await page.locator('.gallery-thumbs button').first().boundingBox()
+  check('线上缩略图左对齐留 10px',gBox&&tBox?Math.abs((tBox.x-gBox.x)-11)<=2:false,gBox&&tBox?String(Math.round(tBox.x-gBox.x)):'none')
   await page.locator('.main-img').hover(); await page.waitForTimeout(300)
   check('线上放大镜/窗',(await page.locator('.zoom-lens').count())===1&&(await page.locator('.zoom-window').count())===1)
   const info=await page.locator('.info').boundingBox(); const cta=await page.locator('.contact-btn').boundingBox()
@@ -70,5 +72,7 @@ try{
   if(failures.length) console.log('失败：'+failures.join(' / '))
   if(fail) process.exitCode=1
 }
+
+
 
 

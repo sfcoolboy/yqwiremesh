@@ -470,7 +470,7 @@ const pageHeroHint = computed(() =>
   form.value.page === 'about'
     ? '建议 1200×900（4:3），铺满裁切，主体请居中'
     : form.value.page === 'products'
-      ? '建议 1920×640（宽屏），前台全宽铺满、桌面显示高度 560（自动裁切），主体请居中；用于产品详情页顶部'
+      ? '建议 1920×640（宽屏），前台全宽铺满、桌面显示高度 360（自动裁切），主体请居中；保存后约 2–10 分钟前台更新'
       : '建议 1920×640（宽屏 3:1），铺满裁切，主体请居中；首页轮播为空时使用'
 )
 
@@ -978,3 +978,4 @@ watch(allPages, (p) => {
 @media (max-width: 900px) { .media-grid, .media-grid.is-logo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-row { flex-direction: column; gap: 10px; } .wm-module-body { padding-left: 0; } }
 @media (max-width: 560px) { .media-grid, .media-grid.is-logo { grid-template-columns: 1fr; } }
 </style>
+

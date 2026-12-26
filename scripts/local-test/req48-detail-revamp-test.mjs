@@ -76,7 +76,7 @@ try {
   const heroBox = await hero.count() ? await hero.boundingBox() : null
   check('详情页顶部大图显示', Boolean(heroBox), heroBox ? `${Math.round(heroBox.width)}x${Math.round(heroBox.height)}` : 'none')
   check('hero 宽度=视口 1440', heroBox ? Math.abs(heroBox.width - 1440) <= 2 : false, heroBox ? String(Math.round(heroBox.width)) : 'none')
-  check('hero 高度 560（略低于首页 640）', heroBox ? Math.abs(heroBox.height - 560) <= 2 : false, heroBox ? String(Math.round(heroBox.height)) : 'none')
+  check('hero 高度 360', heroBox ? Math.abs(heroBox.height - 360) <= 2 : false, heroBox ? String(Math.round(heroBox.height)) : 'none')
 
   const galleryStyle = await page.locator('.gallery').evaluate((el) => getComputedStyle(el))
   check('图库外框 1px #D0D0D0', galleryStyle.borderTopWidth === '1px' && galleryStyle.borderTopColor === 'rgb(208, 208, 208)', galleryStyle.borderTop)
@@ -85,7 +85,9 @@ try {
 
   const thumbs = page.locator('.gallery-thumbs button')
   check('缩略图 4 张', (await thumbs.count()) === 4, String(await thumbs.count()))
+  const galleryBox = await page.locator('.gallery').boundingBox()
   const thumbBox = await thumbs.first().boundingBox()
+  check('缩略图左对齐留 10px', thumbBox && galleryBox ? Math.abs((thumbBox.x - galleryBox.x) - 10 - 1) <= 2 : false, thumbBox && galleryBox ? String(Math.round(thumbBox.x - galleryBox.x)) : 'none')
   check('缩略图 85×85 外框 87', thumbBox ? Math.abs(thumbBox.width - 87) <= 2 && Math.abs(thumbBox.height - 87) <= 2 : false, thumbBox ? `${Math.round(thumbBox.width)}x${Math.round(thumbBox.height)}` : 'none')
   const activeBorder = await page.locator('.gallery-thumbs button.active').evaluate((el) => getComputedStyle(el).borderTopColor)
   check('当前缩略图蓝框', activeBorder === 'rgb(0, 162, 233)', activeBorder)
@@ -146,6 +148,7 @@ try {
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+
 
 
 

@@ -468,9 +468,9 @@ useHead({
 </script>
 
 <style scoped>
-.detail-hero img { display: block; width: 100%; height: 560px; object-fit: cover; }
-@media (max-width: 1024px) { .detail-hero img { height: 420px; } }
-@media (max-width: 768px) { .detail-hero img { height: 320px; } }
+.detail-hero img { display: block; width: 100%; height: 360px; object-fit: cover; }
+@media (max-width: 1024px) { .detail-hero img { height: 320px; } }
+@media (max-width: 768px) { .detail-hero img { height: 260px; } }
 .detail-top { display: grid; grid-template-columns: minmax(0, 0.84fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 .detail-missing { padding: 72px 0 96px; text-align: center; }
 .detail-missing h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
@@ -482,7 +482,7 @@ useHead({
 .zoom-window { position: absolute; top: 0; left: calc(100% + 16px); z-index: 30; border: 1px solid #ddd; background-color: #fff; background-repeat: no-repeat; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); pointer-events: none; }
 .main-img img { width: 100%; height: 100%; object-fit: contain; }
 .img-empty { width: 100%; height: 100%; background: #fff; }
-.gallery-thumbs { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
+.gallery-thumbs { display: flex; justify-content: flex-start; gap: 12px; margin-top: 20px; padding-left: 10px; }
 .gallery-thumbs button { width: 87px; height: 87px; padding: 0; border: 1px solid #DDD; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .gallery-thumbs button.active { border-color: #00A2E9; }
 .gallery-thumbs img { width: 85px; height: 85px; object-fit: contain; display: block; }
@@ -526,6 +526,7 @@ useHead({
   .gallery-thumbs img { width: 60px; height: 60px; }
 }
 </style>
+
 
 
 

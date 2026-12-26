@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="a-page">
     <PageHeader :title="isEdit ? '编辑产品' : '添加产品'" desc="产品基础信息、图片、分组规格与正文（正文支持插入表格）">
       <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回列表</button>
@@ -58,7 +58,7 @@
               <span class="hint">最多 3 张，主图 + 附图共 4 张缩略图</span>
             </div>
             <ImageActions :uploading="galleryUploading" :url-loading="galleryUrlLoading" :disabled="galleryItems.length >= 3" @file="onGalleryFileSelect" @picker="openPicker('gallery')" @url="onGalleryUrlConfirm" />
-            <p v-if="galleryUploading || galleryUrlLoading" class="hint">附图处理中…</p>
+            <p v-if="galleryUploading || galleryUrlLoading" class="hint">附图处理中…完成后才能保存</p>
             <div v-if="galleryItems.length" class="gallery-admin-grid">
               <div v-for="(img, index) in galleryItems" :key="img" class="gallery-admin-item">
                 <img :src="img" :alt="`详情附图 ${index + 1}`" />
@@ -66,6 +66,7 @@
               </div>
             </div>
             <p v-else class="hint">暂无附图；详情页将只显示主图。</p>
+            <p v-if="galleryItems.length && !galleryUploading && !galleryUrlLoading" class="hint">已添加 {{ galleryItems.length }}/3 张附图，保存后前台生效</p>
           </div>
         </Panel>
 
@@ -133,7 +134,7 @@
           <button type="button" class="a-btn a-btn-secondary" @click="previewVisible = true">预览</button>
           <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
           <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
-          <button type="button" class="a-btn a-btn-primary" :disabled="saving || uploadingImage || imageUrlLoading" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
+          <button type="button" class="a-btn a-btn-primary" :disabled="saving || uploadingImage || imageUrlLoading || galleryUploading || galleryUrlLoading" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
         </div>
       </template>
     </div>
@@ -872,3 +873,4 @@ onBeforeUnmount(() => {
   .preflight-list, .preview-features { grid-template-columns: 1fr; }
   .feature-edit-row { align-items: stretch; flex-direction: column; }
 }</style>
+
