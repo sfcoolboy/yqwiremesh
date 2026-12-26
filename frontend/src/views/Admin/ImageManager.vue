@@ -367,7 +367,7 @@ const canWatermark = computed(() => hasPermission('watermark.manage'))
 
 const tab = ref('factory')
 
-const ALL_PAGE_SIZE = 20
+const ALL_PAGE_SIZE = 24
 
 const factoryImages = ref<any[]>([])
 const logoImages = ref<any[]>([])
@@ -442,7 +442,7 @@ const allFilters = [
   { key: 'category', label: '类目' },
 ]
 
-const { page: factoryPage, pages: factoryPages, paged: pagedFactory, prev: factoryPrev, next: factoryNext, reset: factoryReset } = usePagination(factoryImages, 20)
+const { page: factoryPage, pages: factoryPages, paged: pagedFactory, prev: factoryPrev, next: factoryNext, reset: factoryReset } = usePagination(factoryImages, 24)
 const { page: logoPage, pages: logoPages, paged: pagedLogo, prev: logoPrev, next: logoNext, reset: logoReset } = usePagination(logoImages, 20)
 
 const modalTitle = computed(() => {
@@ -978,4 +978,5 @@ watch(allPages, (p) => {
 @media (max-width: 900px) { .media-grid, .media-grid.is-logo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-row { flex-direction: column; gap: 10px; } .wm-module-body { padding-left: 0; } }
 @media (max-width: 560px) { .media-grid, .media-grid.is-logo { grid-template-columns: 1fr; } }
 </style>
+
 
