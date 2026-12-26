@@ -75,8 +75,8 @@ try {
   const hero = page.locator('.detail-hero img')
   const heroBox = await hero.count() ? await hero.boundingBox() : null
   check('详情页顶部大图显示', Boolean(heroBox), heroBox ? `${Math.round(heroBox.width)}x${Math.round(heroBox.height)}` : 'none')
-  check('hero 比例 ≈4.8', heroBox ? Math.abs(heroBox.width / heroBox.height - 4.8) <= 0.15 : false, heroBox ? (heroBox.width / heroBox.height).toFixed(2) : 'none')
-  check('hero 高度 ≥240', heroBox ? heroBox.height >= 240 : false, heroBox ? String(Math.round(heroBox.height)) : 'none')
+  check('hero 宽度=视口 1440', heroBox ? Math.abs(heroBox.width - 1440) <= 2 : false, heroBox ? String(Math.round(heroBox.width)) : 'none')
+  check('hero 高度 560（略低于首页 640）', heroBox ? Math.abs(heroBox.height - 560) <= 2 : false, heroBox ? String(Math.round(heroBox.height)) : 'none')
 
   const galleryStyle = await page.locator('.gallery').evaluate((el) => getComputedStyle(el))
   check('图库外框 1px #D0D0D0', galleryStyle.borderTopWidth === '1px' && galleryStyle.borderTopColor === 'rgb(208, 208, 208)', galleryStyle.borderTop)
@@ -146,6 +146,7 @@ try {
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail > 0) process.exitCode = 1
 }
+
 
 
 

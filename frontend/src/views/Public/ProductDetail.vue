@@ -18,14 +18,14 @@
       <div v-else-if="!product" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
       <template v-else>
         <div class="detail-top">
-          <div class="gallery" :class="{ 'has-thumbs': galleryImages.length > 1 }">
+          <div class="gallery" :class="{ 'has-thumbs': galleryImages.length >= 1 }">
             <div class="main-img" @mouseenter="onZoomEnter" @mousemove="onZoomMove" @mouseleave="onZoomLeave">
               <img v-if="activeImage" ref="mainImageEl" :src="activeImage" :alt="product.name" />
               <div v-else class="img-empty" />
               <div v-if="zoom.active" class="zoom-lens" :style="zoom.lensStyle" />
             </div>
             <div v-if="zoom.active" class="zoom-window" :style="zoom.windowStyle" />
-            <div v-if="galleryImages.length > 1" class="gallery-thumbs">
+            <div v-if="galleryImages.length" class="gallery-thumbs">
               <button
                 v-for="img in galleryImages"
                 :key="img"
@@ -468,7 +468,9 @@ useHead({
 </script>
 
 <style scoped>
-.detail-hero img { display: block; width: 100%; aspect-ratio: 1920 / 400; min-height: 240px; max-height: 400px; object-fit: cover; }
+.detail-hero img { display: block; width: 100%; height: 560px; object-fit: cover; }
+@media (max-width: 1024px) { .detail-hero img { height: 420px; } }
+@media (max-width: 768px) { .detail-hero img { height: 320px; } }
 .detail-top { display: grid; grid-template-columns: minmax(0, 0.84fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 .detail-missing { padding: 72px 0 96px; text-align: center; }
 .detail-missing h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
@@ -524,6 +526,7 @@ useHead({
   .gallery-thumbs img { width: 60px; height: 60px; }
 }
 </style>
+
 
 
 

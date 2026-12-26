@@ -31,7 +31,8 @@ try{
   await page.waitForSelector('.detail-top',{timeout:30000}); await page.waitForTimeout(800)
   const heroBox=await page.locator('.detail-hero img').boundingBox().catch(()=>null)
   check('线上 hero 显示',Boolean(heroBox),heroBox?`${Math.round(heroBox.width)}x${Math.round(heroBox.height)}`:'none')
-  check('线上 hero ≈4.8',heroBox?Math.abs(heroBox.width/heroBox.height-4.8)<=0.15:false,heroBox?(heroBox.width/heroBox.height).toFixed(2):'none')
+  check('线上 hero 宽=视口',heroBox?Math.abs(heroBox.width-1440)<=2:false,heroBox?String(Math.round(heroBox.width)):'none')
+  check('线上 hero 高 560',heroBox?Math.abs(heroBox.height-560)<=2:false,heroBox?String(Math.round(heroBox.height)):'none')
   check('线上图库外框',(await page.locator('.gallery').evaluate(el=>getComputedStyle(el).borderTop)).includes('1px solid rgb(208, 208, 208)'))
   check('线上缩略图 4',(await page.locator('.gallery-thumbs button').count())===4,String(await page.locator('.gallery-thumbs button').count()))
   await page.locator('.main-img').hover(); await page.waitForTimeout(300)
@@ -62,3 +63,4 @@ try{
   if(failures.length) console.log('失败：'+failures.join(' / '))
   if(fail) process.exitCode=1
 }
+
