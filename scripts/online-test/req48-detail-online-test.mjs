@@ -28,7 +28,14 @@ const errors=[]; page.on('pageerror',e=>errors.push(e.message)); page.on('consol
 try{
   await page.goto(BASE+'/products',{waitUntil:'domcontentloaded'}); await page.waitForTimeout(1200)
   await page.locator('a.yq-product-card[href$="/'+target.slug+'"]').first().click()
-  await page.waitForSelector('.detail-top',{timeout:30000}); await page.waitForTimeout(800)
+  await page.waitForSelector('.detail-top',{timeout:30000})
+  await page.waitForFunction(() => {
+    const hero = document.querySelector('.detail-hero img')
+    const thumbs = document.querySelectorAll('.gallery-thumbs button').length
+    const features = document.querySelectorAll('.feature-list li').length
+    return !!hero && thumbs >= 4 && features >= 3
+  }, null, { timeout: 30000 }).catch(() => {})
+  await page.waitForTimeout(300)
   const heroBox=await page.locator('.detail-hero img').boundingBox().catch(()=>null)
   check('线上 hero 显示',Boolean(heroBox),heroBox?`${Math.round(heroBox.width)}x${Math.round(heroBox.height)}`:'none')
   check('线上 hero 宽=视口',heroBox?Math.abs(heroBox.width-1440)<=2:false,heroBox?String(Math.round(heroBox.width)):'none')
@@ -63,4 +70,5 @@ try{
   if(failures.length) console.log('失败：'+failures.join(' / '))
   if(fail) process.exitCode=1
 }
+
 
