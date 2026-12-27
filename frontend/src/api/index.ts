@@ -1,4 +1,4 @@
-const BASE = '/api'
+﻿const BASE = '/api'
 // 构建期 SSR 预渲染在 Node 环境取数，fetch 需要绝对地址；浏览器运行时用相对 /api。
 // 可通过 .env 的 VITE_SSR_API_BASE 覆盖，默认指向线上后端。
 const SSR_API_BASE = import.meta.env.VITE_SSR_API_BASE || 'https://www.yqwiremesh.com/api'
@@ -86,6 +86,34 @@ async function request<T = any>(path: string, options: RequestInit = {}): Promis
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+const CONVERTIBLE_IMAGE = /\.(webp|gif|bmp|avif|tiff?)$/i
+
+/** 浏览器端把 WebP/GIF/BMP 等后端 ImageIO 不支持的格式统一转成 JPG，避免上传报错。 */
+async function normalizeImageForUpload(file: File): Promise<File> {
+  const needsConvert =
+    file.type === 'image/webp' ||
+    file.type === 'image/gif' ||
+    file.type === 'image/bmp' ||
+    CONVERTIBLE_IMAGE.test(file.name)
+  if (!needsConvert || typeof document === 'undefined') return file
+  try {
+    const bitmap = await createImageBitmap(file)
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext('2d')
+    if (!context) return file
+    context.fillStyle = '#FFFFFF'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(bitmap, 0, 0)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+    if (!blob) return file
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg'
+    return new File([blob], name, { type: 'image/jpeg' })
+  } catch {
+    return file
+  }
+}
 export const api = {
   auth: {
     login: (data: any) =>
@@ -93,7 +121,8 @@ export const api = {
     me: () => request('/auth/me'),
   },
   upload: {
-    image: async (file: File, module?: string): Promise<any> => {
+    image: async (inputFile: File, module?: string): Promise<any> => {
+      const file = await normalizeImageForUpload(inputFile)
       if (file.size > MAX_IMAGE_UPLOAD_SIZE) {
         throw new Error(IMAGE_SIZE_LIMIT_MESSAGE)
       }
@@ -434,3 +463,4 @@ export const api = {
     adminList: () => request('/home-images/admin'),
   },
 }
+

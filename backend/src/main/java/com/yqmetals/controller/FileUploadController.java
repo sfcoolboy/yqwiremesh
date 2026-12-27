@@ -79,20 +79,29 @@ public class FileUploadController {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "File is empty"));
         }
-        String ext = getFileExtension(file.getOriginalFilename());
-        if (!isValidImageExt(ext)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Invalid request"));
-        }
         long size = file.getSize();
         if (size > MAX_FILE_SIZE) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "图片太大，请控制在3MB以内上传"));
         }
         try {
-            BufferedImage original = ImageIO.read(file.getInputStream());
-            if (original == null) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Invalid request"));
+            byte[] rawBytes = file.getBytes();
+            String detected = detectImageFormat(rawBytes);
+            if (detected == null) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "图片格式不受支持，请另存为标准 JPG/PNG/WebP 后重试"));
             }
+            if ("webp".equals(detected)) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "暂不支持 WebP 上传，请另存为 JPG 或 PNG"));
+            }
+            String ext = outputExt(detected);
+            BufferedImage original = ImageIO.read(new ByteArrayInputStream(rawBytes));
+            if (original == null) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "图片无法读取，可能已损坏或格式不受支持，请另存为标准 JPG/PNG"));
+            }
+            original = normalizeToRgb(original);
             BufferedImage processed = compress(original, ext);
             String newName = UUID.randomUUID() + "." + ext;
             byte[] bytes = encodeImage(processed, ext);
@@ -118,7 +127,9 @@ public class FileUploadController {
             if (storedBytes.length < size) result.put("compressed", "true");
             return ResponseEntity.ok(result);
         } catch (IOException e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            log.warn("图片处理失败: {}", e.getMessage());
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "图片处理失败，可能是格式不受支持或文件已损坏，请另存为标准 JPG/PNG 后重试"));
         }
     }
 
@@ -186,14 +197,22 @@ public class FileUploadController {
 
         try {
             byte[] bytes = fetchImageBytes(finalUrl);
-            String ext = getFileExtensionFromUrl(finalUrl);
-            if (!isValidImageExt(ext)) {
-                return ResponseEntity.badRequest().body(Map.of("error", "链接内容不是支持的图片格式"));
+            String detected = detectImageFormat(bytes);
+            if (detected == null) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "链接内容不是支持的图片格式，请使用 JPG/PNG"));
             }
+            if ("webp".equals(detected)) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "暂不支持 WebP，请另存为 JPG 或 PNG"));
+            }
+            String ext = outputExt(detected);
             BufferedImage original = ImageIO.read(new ByteArrayInputStream(bytes));
             if (original == null) {
-                return ResponseEntity.badRequest().body(Map.of("error", "链接内容不是有效图片"));
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "链接内容无法读取，可能已损坏，请换一张 JPG/PNG"));
             }
+            original = normalizeToRgb(original);
             BufferedImage processed = compress(original, ext);
             String newName = UUID.randomUUID() + "." + ext;
             byte[] imgBytes = encodeImage(processed, ext);
@@ -347,12 +366,59 @@ public class FileUploadController {
     }
 
     private byte[] encodeImage(BufferedImage image, String ext) throws IOException {
+        BufferedImage safe = normalizeToRgb(image);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         String format = ext.equalsIgnoreCase("png") ? "PNG" : "JPEG";
-        if (!ImageIO.write(image, format, baos)) {
+        if (!ImageIO.write(safe, format, baos)) {
             throw new IOException("Unsupported image format: " + format);
         }
         return baos.toByteArray();
+    }
+
+    /** 按文件头识别真实图片格式，避免“改扩展名”导致的编码失败。 */
+    private String detectImageFormat(byte[] b) {
+        if (b == null || b.length < 12) {
+            return null;
+        }
+        if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8) {
+            return "jpg";
+        }
+        if ((b[0] & 0xFF) == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) {
+            return "png";
+        }
+        if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F') {
+            return "gif";
+        }
+        if (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+            return "webp";
+        }
+        if (b[0] == 'B' && b[1] == 'M') {
+            return "bmp";
+        }
+        return null;
+    }
+
+    /** GIF/BMP 统一输出 JPG，PNG 保持 PNG。 */
+    private String outputExt(String detected) {
+        return "png".equals(detected) ? "png" : "jpg";
+    }
+
+    /** 统一转 RGB（白底），规避索引色/CMYK/透明通道导致 JPEG writer 失败。 */
+    private BufferedImage normalizeToRgb(BufferedImage src) {
+        if (src == null) {
+            return null;
+        }
+        if (src.getType() == BufferedImage.TYPE_INT_RGB) {
+            return src;
+        }
+        BufferedImage dst = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = dst.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, dst.getWidth(), dst.getHeight());
+        g.drawImage(src, 0, 0, null);
+        g.dispose();
+        return dst;
     }
 
     private BufferedImage scale(BufferedImage src, int tw, int th) {
