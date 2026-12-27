@@ -19,7 +19,16 @@ const png = Buffer.from(
   'base64'
 )
 const fname = u => decodeURIComponent(String(u).split('/').pop())
-const fileStatus = u => fetch(SITE + u).then(r => r.status).catch(() => 0)
+async function fileStatus(u, expect = 200) {
+  let status = 0
+  for (let i = 0; i < 8; i++) {
+    const url = SITE + u + (u.includes('?') ? '&' : '?') + 't=' + Date.now()
+    status = await fetch(url, { cache: 'no-store' }).then(r => r.status).catch(() => 0)
+    if (status === expect) break
+    await new Promise(res => setTimeout(res, 1000))
+  }
+  return status
+}
 
 async function upload(name) {
   const form = new FormData()
@@ -73,7 +82,7 @@ try {
   check('线上执行清理成功（仅目标文件）', exec.status === 200 && exec.body?.deleted === 1 && !!batchId,
     `deleted=${exec.body?.deleted} batch=${batchId}`)
 
-  check('图B已移出线上 uploads', (await fileStatus(b.body.url)) === 404)
+  check('图B已移出线上 uploads', (await fileStatus(b.body.url, 404)) === 404)
   check('草稿图A仍在线', (await fileStatus(a.body.url)) === 200)
 
   const trash = await (await fetch(API + '/admin/uploads/trash', { headers: H })).json()
