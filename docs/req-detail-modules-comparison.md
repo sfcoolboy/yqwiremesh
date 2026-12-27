@@ -28,3 +28,9 @@
 - 工艺：high 项为“竞品 3×3 vs 我方 2 行”，属已确认的 6 项上限与可编辑化差异；图片直角为截图缩放观感，CSS 实际 `border-radius: 8px` + `overflow: hidden`。
 - 包装：工具将我方截图识别为“页面列表”，因元素截图包含固定头部/相邻区块；实际 DOM 为独立 `2×3` 网格。
 - 品牌色/字体族按本站令牌，未复制竞品蓝色主题。
+
+## 线上复核（2026-12-27）
+
+- 线上 1920/1440/390 元素截图：`docs/ours-ref/req-detail-modules-online-{process,packing,installation,related-products,related-news}-{width}.png`（使用真实产品图填充 6/6/6 项）。
+- 线上实测：工艺 3 列、6:5 圆角卡片；包装 2 列、3:2；安装问答静态展开；Related Products 4 卡；Related News 2 卡；390 无横滚、H1=1。
+- 与竞品差异仅保留：竞品工艺为单张 3×3 信息图，我方为最多 6 项可配置卡片（方案已确认）；其余模块结构与比例一致。
