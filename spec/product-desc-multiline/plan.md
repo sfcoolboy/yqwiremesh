@@ -83,4 +83,5 @@
 - 本地 L1：`product-desc-multiline-test` 21/21。
 - 本地 L2：`req47-route-sweep` 84/84（26 路由 × 1920/1440/390）；e2e 14/14；`vue-tsc` 与 `vite build` 通过。
 - 本地 L3：`product-desc-l3-test` 14/14（ADMIN 改→前台→改回、SALES 越权、访客列表→详情、顶部 120px 三视口截图 `docs/ours-ref/req-desc-top-*.png`）。
-- 提交/部署/线上结果见 `FEATURE-EXECUTION-PLAN.md` 本轮记录。
+- 线上：`product-desc-multiline-online-test` **28/28**（临时两段→预渲染完成后客户端导航验证→恢复原 9 段；SEO/JSON-LD 压平；390；SALES 越权；原描述与临时账号均已恢复/删除）。
+- 提交：`d72e476`；Actions run#309 绿色；`deployed_sha=d72e476`。
