@@ -383,6 +383,17 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify({ filename, name }),
       }),
+    cleanupUnused: (olderThanHours: number, dryRun: boolean) =>
+      request('/admin/uploads/unused/batch', {
+        method: 'POST',
+        body: JSON.stringify({ olderThanHours, dryRun }),
+      }),
+    trashList: () => request('/admin/uploads/trash'),
+    restoreTrash: (batchId: string) =>
+      request('/admin/uploads/trash/restore', {
+        method: 'POST',
+        body: JSON.stringify({ batchId }),
+      }),
   },
   watermark: {
     getConfig: () => request('/admin/watermark/config'),

@@ -52,7 +52,8 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
         for (FactoryImage fi : factoryImageService.findAll()) {
             addRef(refMap, fi.getImageUrl(), factoryImageCategory(fi), factoryImageLabel(fi));
         }
-        for (Product p : productService.list()) {
+        // 使用管理员全量范围（含草稿/下线），避免未发布内容的图片被误判为“未引用”而遭删除
+        for (Product p : productService.findAllForAdmin()) {
             addRef(refMap, p.getImageUrl(), "product", "产品：" + safeName(p.getName()));
             // 附图（gallery_images 为 JSON 数组）与产品正文图片，避免被误判为未使用
             for (String galleryUrl : parseGallery(p.getGalleryImages())) {
@@ -71,7 +72,7 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
         for (Category c : categoryService.list()) {
             addRef(refMap, c.getImageUrl(), "category", "类目：" + safeName(c.getNameEn()));
         }
-        for (News n : newsService.list()) {
+        for (News n : newsService.findAllForAdmin()) {
             addRef(refMap, n.getCoverImageUrl(), "news", "新闻：" + safeName(n.getTitle()));
             // 需求16：扫描新闻正文中的图片引用，避免正文图被误判为未使用
             String content = n.getContent();

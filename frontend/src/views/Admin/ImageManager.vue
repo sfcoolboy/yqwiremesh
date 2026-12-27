@@ -109,6 +109,10 @@
     </Panel>
 
     <Panel v-if="tab === 'all'" title="所有图片" :meta="`${filteredAllImages.length} 张`">
+      <template #tools>
+        <button v-if="canDeleteFile" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="openTrash">回收站</button>
+        <button v-if="canDeleteFile" type="button" class="a-btn a-btn-danger a-btn-sm" @click="openCleanup">清理未引用图片</button>
+      </template>
       <p class="media-hint">统一图片库：标注每张图被站内哪些位置引用；未被引用的文件可删除。</p>
       <div class="chip-row">
         <button
@@ -337,6 +341,75 @@
       </div>
     </div>
 
+    <div v-if="cleanupOpen" class="a-modal-overlay" @click.self="closeCleanup">
+      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="cleanup-title">
+        <div class="a-modal-head"><h2 id="cleanup-title" class="a-modal-title">清理未引用图片</h2></div>
+        <div class="a-modal-body">
+          <p class="media-hint">仅清理未被站内任何位置引用的图片（包含草稿与下线内容中的引用）。删除后进入回收站，7 天内可恢复。</p>
+          <div class="cleanup-range">
+            <label class="a-check"><input v-model="cleanupRange" type="radio" value="48" />仅清理 48 小时前上传的（推荐）</label>
+            <label class="a-check"><input v-model="cleanupRange" type="radio" value="all" />清理全部未引用图片</label>
+          </div>
+          <div v-if="cleanupLoading" class="media-hint">正在统计…</div>
+          <template v-else-if="cleanupResult">
+            <div class="cleanup-summary">已删除 <strong>{{ cleanupResult.deleted }}</strong> 张，释放 {{ formatBytes(cleanupResult.totalBytes) }}；失败 {{ cleanupResult.failedCount || 0 }} 张。</div>
+            <p class="media-hint">可在「回收站」中恢复，或 7 天后自动清除。</p>
+            <ul v-if="cleanupResult.failed && cleanupResult.failed.length" class="cleanup-list">
+              <li v-for="f in cleanupResult.failed" :key="f.filename"><span class="cleanup-name">{{ f.filename }}</span><span class="cleanup-err">{{ f.error }}</span></li>
+            </ul>
+          </template>
+          <template v-else-if="cleanupPreview">
+            <div class="cleanup-summary">候选 <strong>{{ cleanupPreview.candidates }}</strong> 张，共 {{ formatBytes(cleanupPreview.totalBytes) }}</div>
+            <ul v-if="cleanupPreview.preview && cleanupPreview.preview.length" class="cleanup-list">
+              <li v-for="p in cleanupPreview.preview" :key="p.filename">
+                <span class="cleanup-name" :title="p.name">{{ p.name }}</span>
+                <span>{{ formatBytes(p.size) }}</span>
+              </li>
+            </ul>
+            <p v-if="cleanupPreview.candidates > (cleanupPreview.preview?.length || 0)" class="media-hint">仅展示前 {{ cleanupPreview.preview.length }} 张。</p>
+            <p v-if="!cleanupPreview.candidates" class="media-hint">没有符合条件且未被引用的图片。</p>
+          </template>
+          <div v-else-if="cleanupError" class="a-error-text">{{ cleanupError }}</div>
+        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="closeCleanup">{{ cleanupResult ? '关闭' : '取消' }}</button>
+          <button
+            v-if="!cleanupResult"
+            type="button"
+            class="a-btn a-btn-danger"
+            :disabled="cleanupLoading || cleanupExecuting || !cleanupPreview || !cleanupPreview.candidates"
+            @click="executeCleanup"
+          >{{ cleanupExecuting ? '清理中…' : '执行清理' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="trashOpen" class="a-modal-overlay" @click.self="closeTrash">
+      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="trash-title">
+        <div class="a-modal-head"><h2 id="trash-title" class="a-modal-title">图片回收站</h2></div>
+        <div class="a-modal-body">
+          <p class="media-hint">清理的图片在此保留 7 天，可随时恢复；到期自动清除。</p>
+          <div v-if="trashLoading" class="media-hint">加载中…</div>
+          <EmptyState v-else-if="!trashBatches.length" title="回收站为空" desc="清理未引用图片后会出现在这里。" />
+          <ul v-else class="trash-list">
+            <li v-for="b in trashBatches" :key="b.batchId" class="trash-item">
+              <div class="trash-meta">
+                <strong>{{ b.count }} 张 · {{ formatBytes(b.sizeBytes) }}</strong>
+                <span>{{ formatDate(b.createdAt) }} 清理，{{ formatDate(b.expiresAt) }} 到期</span>
+              </div>
+              <button type="button" class="a-btn a-btn-secondary a-btn-sm" :disabled="restoringBatch === b.batchId" @click="restoreBatch(b.batchId)">
+                {{ restoringBatch === b.batchId ? '恢复中…' : '恢复' }}
+              </button>
+            </li>
+          </ul>
+          <div v-if="trashError" class="a-error-text">{{ trashError }}</div>
+        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" @click="closeTrash">关闭</button>
+        </div>
+      </div>
+    </div>
+
     <div v-if="previewImg" class="preview-overlay" @click="previewImg = null">
       <img :src="previewImg" class="preview-full" />
     </div>
@@ -381,6 +454,19 @@ const allFileInput = ref<HTMLInputElement | null>(null)
 const unusedDeleteTarget = ref<any>(null)
 const unusedDeleting = ref(false)
 const copiedUrl = ref('')
+
+const cleanupOpen = ref(false)
+const cleanupLoading = ref(false)
+const cleanupExecuting = ref(false)
+const cleanupRange = ref('48')
+const cleanupPreview = ref<any>(null)
+const cleanupResult = ref<any>(null)
+const cleanupError = ref('')
+const trashOpen = ref(false)
+const trashLoading = ref(false)
+const trashBatches = ref<any[]>([])
+const trashError = ref('')
+const restoringBatch = ref('')
 
 const renameTarget = ref<any>(null)
 const renameName = ref('')
@@ -566,6 +652,100 @@ async function doDeleteUnused() {
     alert('删除失败: ' + err.message)
   } finally {
     unusedDeleting.value = false
+  }
+}
+
+function formatBytes(bytes: number) {
+  const value = Number(bytes) || 0
+  if (value < 1024) return value + ' B'
+  if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB'
+  return (value / 1024 / 1024).toFixed(1) + ' MB'
+}
+
+function formatDate(ts: number) {
+  if (!ts) return '-'
+  const d = new Date(ts)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+async function openCleanup() {
+  cleanupOpen.value = true
+  cleanupResult.value = null
+  cleanupError.value = ''
+  cleanupRange.value = '48'
+  await loadCleanupPreview()
+}
+
+function closeCleanup() {
+  cleanupOpen.value = false
+  cleanupPreview.value = null
+  cleanupResult.value = null
+  cleanupError.value = ''
+}
+
+async function loadCleanupPreview() {
+  cleanupLoading.value = true
+  cleanupPreview.value = null
+  cleanupError.value = ''
+  try {
+    const hours = cleanupRange.value === 'all' ? 0 : 48
+    cleanupPreview.value = await api.factoryImages.cleanupUnused(hours, true)
+  } catch (err: any) {
+    cleanupError.value = '统计失败: ' + err.message
+  } finally {
+    cleanupLoading.value = false
+  }
+}
+
+async function executeCleanup() {
+  if (!cleanupPreview.value?.candidates) return
+  cleanupExecuting.value = true
+  cleanupError.value = ''
+  try {
+    const hours = cleanupRange.value === 'all' ? 0 : 48
+    cleanupResult.value = await api.factoryImages.cleanupUnused(hours, false)
+    await loadAllImages()
+  } catch (err: any) {
+    cleanupError.value = '清理失败: ' + err.message
+  } finally {
+    cleanupExecuting.value = false
+  }
+}
+
+async function openTrash() {
+  trashOpen.value = true
+  trashError.value = ''
+  await loadTrash()
+}
+
+function closeTrash() {
+  trashOpen.value = false
+  trashBatches.value = []
+}
+
+async function loadTrash() {
+  trashLoading.value = true
+  try {
+    trashBatches.value = await api.factoryImages.trashList()
+  } catch (err: any) {
+    trashError.value = '加载回收站失败: ' + err.message
+  } finally {
+    trashLoading.value = false
+  }
+}
+
+async function restoreBatch(batchId: string) {
+  restoringBatch.value = batchId
+  trashError.value = ''
+  try {
+    await api.factoryImages.restoreTrash(batchId)
+    await loadTrash()
+    await loadAllImages()
+  } catch (err: any) {
+    trashError.value = '恢复失败: ' + err.message
+  } finally {
+    restoringBatch.value = ''
   }
 }
 
@@ -908,6 +1088,10 @@ watch(allFilter, () => {
 watch(allPages, (p) => {
   if (allPage.value > p) allPage.value = p
 })
+
+watch(cleanupRange, () => {
+  if (cleanupOpen.value && !cleanupResult.value) loadCleanupPreview()
+})
 </script>
 
 <style scoped>
@@ -941,6 +1125,16 @@ watch(allPages, (p) => {
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .chip { height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-muted); font-size: 12px; cursor: pointer; }
 .chip.active { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-weight: 650; }
+.cleanup-range { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 14px; }
+.cleanup-summary { margin-bottom: 8px; color: var(--ink); font-size: 13px; }
+.cleanup-list { max-height: 220px; margin: 4px 0 0; padding: 0; overflow: auto; list-style: none; }
+.cleanup-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--ink-muted); font-size: 12px; }
+.cleanup-name { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.cleanup-err { flex: 1; min-width: 0; color: var(--danger); text-align: right; word-break: break-all; }
+.trash-list { margin: 0; padding: 0; list-style: none; }
+.trash-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.trash-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--ink-muted); font-size: 12px; }
+.trash-meta strong { color: var(--ink); font-size: 12.5px; }
 .picker-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 .form-preview { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .form-preview img { width: 100%; min-height: 120px; max-height: 200px; object-fit: contain; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-muted); }
