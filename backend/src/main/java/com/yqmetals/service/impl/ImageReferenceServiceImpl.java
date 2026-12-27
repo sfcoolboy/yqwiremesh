@@ -71,6 +71,9 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
         }
         for (Category c : categoryService.list()) {
             addRef(refMap, c.getImageUrl(), "category", "类目：" + safeName(c.getNameEn()));
+            // 分类级产品详情模块图片（工艺流程 / 包装运输），避免被图片清理误删
+            addConfigRefs(refMap, c.getProcessSteps(), "产品详情配置：工艺", c);
+            addConfigRefs(refMap, c.getPackingItems(), "产品详情配置：包装", c);
         }
         for (News n : newsService.findAllForAdmin()) {
             addRef(refMap, n.getCoverImageUrl(), "news", "新闻：" + safeName(n.getTitle()));
@@ -121,6 +124,17 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
             }
         }
         return result;
+    }
+
+    /** 从分类详情配置 JSON 中提取 /uploads/ 图片引用。 */
+    private void addConfigRefs(Map<String, List<Map<String, String>>> refMap, String raw,
+                               String category, Category source) {
+        if (raw == null || raw.isBlank()) return;
+        Matcher matcher = DOC_IMAGE_PATTERN.matcher(raw);
+        while (matcher.find()) {
+            addRef(refMap, "/uploads/" + matcher.group(1), category,
+                    category + "：" + safeName(source.getNameEn()));
+        }
     }
 
     private void addRef(Map<String, List<Map<String, String>>> refMap,

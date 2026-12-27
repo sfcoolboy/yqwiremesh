@@ -1,0 +1,226 @@
+﻿import { createRequire } from 'node:module'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { writeFileSync, mkdirSync } from 'node:fs'
+
+const require = createRequire('D:/Program Files/codex-tools/playwright/')
+const { chromium } = require('playwright')
+const BASE = process.env.YQ_UI_BASE || 'http://localhost:5190'
+const API = process.env.YQ_API_BASE || 'http://localhost:8086/api'
+const MYSQL_BIN = 'D:/Program Files/MySQL/MySQL Server 8.0/bin'
+const mysql = (sql) => execFileSync(path.join(MYSQL_BIN, 'mysql.exe'),
+  ['-h', '127.0.0.1', '-P', '3307', '-u', 'root', 'yqmetals', '-N', '-B', '-e', sql],
+  { env: { ...process.env, MYSQL_PWD: 'Root@123456' }, encoding: 'utf8' })
+
+let pass = 0
+let fail = 0
+const failures = []
+const check = (name, ok, extra = '') => {
+  if (ok) { pass++; console.log('PASS ' + name + (extra ? ' ' + extra : '')) }
+  else { fail++; failures.push(name); console.log('FAIL ' + name + (extra ? ' ' + extra : '')) }
+}
+
+const login = await (await fetch(API + '/auth/login', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ username: 'admin', password: 'admin123' }),
+})).json()
+const H = { Authorization: 'Bearer ' + login.token }
+const HJ = { ...H, 'Content-Type': 'application/json' }
+const api = async (p, o = {}) => {
+  const r = await fetch(API + p, { ...o, headers: { ...HJ, ...(o.headers || {}) } })
+  const t = await r.text()
+  let body = null
+  try { body = t ? JSON.parse(t) : null } catch {}
+  return { status: r.status, body }
+}
+
+const cats = (await api('/categories/admin/list/PRODUCT')).body || []
+const cat = cats.find((c) => c.slug === 'steel-grating')
+const products = (await api('/products/admin/list')).body || []
+const sameCat = products.filter((p) => p.categoryId === cat.id && p.status === 'PUBLISHED')
+const otherCatProduct = products.find((p) => p.categoryId !== cat.id && p.status === 'PUBLISHED')
+if (!cat || sameCat.length < 2 || !otherCatProduct) {
+  console.log('FAIL 缺少测试所需分类/产品', JSON.stringify({ cat: cat?.id, same: sameCat.length }))
+  process.exit(1)
+}
+const primary = sameCat[0]
+const secondary = sameCat[1]
+const detailPath = (p) => `/products/${p.categorySlug || cat.slug}/${p.slug}`
+const original = (await api('/admin/categories/' + cat.id + '/detail-config')).body
+
+const tmp = 'C:/Users/Administrator/AppData/Local/Temp/deveco'
+mkdirSync(tmp, { recursive: true })
+const pngPath = tmp + '/cfg-ui.png'
+writeFileSync(pngPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'))
+
+const stamp = Date.now().toString().slice(-6)
+const SALES = 'cfg_sales_' + stamp
+let salesId = null
+let browser
+
+try {
+  browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe' })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+
+  await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
+  await page.fill('input[autocomplete="username"]', 'admin')
+  await page.fill('input[autocomplete="current-password"]', 'admin123')
+  await page.click('.a-login-form .a-btn-primary')
+  await page.waitForURL('**/admin/dashboard')
+
+  await page.goto(BASE + '/admin/products', { waitUntil: 'domcontentloaded' })
+  const row = page.locator('tr', { hasText: primary.name }).first()
+  await row.getByRole('button', { name: '详情配置' }).click()
+  await page.waitForURL('**/admin/categories/' + cat.id + '/detail-config', { timeout: 20000 })
+  check('产品行详情配置跳转到分类配置页', page.url().includes('/admin/categories/' + cat.id + '/detail-config'))
+
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: '添加工艺步骤' }).click()
+  const processCards = page.locator('.cfg-grid:not(.is-two) .cfg-card')
+  check('工艺可添加 6 项', await processCards.count() === 6, String(await processCards.count()))
+  check('第 7 项按钮禁用', await page.getByRole('button', { name: '添加工艺步骤' }).isDisabled())
+
+  for (let i = 0; i < 6; i++) {
+    const card = processCards.nth(i)
+    await card.locator('.image-file-input').setInputFiles(pngPath)
+    await page.waitForTimeout(250)
+    await card.locator('input.a-input').fill('Process Step ' + (i + 1))
+    await card.locator('textarea').fill(i < 2 ? 'Process detail ' + (i + 1) : '')
+  }
+
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: '添加包装项' }).click()
+  const packingCards = page.locator('.cfg-grid.is-two .cfg-card')
+  check('包装可添加 6 项', await packingCards.count() === 6, String(await packingCards.count()))
+  for (let i = 0; i < 6; i++) {
+    const card = packingCards.nth(i)
+    await card.locator('.image-file-input').setInputFiles(pngPath)
+    await page.waitForTimeout(250)
+    await card.locator('input.a-input').fill('Packing Item ' + (i + 1))
+    await card.locator('textarea').fill('Packing detail ' + (i + 1))
+  }
+
+  for (let i = 0; i < 10; i++) await page.getByRole('button', { name: '添加问答' }).click()
+  const faqCards = page.locator('.cfg-faq')
+  check('安装问答可添加 10 条', await faqCards.count() === 10, String(await faqCards.count()))
+  for (let i = 0; i < 10; i++) {
+    const card = faqCards.nth(i)
+    await card.locator('input.a-input').fill('Installation Q ' + (i + 1) + '?')
+    await card.locator('textarea').fill('Answer line 1 for Q' + (i + 1) + '\nAnswer line 2')
+  }
+  check('第 11 条问答按钮禁用', await page.getByRole('button', { name: '添加问答' }).isDisabled())
+
+  await page.getByRole('button', { name: '保存配置' }).click()
+  await page.waitForTimeout(1500)
+  check('保存成功提示', (await page.locator('.a-success-text').innerText()).includes('2–10 分钟'))
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(1200)
+  check('刷新后工艺 6 项', await page.locator('.cfg-grid:not(.is-two) .cfg-card').count() === 6)
+  check('刷新后包装 6 项', await page.locator('.cfg-grid.is-two .cfg-card').count() === 6)
+  check('刷新后问答 10 条', await page.locator('.cfg-faq').count() === 10)
+
+  const publicPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+  await publicPage.goto(BASE + detailPath(primary), { waitUntil: 'domcontentloaded' })
+  await publicPage.waitForSelector('.process-section', { timeout: 20000 })
+  check('前台工艺 6 项', await publicPage.locator('.process-card').count() === 6)
+  check('前台包装 6 项', await publicPage.locator('.packing-card').count() === 6)
+  check('前台安装问答 10 条', await publicPage.locator('.installation-item').count() === 10)
+  const processCols = await publicPage.locator('.process-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  check('工艺桌面 3 列', processCols === 3, String(processCols))
+  const packingCols = await publicPage.locator('.packing-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  check('包装桌面 2 列', packingCols === 2, String(packingCols))
+  check('安装问答为静态展开（无 details）', await publicPage.locator('.installation-section details').count() === 0)
+
+  await publicPage.goto(BASE + detailPath(secondary), { waitUntil: 'domcontentloaded' })
+  await publicPage.waitForSelector('.process-section', { timeout: 20000 })
+  check('同分类第二个产品共享配置', await publicPage.locator('.process-card').count() === 6)
+
+  await publicPage.goto(BASE + detailPath(otherCatProduct), { waitUntil: 'domcontentloaded' })
+  await publicPage.waitForSelector('h1', { timeout: 20000 })
+  check('其它分类不显示该配置', await publicPage.locator('.process-section').count() === 0)
+
+  await publicPage.goto(BASE + detailPath(primary), { waitUntil: 'domcontentloaded' })
+  await publicPage.waitForSelector('.related', { timeout: 20000 })
+  const relatedCount = await publicPage.locator('.related .yq-product-card').count()
+  check('相关产品 4 个', relatedCount === 4, String(relatedCount))
+  const firstRelatedCat = await publicPage.locator('.related .yq-product-card').first().getAttribute('href')
+  check('相关产品首个为同类目', String(firstRelatedCat).includes('/' + cat.slug + '/'), String(firstRelatedCat))
+  check('相关新闻 2 条', await publicPage.locator('.related-news-card').count() === 2, String(await publicPage.locator('.related-news-card').count()))
+
+  const orders = new Set()
+  for (let i = 0; i < 6; i++) {
+    await publicPage.reload({ waitUntil: 'domcontentloaded' })
+    await publicPage.waitForSelector('.related .yq-product-card', { timeout: 20000 })
+    await publicPage.waitForTimeout(250)
+    const hrefs = await publicPage.locator('.related .yq-product-card').evaluateAll((els) => els.map((el) => el.getAttribute('href')))
+    orders.add(hrefs.join('|'))
+  }
+  check('相关产品每次加载顺序随机', orders.size > 1, String(orders.size))
+
+  await publicPage.setViewportSize({ width: 390, height: 844 })
+  await publicPage.reload({ waitUntil: 'domcontentloaded' })
+  await publicPage.waitForSelector('.process-section', { timeout: 20000 })
+  const geom = await publicPage.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    h1: document.querySelectorAll('h1').length,
+    processCols: getComputedStyle(document.querySelector('.process-grid')).gridTemplateColumns.split(' ').length,
+  }))
+  check('390 无横滚且 H1=1', geom.scrollWidth <= geom.innerWidth + 1 && geom.h1 === 1, JSON.stringify(geom))
+  check('390 工艺单列', geom.processCols === 1, String(geom.processCols))
+  await publicPage.screenshot({ path: 'L:/AI Project/international trade website/docs/ours-ref/req-detail-modules-390.png', fullPage: true })
+
+  mysql(`INSERT INTO sys_user (username, password, display_name, role, active, deleted, role_id, token_version) SELECT '${SALES}', password, '详情配置业务员', 'SALES', 1, 0, 3, 0 FROM sys_user WHERE username='admin'`)
+  salesId = Number(mysql(`SELECT id FROM sys_user WHERE username='${SALES}'`).trim())
+  const salesContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+  const salesPage = await salesContext.newPage()
+  await salesPage.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
+  await salesPage.fill('input[autocomplete="username"]', SALES)
+  await salesPage.fill('input[autocomplete="current-password"]', 'admin123')
+  await salesPage.click('.a-login-form .a-btn-primary')
+  await salesPage.waitForURL('**/admin/dashboard')
+  await salesPage.goto(BASE + '/admin/products', { waitUntil: 'domcontentloaded' })
+  check('SALES 产品列表无详情配置', await salesPage.getByRole('button', { name: '详情配置' }).count() === 0)
+  await salesPage.goto(BASE + '/admin/categories/' + cat.id + '/detail-config', { waitUntil: 'domcontentloaded' })
+  await salesPage.waitForTimeout(800)
+  check('SALES 直接访问配置页被拦截', !salesPage.url().includes('/detail-config'), salesPage.url())
+  const salesPageApi = await salesPage.evaluate(async (categoryId) => {
+    const token = localStorage.getItem('yq_token') || localStorage.getItem('token') || ''
+    const res = await fetch('/api/admin/categories/' + categoryId + '/detail-config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ processSteps: [], packingItems: [], installationFaqs: [] }),
+    })
+    return res.status
+  }, cat.id)
+  check('SALES 接口保存被拒绝', salesPageApi === 403 || salesPageApi === 401, String(salesPageApi))
+  await salesContext.close()
+
+  const roles = (await api('/admin/roles')).body || []
+  const adminRole = roles.find((r) => r.roleCode === 'ADMIN') || roles.find((r) => r.roleCode === 'SUPER_ADMIN')
+  const salesRole = roles.find((r) => r.roleCode === 'SALES')
+  const adminDetail = (await api('/admin/roles/' + adminRole.id)).body
+  const salesDetail = (await api('/admin/roles/' + salesRole.id)).body
+  const adminPerms = adminDetail?.permissions || adminDetail?.permissionCodes || []
+  const salesPerms = salesDetail?.permissions || salesDetail?.permissionCodes || []
+  check('角色权限：ADMIN 拥有 product.edit', adminPerms.includes('product.edit'), JSON.stringify(adminRole.roleCode))
+  check('角色权限：SALES 无 product.edit', !salesPerms.includes('product.edit'), JSON.stringify(salesRole.roleCode))
+
+  check('无前端 JS 报错', errors.length === 0, errors.join(' / '))
+} finally {
+  if (browser) await browser.close()
+  await api('/admin/categories/' + cat.id + '/detail-config', {
+    method: 'PUT', body: JSON.stringify({ processSteps: original?.processSteps || [], packingItems: original?.packingItems || [], installationFaqs: original?.installationFaqs || [] }),
+  }).catch(() => {})
+  if (salesId) mysql(`DELETE FROM sys_user WHERE id=${salesId}`)
+  const after = (await api('/admin/categories/' + cat.id + '/detail-config')).body
+  const count = (after?.processSteps || []).length + (after?.packingItems || []).length + (after?.installationFaqs || []).length
+  const originCount = (original?.processSteps || []).length + (original?.packingItems || []).length + (original?.installationFaqs || []).length
+  check('原配置已恢复', count === originCount, `${count}/${originCount}`)
+  const salesLeft = Number(mysql(`SELECT COUNT(*) FROM sys_user WHERE username='${SALES}'`).trim())
+  check('临时账号已删除', salesLeft === 0, String(salesLeft))
+  console.log('\n==== 分类详情配置 UI: ' + pass + '/' + (pass + fail) + ' 通过 ====')
+  if (failures.length) console.log('失败：' + failures.join(' / '))
+  if (fail) process.exitCode = 1
+}

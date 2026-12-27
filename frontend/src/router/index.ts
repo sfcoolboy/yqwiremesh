@@ -49,6 +49,7 @@ export const routes: RouteRecordRaw[] = [
       { path: "inquiries", name: "Inquiries", component: () => import("../views/Admin/Inquiries.vue") },
       { path: "categories", name: "Categories", component: () => import("../views/Admin/Categories.vue") },
       { path: "categories/params", name: "AdminProductParams", component: () => import("../views/Admin/ProductParams.vue") },
+      { path: "categories/:id/detail-config", name: "AdminCategoryDetailConfig", component: () => import("../views/Admin/CategoryDetailConfig.vue") },
       { path: "navigation", name: "AdminNavigation", component: () => import("../views/Admin/Navigation.vue") },
       { path: "faq", name: "AdminFaq", component: () => import("../views/Admin/Faq.vue") },
 

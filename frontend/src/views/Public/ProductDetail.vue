@@ -92,6 +92,40 @@
 
         <GeoContentSections :sections="contentSections" />
 
+        <section v-if="processSteps.length" class="detail-module process-section">
+          <div class="yq-section-head"><h2>Technological Process</h2></div>
+          <div class="process-grid">
+            <article v-for="(step, index) in processSteps" :key="step.imageUrl + index" class="process-card">
+              <div class="process-thumb">
+                <img :src="step.imageUrl" :alt="step.title" loading="lazy" />
+              </div>
+              <h3>{{ step.title }}</h3>
+              <p v-if="step.description">{{ step.description }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section v-if="packingItems.length" class="detail-module packing-section">
+          <div class="yq-section-head"><h2>Packing Transportation</h2></div>
+          <div class="packing-grid">
+            <article v-for="(item, index) in packingItems" :key="item.imageUrl + index" class="packing-card">
+              <div class="packing-thumb"><img :src="item.imageUrl" :alt="item.title" loading="lazy" /></div>
+              <h3>{{ item.title }}</h3>
+              <p v-if="item.description">{{ item.description }}</p>
+            </article>
+          </div>
+        </section>
+
+        <section v-if="installationFaqs.length" class="detail-module installation-section">
+          <div class="yq-section-head"><h2>Installation Keynotes</h2></div>
+          <div class="installation-list">
+            <article v-for="(faq, index) in installationFaqs" :key="faq.question + index" class="installation-item">
+              <div class="installation-q"><span class="q-badge">Q</span><span>{{ faq.question }}</span></div>
+              <div class="installation-a"><span class="a-label">A:</span>{{ faq.answer }}</div>
+            </article>
+          </div>
+        </section>
+
         <section v-if="related.length" class="related">
           <div class="yq-section-head">
             <h2>{{ s('productDetail.related', 'Related Products') }}</h2>
@@ -112,6 +146,24 @@
             </RouterLink>
           </div>
         </section>
+
+        <section v-if="relatedNews.length" class="related-news">
+          <div class="yq-section-head">
+            <h2>Related News</h2>
+            <RouterLink to="/news" class="yq-more">News ›</RouterLink>
+          </div>
+          <div class="related-news-grid">
+            <RouterLink v-for="item in relatedNews" :key="item.id" :to="`/news/${item.slug}`" class="related-news-card">
+              <div class="related-news-thumb">
+                <img v-if="item.coverImageUrl" :src="item.coverImageUrl" :alt="item.title" loading="lazy" />
+              </div>
+              <div class="related-news-body">
+                <h3>{{ item.title }}</h3>
+                <span class="related-news-date">{{ formatNewsDate(item.publishDate) }}</span>
+              </div>
+            </RouterLink>
+          </div>
+        </section>
       </template>
     </div>
 
@@ -120,9 +172,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { sanitizeHtml } from '../../utils/sanitize'
 import { parseDescription, descriptionPlainText } from '../../utils/description'
+import { parseProcessSteps, parsePackingItems, parseInstallationFaqs } from '../../utils/detailSections'
 import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
@@ -142,6 +195,7 @@ interface ProductDetailData {
   category: any
   categoryParams: any[]
   allProducts: any[]
+  relatedNews: any[]
 }
 
 const { data: settings } = useSsrData<Record<string, string>>(
@@ -161,20 +215,21 @@ const { data: detailData } = useSsrData<ProductDetailData>(
   async () => {
     return loadDetail(String(route.params.productSlug || ''))
   },
-  { product: null, category: null, categoryParams: [], allProducts: [] }
+  { product: null, category: null, categoryParams: [], allProducts: [], relatedNews: [] }
 )
 
 async function loadDetail(slug: string): Promise<ProductDetailData> {
   detailMissing.value = false
   try {
-    const [detail, categories, allProducts] = await Promise.all([
+    const [detail, categories, allProducts, relatedNews] = await Promise.all([
       api.products.get(slug),
       api.categories.listByType('PRODUCT'),
       api.products.list(),
+      api.products.relatedNews(slug).catch(() => []),
     ])
     if (!detail) {
       detailMissing.value = true
-      return { product: null, category: null, categoryParams: [], allProducts: [] }
+      return { product: null, category: null, categoryParams: [], allProducts: [], relatedNews: [] }
     }
     const categoryItem = categories.find((item: any) => item.id === detail.categoryId)
     const definitions = parseJson(categoryItem?.specs)
@@ -183,10 +238,11 @@ async function loadDetail(slug: string): Promise<ProductDetailData> {
       category: categoryItem || null,
       categoryParams: Array.isArray(definitions) ? definitions : [],
       allProducts: Array.isArray(allProducts) ? allProducts : [],
+      relatedNews: Array.isArray(relatedNews) ? relatedNews : [],
     }
   } catch {
     detailMissing.value = true
-    return { product: null, category: null, categoryParams: [], allProducts: [] }
+    return { product: null, category: null, categoryParams: [], allProducts: [], relatedNews: [] }
   }
 }
 
@@ -195,6 +251,15 @@ const product = computed(() => detailData.value.product)
 const category = computed(() => detailData.value.category)
 const categoryParams = computed(() => detailData.value.categoryParams)
 const contentSections = computed(() => parseContentSections(product.value?.contentSections))
+const processSteps = computed(() => parseProcessSteps(category.value?.processSteps))
+const packingItems = computed(() => parsePackingItems(category.value?.packingItems))
+const installationFaqs = computed(() => parseInstallationFaqs(category.value?.installationFaqs))
+const relatedNews = computed(() => (detailData.value.relatedNews || []).slice(0, 2))
+
+function formatNewsDate(value: any): string {
+  if (!value) return ''
+  return String(value).slice(0, 10)
+}
 
 const crumbs = computed(() => [
   { label: s('global.breadcrumb.home', 'Home'), to: '/' },
@@ -398,11 +463,45 @@ const groups = computed<SpecGroup[]>(() => {
 
 const safeHtml = computed(() => sanitizeHtml(product.value?.contentHtml))
 
+const relatedSeed = ref(0)
+
+function seededShuffle<T>(list: T[], seed: number): T[] {
+  const result = [...list]
+  let state = seed >>> 0
+  for (let i = result.length - 1; i > 0; i--) {
+    state = (state + 0x6D2B79F5) >>> 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    const random = ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    const j = Math.floor(random * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return result
+}
+
 const related = computed(() => {
   const list = detailData.value.allProducts.filter((p: any) => p.slug !== product.value?.slug)
   const sameCat = list.filter((p: any) => p.categoryId === product.value?.categoryId)
   const rest = list.filter((p: any) => p.categoryId !== product.value?.categoryId)
-  return [...sameCat, ...rest].slice(0, 4)
+  const orderedRest = relatedSeed.value ? seededShuffle(rest, relatedSeed.value) : rest
+  return [...sameCat, ...orderedRest].slice(0, 4)
+})
+
+onMounted(() => {
+  const key = 'yq-related-products-' + (product.value?.id || '')
+  const last = sessionStorage.getItem(key)
+  for (let attempt = 0; attempt < 8; attempt++) {
+    relatedSeed.value = Math.floor(Math.random() * 0xffffffff)
+    const ids = related.value.map((item: any) => item.id).join(',')
+    if (ids && ids !== last) break
+  }
+})
+
+watch(related, (items) => {
+  if (!relatedSeed.value || !items.length) return
+  const key = 'yq-related-products-' + (product.value?.id || '')
+  sessionStorage.setItem(key, items.map((item: any) => item.id).join(','))
 })
 
 function parseJson(value: any): any {
@@ -520,6 +619,42 @@ useHead({
 .spec-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
 .product-content { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
 .product-content > h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.detail-module { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
+.process-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
+.process-card { min-width: 0; }
+.process-thumb { aspect-ratio: 6 / 5; overflow: hidden; border-radius: 8px; background: #f5f5f5; }
+.process-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.process-card h3 { margin: 12px 0 6px; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.4; color: #1a1a1a; }
+.process-card p { margin: 0; text-align: center; font-size: 14px; line-height: 1.7; color: #555; }
+.packing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 28px; }
+.packing-card { min-width: 0; }
+.packing-thumb { aspect-ratio: 3 / 2; overflow: hidden; border-radius: 8px; background: #f5f5f5; }
+.packing-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.packing-card h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 700; line-height: 1.4; color: #1a1a1a; }
+.packing-card p { margin: 0; font-size: 14px; line-height: 1.7; color: #555; }
+.installation-list { max-width: 1000px; margin: 0 auto; }
+.installation-item { padding: 20px 0; border-bottom: 1px solid #e5e5e5; }
+.installation-item:first-child { padding-top: 0; }
+.installation-q { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; font-weight: 700; line-height: 1.5; color: #1a1a1a; }
+.q-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; background: #00A2E9; color: #fff; font-size: 12px; font-weight: 700; }
+.installation-a { margin-top: 10px; padding-left: 34px; font-size: 15px; line-height: 1.75; color: #333; white-space: pre-line; }
+.a-label { margin-right: 6px; font-weight: 700; }
+.related-news { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
+.related-news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.related-news-card { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px; border: 1px solid var(--color-border); text-decoration: none; color: inherit; transition: border-color .2s ease; }
+.related-news-card:hover { border-color: #00A2E9; }
+.related-news-thumb { flex: none; width: 160px; height: 100px; overflow: hidden; border-radius: 4px; background: #f5f5f5; }
+.related-news-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.related-news-body { min-width: 0; }
+.related-news-body h3 { display: -webkit-box; margin: 0 0 8px; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.45; color: #1a1a1a; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.related-news-card:hover h3 { color: #00A2E9; }
+.related-news-date { font-size: 12px; color: #888; }
+@media (max-width: 1024px) { .process-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .process-grid, .packing-grid, .related-news-grid { grid-template-columns: 1fr; }
+  .process-card h3, .process-card p { text-align: left; }
+  .related-news-thumb { width: 120px; height: 80px; }
+}
 .related { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .zoom-off { display: none; }

@@ -1,0 +1,214 @@
+# 产品详情页模块化扩展（分类级配置）
+
+> 竞品参考：`https://www.slocable.com.cn/slocable-2000v-aluminum-pv-cable-4-240mm%c2%b2-tuv-certified-product/`
+> 竞品实测：Production Process 与 Packaging transportation 为两张整图：
+> - `https://www.slocable.com.cn/uploads/Production-Process1.png`：3 列 × 3 行，图片约 6:5，圆角约 8px，图片下方居中粗体标签；
+> - `https://www.slocable.com.cn/uploads/packaging.png`：2 列 × 3 行，图片约 3:2，圆角约 8px，无文字；
+> - FAQ：Q 徽标 + 问题 + A 答案，纵向列表；Related Products 4 卡；Related News 2 条（缩略图 + 标题）。
+
+## 1. 一句话结论
+按**产品分类**维护 3 个详情模块（工艺 6 步、包装运输 6 项、安装问答 ≤10 条），产品详情页按所属分类自动展示；同时改造 Related Products 补足逻辑、新增 Related News（关键词匹配，不区分大小写）。需要迁移与上线，预计 4–5 个工作日。
+
+## 2. 现状核查（证据）
+- 详情页顺序：首屏 → 规格 → 正文 → GEO → Related Products（`frontend/src/views/Public/ProductDetail.vue:72-114`）。
+- Related Products 现状：同类目优先、其余按接口原顺序补到 4 个，**无随机**（`ProductDetail.vue:401-407`）。
+- 详情页无 Related News。
+- 产品详情已加载所属分类完整对象（`ProductDetail.vue:167-183` 按 `detail.categoryId` 匹配 `categories`），分类数据可直接承载 3 个模块。
+- 分类表无详情模块字段：`Category` 现有 nameEn/slug/description/specs/contentSections/imageUrl 等（`backend/.../entity/Category.java`）。
+- 新闻分类是新闻自身分类（Company News 等），与产品类目无关（`NewsEdit.vue:21-22`，DB 实测 3 类）。
+- 产品列表操作仅 查看/编辑/下线/删除（`Products.vue:46-49`）。
+- 可复用：FAQ 手风琴结构（`FAQ.vue:16-22`）；图片上传模块 `product`。
+- 迁移：Liquibase 已到 `033-product-key-features`。
+
+## 3. 目标与非目标
+- 目标：
+  1. 3 个模块按**分类**配置，同分类产品共享；不同分类互不影响。
+  2. 产品管理行内「详情配置」跳转到该产品所属分类的配置页。
+  3. 前台按顺序渲染：正文/GEO → Technological Process → Packing Transportation → Installation Keynotes → Related Products → Related News；空模块隐藏。
+  4. Related Products：同类优先，不足 4 个用其它类目随机补足。
+  5. Related News：关键词匹配（大小写不敏感）三层优先级取 2 条。
+- 非目标：不改 hero/首图；不做产品级单独覆盖（本期统一走分类）；不做富文本/表格；不做拖拽排序（用上/下移）；不改新闻编辑页。
+
+## 4. 备选方案
+### 4.1 存储位置
+| 方案 | 好处 | 代价 | 推荐 |
+|---|---|---|---|
+| A 分类表新增 3 个 TEXT/JSON 列 | 分类级共享天然成立；详情页已加载分类；无联表 | 分类表变宽 | **推荐** |
+| B 新建 `category_detail_config` 表 | 结构清晰 | 新增服务/Mapper，收益不足 | 不推荐 |
+
+### 4.2 安装问答展示
+| 方案 | 好处 | 代价 | 推荐 |
+|---|---|---|---|
+| A 静态 Q/A 列表（竞品同款） | 与竞品一致、信息全展开 | 页面变长 | **推荐** |
+| B 手风琴（复用站内 FAQ） | 节省高度 | 与竞品不同 | 备选 |
+
+### 4.3 Related News 数据来源
+| 方案 | 好处 | 代价 | 推荐 |
+|---|---|---|---|
+| A 服务端接口 `/api/products/{slug}/related-news` | 规则集中、可测；不用下发全部新闻正文 | 新增接口 | **推荐** |
+| B 前端拉全部新闻计算 | 无后端改动 | 首屏传输大、规则分散 | 不推荐 |
+
+## 5. 用户操作路径
+- 后台：产品管理 → 某产品行「详情配置」→ 若产品未设分类则提示先设分类 → 进入 `/admin/categories/:categoryId/detail-config`：
+  - 工艺流程：最多 6 项，上传图（4:3 建议 800×600）、标题、说明（可选）、上/下移、删除；
+  - 包装运输：最多 6 项，上传图（3:2 建议 900×600）、标题、说明、上/下移、删除；
+  - 安装要点：最多 10 条，问题 + 答案（多行纯文本）、上/下移、删除；
+  - 保存 → “已保存，网站约 2–10 分钟更新”。
+- 前台：同分类所有产品自动展示该配置；无配置的分类不显示对应模块。
+- 新闻：**不改编辑页**；系统按关键词自动匹配。
+
+## 6. 文件级改动清单
+### 后端
+- 迁移 `034-category-detail-modules`：`category` 新增 `process_steps TEXT`、`packing_items TEXT`、`installation_faqs TEXT`。
+- `Category` 实体新增 3 字段。
+- `CategoryController`（或新 `CategoryDetailConfigController`）：
+  - `GET /api/admin/categories/{id}/detail-config`（`product.view`）；
+  - `PUT /api/admin/categories/{id}/detail-config`（**`product.edit`**，已确认）；
+  - 校验：工艺/包装 ≤6、问答 ≤10；图片必须 `/uploads/`；标题/说明/问答长度上限；保存触发 `rebuildService.enqueue("CATEGORY", "更新产品详情配置 类目X")`。
+- `RelatedNewsController`：`GET /api/products/{slug}/related-news`，返回 2 条（规则见 §8）。
+- `ImageReferenceServiceImpl`：把分类 `processSteps`、`packingItems` 的图片纳入引用统计，防止清理误删。
+- 迁移前备份生产库；本地 3307 先验证。
+
+### 前端
+- 新增 `frontend/src/views/Admin/CategoryDetailConfig.vue`：三面板配置、图片上传（`product` 模块）、计数、上/下移、未保存拦截、保存状态。
+- `Products.vue`：行操作新增「详情配置」（`canEdit`；无分类时提示）。
+- `ProductEdit.vue`：页头新增「详情配置」。
+- `router/index.ts`：新增 `/admin/categories/:id/detail-config`。
+- `ProductDetail.vue`：
+  - 从 `category` 读取 3 个模块；
+  - Process：3×2 网格，图 4:3，序号 01–06，图下标题（居中 16/700）+ 说明（14/#555）；
+  - Packing：2×3 网格，图 3:2，圆角 8，图下标题（16/700）+ 说明（14/#555）；
+  - Installation：静态 Q/A 列表，Q 圆标 + 问题 16/700 + 答案 15/1.75，#333，条目间 1px 分割；
+  - Related Products 随机补足；Related News 2 条。
+- `api/index.ts`：详情配置、related-news 接口。
+- `utils/detailSections.ts`：JSON 解析/默认值/限制常量。
+- 样式：沿用 `yq-section-head`；新增区块样式与 900/390 断点。
+
+### 测试与文档
+- `scripts/local-test/category-detail-modules-test.mjs`（接口/边界/引用/空值）。
+- `scripts/local-test/category-detail-modules-ui-test.mjs`（后台配置→前台三视口→SALES 越权）。
+- `scripts/local-test/product-related-logic-test.mjs`（产品补足 + 新闻四层）。
+- `scripts/online-test/category-detail-modules-online-test.mjs`。
+- `UI-INTERACTION-SPEC.md`、`ADMIN-DESIGN-SPEC.md`、`FEATURE-EXECUTION-PLAN.md`、本文件。
+
+## 7. 数据与权限影响
+- 新增 3 列均可空：历史分类无配置 → 前台不显示，零视觉变化。
+- 配置按分类共享；产品改分类后自动切换为“新分类的配置”（旧分类配置仍保留）。
+- 权限：配置页入口与接口统一使用 **`product.edit`**（已确认）。该权限已存在于角色权限管理「产品管理 › 编辑产品」；执行时核对 **ADMIN 已勾选、SALES 未勾选**，并在验收中断言（无需新增权限点/迁移）。
+- 无新表、无数据回填；迁移前 `mysqldump` 备份。
+
+## 8. 展示逻辑（重点）
+### 8.1 Related Products（恒为 4 个，不足则少）
+1. 数据源：已发布产品（`api.products.list()`），排除当前产品。
+2. 第一优先：当前产品所属分类（`categoryId` 相同），按后台 `sort` 升序、`id` 升序，取最多 4 个。
+3. 不足 4 个：从其它分类剩余产品中**随机**抽取补足；不重复。
+4. 随机时机：静态预渲染/SSR 使用“同类 + 其它按 sort”的确定性顺序；页面挂载后在前端随机打乱“其它分类”部分，保证水合一致且每次访问可不同。
+5. 分类为空或产品总数不足 4：按实际数量展示。
+6. 卡片样式：沿用现有 `yq-product-card`（1:1 图 + 名称 + MORE），不新增样式。
+
+### 8.2 Related News（恒为 2 条，按层补齐）
+数据源：已发布新闻（标题、slug、摘要、正文、封面、publishDate），关键词匹配**不区分大小写**，匹配前去除 HTML 标签并统一小写。
+
+- **第 1 层（类目相关）**：新闻文本包含当前分类的完整英文名（如 `Steel Grating`）或 slug 短语（`steel grating`）。命中集合随机取 2。
+- **第 2 层（本类目产品相关）**：新闻文本包含当前分类下任一产品名称（完整名称，大小写不敏感）。若第 1 层不足 2 条，用本层补齐。
+- **第 3 层（今年产品相关）**：新闻文本包含任一分类下的产品名称，且 `publishDate` 在**当前自然年**内。若仍不足，用本层补齐。
+- **兜底层**：仍不足 2 条时，取发布时间最新的已发布新闻补齐。
+- 去重：同一条新闻只出现一次；随机在同一层候选内进行。
+- 返回字段：id、title、slug、summary、coverImageUrl、publishDate；前台显示 2 张横向卡（缩略图 160×100 + 标题 + 日期），390 单列。
+- 说明：只在“产品名/分类英文全名或 slug 短语”层级匹配，**不拆成 steel、grating 这类通用单词**，避免误配。
+
+### 8.3 三个模块展示
+- 读取当前产品所属分类的配置（**Installation Keynotes 同样按分类配置**）；模块为空时整段隐藏（标题也不显示）。
+- Process：最多 6 项，3 列 × 2 行；图片 4:3 圆角 8；序号 01–06；标题居中 16/700；说明 14/#555，可选（留空只显示图片+标题）。
+- Packing：最多 6 项，2 列 × 3 行；图片 3:2 圆角 8；标题 16/700；说明 14/#555，可选。
+- Installation：静态 Q/A 列表（已确认，竞品同款，不做折叠）；Q 为 28×28 圆形徽标，问题 16/700，答案 15/1.75；条目底部分割线；容器最大宽 1000。
+- “说明”为前台可见文本，用于客户阅读与 SEO/GEO 文字覆盖；不会写入 meta description/JSON-LD，不强制填写。
+
+### 8.4 模糊匹配口径（已确认）
+- 不区分大小写；
+- 单复数等价（`grating` = `gratings`）；
+- 连字符/空格/全半角差异等价（`steel-grating` = `steel grating`）；
+- 词序不同可匹配（关键单词都出现即可）；
+- **不做拼写错误容错**（如 `gratng`）；不拆 `steel`、`grating` 等通用单词单独匹配。
+
+### 8.5 随机与“每次不一样”
+- Related Products：SSR 固定顺序；挂载后随机打乱其它分类补位项；用 `sessionStorage` 记录上次顺序，尽量避开连续两次完全一致（候选不足 2 个时无法保证）。
+
+## 9. 测试用例矩阵
+### 9.1 竞品截图对照（2026-12-27 用户硬性要求）
+- 对照对象：`https://www.slocable.com.cn/slocable-2000v-aluminum-pv-cable-4-240mm%c2%b2-tuv-certified-product/`
+- 截图要求（每个视口 1920 / 1440 / 390 各一套）：
+  - 竞品整页截图：`docs/competitor-ref/slocable-2000v-detail-{viewport}.png`
+  - 竞品模块截图：Production Process、Packaging transportation、Frequently Asked Questions、Related Products、Related News 各一张。
+- 我方截图：本地与线上各一套，`docs/ours-ref/req-detail-modules-{module}-{viewport}.png`。
+- 对照方式：
+  1. 逐模块并用 `compare_images` 做视觉差异检查；
+  2. 实测列数、图片比例、圆角、间距、标题字号/字重、文字对齐；
+  3. 差异分 high/medium/low 记录；high/medium 必须修复后重新截图复核，low 需说明原因。
+- 验收：三个视口的对应模块在“结构、比例、字号层级、对齐方式”上与竞品一致；允许差异仅限品牌色/字体族/我们既有设计令牌，并在对照表中逐条说明。
+
+### 9.2 用例矩阵
+| # | 数据/操作 | 断言 | 脚本 | 清理 |
+|---|---|---|---|---|
+| 1 | A 分类配 6 工艺 | 前台 A 分类产品显示 6 项、序号 01–06 | modules-test | 清空配置 |
+| 2 | A 分类第 7 项 | 400“最多 6 项” | modules-test | — |
+| 3 | 缺图/标题超长 | 400 精确提示 | modules-test | — |
+| 4 | B 分类不同配置 | A/B 产品各显示各自配置，互不串 | modules-test | 清空 |
+| 5 | 包装 6 项 / 第 7 项 | 显示 6；400 | modules-test | — |
+| 6 | 问答 10 条 / 11 条 | 显示 10；400 | modules-test | — |
+| 7 | 配置图片引用 | 图片管理已引用；一键清理 0 误删 | modules-test | 删图 |
+| 8 | 空配置 | 三模块均不渲染 | modules-test | — |
+| 9 | 同类 2 个产品 | Related 4 个，前 2 同类 | related-logic-test | 删测试产品 |
+| 10 | 同类 ≥4 | 4 个全同类 | related-logic-test | 同上 |
+| 11 | 新闻含类目名（大小写混合） | 命中第 1 层 | related-logic-test | 删新闻 |
+| 12 | 新闻含本类产品名 | 第 2 层补齐 | related-logic-test | 同上 |
+| 13 | 新闻仅含其它类产品名（今年） | 第 3 层命中 | related-logic-test | 同上 |
+| 14 | 无任何关键词 | 兜底最新 2 条 | related-logic-test | 同上 |
+| 15 | 后台配置页增删改/上移/保存/刷新 | 持久化、计数、未保存拦截 | modules-ui-test | 还原 |
+| 16 | 1920/1440/390 | 无横滚、H1=1、3/2/1 列正确 | modules-ui-test | 截图 |
+| 17 | SALES 越权 | 无入口、直接访问被重定向；接口 403 | modules-ui-test | 删账号 |
+| 18 | 角色权限管理 | ADMIN 已勾选「编辑产品」；SALES 未勾选；勾选后可访问配置页 | modules-ui-test | 恢复角色 |
+
+## 10. 风险与回滚
+| 风险 | 概率 | 影响 | 应对 |
+|---|---|---|---|
+| 迁移失败 | 低 | 站点不可用 | 本地先验、备份、低峰执行 |
+| 分类共享导致误改其它产品 | 中 | 同分类产品同时变化 | 配置页明确提示“本配置对该分类所有产品生效” |
+| 新闻关键词误配 | 中 | 推荐不准 | 只匹配全名/短语；用例覆盖大小写与边界 |
+| 随机导致 SSR 不一致 | 中 | 水合警告 | SSR 确定性、挂载后随机 |
+| 图片未被引用统计 | 中 | 被清理 | 同步 ImageReferenceService + 用例 |
+| 配置页面过长 | 低 | 操作效率 | 分区折叠/计数与上移下移 |
+
+回滚：revert 代码；迁移列保留（NULL 无影响）。
+
+## 11. 验收标准
+- 同分类 2 个产品显示同一套配置；不同分类互不影响；空模块隐藏。
+- 6/6/10 可保存，第 7/7/11 返回 400；配置图片在图片管理为已引用。
+- Related Products 恒 4（不足除外），同类优先、其它随机；两次挂载顺序可不同。
+- Related News 恒 2，四层规则逐条可复现，大小写不敏感。
+- 1920/1440/390 无横滚、H1=1；后台配置页可完整操作。
+- **竞品截图对照**：三个视口下 5 个对应模块均完成截图对照；high/medium 差异为 0，low 差异有书面说明。
+- 本地 L0–L3、线上 L0–L3 全过，测试数据清理无残留。
+
+## 12. 上线步骤与线上验证
+1. 本地 3307 迁移 + 全部测试 + `vue-tsc`/`vite build`。
+2. 生产库备份 → 提交/推送 → Actions 绿色。
+3. 服务器拉取 + 重建 + 写 `deployed_sha`。
+4. 线上：首页 200/管理 401；选一个分类配 6+6+10 → 同分类产品客户端导航验证 → 恢复空；两个分类交叉验证；Related 与新闻四层用测试数据验证后删除；SALES 越权；三视口截图。
+
+## 已确认决策（2026-12-27）
+1. 三模块按**分类**配置，同分类产品共享；Installation Keynotes 同样按分类配置。
+2. 工艺/包装：图片 + 标题必填 + **说明可选**；说明用于客户阅读与 SEO/GEO 文字覆盖，不写入 meta/JSON-LD。
+3. Installation Keynotes 使用**静态 Q/A 列表**（竞品同款，不折叠）。
+4. 权限使用既有 **`product.edit`**；该权限已在角色权限管理中，执行时验证 ADMIN 有、SALES 无；不新增权限点。
+5. Related Products 每次浏览随机（SSR 固定、挂载后随机，sessionStorage 避免连续重复）；相关新闻按四层关键词逻辑。
+6. 新闻关键词支持大小写/单复数/连字符/词序差异，不做拼写容错；不拆通用单词。
+
+## 执行记录（2026-12-27）
+
+- 迁移：`034-category-detail-modules`（category 新增 process_steps / packing_items / installation_faqs）。
+- 后端：`CategoryDetailConfigController`（GET product.view / PUT product.edit，6/6/10 与图片/长度校验，保存触发 CATEGORY 重建）；`RelatedNewsController`（四层匹配、去重、最多 2 条）；分类模块图片纳入 `ImageReferenceServiceImpl`。
+- 前端：`CategoryDetailConfig.vue` + 路由 + 产品列表/编辑入口；`ProductDetail.vue` 三模块、Related 随机、Related News 卡片；`utils/detailSections.ts`。
+- 本地：分类配置 API 16/16、UI 32/32、相关新闻 9/9、路由 84/84、e2e 14/14、`vue-tsc` + `vite build` 通过。
+- 截图：竞品/我方 1920/1440/390 存 `docs/competitor-ref/slocable-2000v-*`、`docs/ours-ref/req-detail-modules-*`；对照结论见 `docs/req-detail-modules-comparison.md`。
+- 与竞品的有意差异：竞品工艺为单张 3×3 信息图，本方案按已确认上限 6 项可配置卡片；包装 2×3、安装 Q/A 静态列表结构一致。

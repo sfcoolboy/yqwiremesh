@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="a-page">
     <PageHeader title="产品管理" desc="维护产品资料、发布状态与排序">
       <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
@@ -45,6 +45,7 @@
                   <div class="a-row-actions">
                     <button v-if="canView" type="button" class="a-btn a-btn-text" @click="openView(p)">查看</button>
                     <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="editProduct(p)">编辑</button>
+                    <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="openDetailConfig(p)">详情配置</button>
                     <button v-if="canEdit" type="button" class="a-btn a-btn-text" @click="toggleStatus(p)">{{ contentState(p) === 'PUBLISHED' ? '下线' : '发布' }}</button>
                     <button v-if="canDelete" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(p)">删除</button>
                   </div>
@@ -116,6 +117,14 @@ function createProduct() {
 
 function editProduct(product: any) {
   router.push(`/admin/products/${product.id}`)
+}
+
+function openDetailConfig(product: any) {
+  if (!product.categoryId) {
+    pageError.value = '请先为该产品选择分类，再配置详情模块'
+    return
+  }
+  router.push(`/admin/categories/${product.categoryId}/detail-config`)
 }
 
 const products = ref<any[]>([])

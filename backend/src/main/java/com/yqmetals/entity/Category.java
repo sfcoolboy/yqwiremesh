@@ -20,6 +20,9 @@ public class Category {
     private String specs;
     private String contentSections;
     private String imageUrl;
+    private String processSteps;
+    private String packingItems;
+    private String installationFaqs;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     @TableField(fill = FieldFill.UPDATE)

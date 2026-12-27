@@ -1061,4 +1061,12 @@
             <column name="key_features" type="TEXT"/>
         </addColumn>
     </changeSet>
+    <!-- 产品详情模块：按分类配置工艺流程、包装运输、安装问答。 -->
+    <changeSet id="034-category-detail-modules" author="yqmetals">
+        <addColumn tableName="category">
+            <column name="process_steps" type="TEXT"/>
+            <column name="packing_items" type="TEXT"/>
+            <column name="installation_faqs" type="TEXT"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>

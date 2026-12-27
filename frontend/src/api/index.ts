@@ -221,6 +221,12 @@ export const api = {
     delete: (id: number) => request('/categories/' + id, { method: 'DELETE' }),
     listByType: (type: string) => request('/categories/list/' + type),
     getBySlug: (slug: string) => request('/categories/slug/' + slug),
+    detailConfig: (id: number) => request('/admin/categories/' + id + '/detail-config'),
+    saveDetailConfig: (id: number, data: any) =>
+      request('/admin/categories/' + id + '/detail-config', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
     params: {
       listAll: () => request('/params'),
       create: (data: any) =>
@@ -238,6 +244,7 @@ export const api = {
     adminList: () => request('/products/admin/list'),
     byCategory: (categoryId: number) => request('/products/category/' + categoryId),
     get: (idOrSlug: string) => request('/products/' + idOrSlug),
+    relatedNews: (slug: string) => request('/products/' + slug + '/related-news'),
     create: (data: any) =>
       request('/products', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: number, data: any) =>
