@@ -1,4 +1,4 @@
-const API = process.env.YQ_API_BASE || 'https://www.yqwiremesh.com/api'
+﻿const API = process.env.YQ_API_BASE || 'https://www.yqwiremesh.com/api'
 const SITE = API.replace(/\/api$/, '')
 let pass = 0
 let fail = 0
@@ -19,7 +19,7 @@ const png = Buffer.from(
   'base64'
 )
 const fname = u => decodeURIComponent(String(u).split('/').pop())
-const fileStatus = u => fetch(SITE + u, { method: 'HEAD' }).then(r => r.status).catch(() => 0)
+const fileStatus = u => fetch(SITE + u).then(r => r.status).catch(() => 0)
 
 async function upload(name) {
   const form = new FormData()
@@ -27,9 +27,9 @@ async function upload(name) {
   const r = await fetch(API + '/admin/uploads/image', { method: 'POST', headers: H, body: form })
   return { status: r.status, body: await r.json().catch(() => null) }
 }
-async function cleanup(hours, dryRun) {
+async function cleanup(hours, dryRun, filenames) {
   const r = await fetch(API + '/admin/uploads/unused/batch', {
-    method: 'POST', headers: HJSON, body: JSON.stringify({ olderThanHours: hours, dryRun }),
+    method: 'POST', headers: HJSON, body: JSON.stringify({ olderThanHours: hours, dryRun, filenames }),
   })
   return { status: r.status, body: await r.json().catch(() => null) }
 }
@@ -68,9 +68,9 @@ try {
   const reject = await fetch(API + '/admin/uploads/unused?url=' + encodeURIComponent(a.body.url), { method: 'DELETE', headers: H })
   check('线上单张删除草稿图被拒绝', reject.status === 400, `status=${reject.status}`)
 
-  const exec = await cleanup(0, false)
+  const exec = await cleanup(0, false, [fileB])
   batchId = exec.body?.batchId || null
-  check('线上执行清理成功', exec.status === 200 && exec.body?.deleted >= 1 && !!batchId,
+  check('线上执行清理成功（仅目标文件）', exec.status === 200 && exec.body?.deleted === 1 && !!batchId,
     `deleted=${exec.body?.deleted} batch=${batchId}`)
 
   check('图B已移出线上 uploads', (await fileStatus(b.body.url)) === 404)

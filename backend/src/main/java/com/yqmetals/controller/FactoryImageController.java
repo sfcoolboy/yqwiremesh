@@ -335,6 +335,14 @@ public class FactoryImageController {
         if (olderThanHours > 24L * 365) {
             olderThanHours = 24L * 365;
         }
+        // 可选：只处理指定文件名（用于定向清理/测试，避免触碰其它未引用图片）
+        Set<String> onlyFilenames = new HashSet<>();
+        Object rawFilenames = payload.get("filenames");
+        if (rawFilenames instanceof List<?> list) {
+            for (Object item : list) {
+                if (item != null) onlyFilenames.add(String.valueOf(item));
+            }
+        }
 
         Path dir = Paths.get(uploadDir).toAbsolutePath().normalize();
         Map<String, List<Map<String, String>>> refMap = imageReferenceService.collectReferences();
@@ -353,6 +361,7 @@ public class FactoryImageController {
                  .forEach(p -> {
                      String filename = p.getFileName().toString();
                      if (refMap.containsKey(filename)) return;
+                     if (!onlyFilenames.isEmpty() && !onlyFilenames.contains(filename)) return;
                      long mtime;
                      try {
                          mtime = Files.getLastModifiedTime(p).toMillis();
