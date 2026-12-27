@@ -51,7 +51,12 @@
             <ul v-if="keyFeatures.length" class="feature-list">
               <li v-for="feature in keyFeatures" :key="feature">{{ feature }}</li>
             </ul>
-            <p v-if="heroDescription" class="short-desc">{{ heroDescription }}</p>
+            <p v-if="heroDescriptionBlocks.length" class="short-desc">
+              <template v-for="(line, index) in heroDescriptionBlocks" :key="index">
+                <span v-if="line.kind === 'text'" class="desc-line">{{ line.text }}</span>
+                <span v-else class="desc-gap" aria-hidden="true"></span>
+              </template>
+            </p>
             <RouterLink :to="contactLink" class="contact-btn">
               <span>{{ s('productDetail.contact', 'Contact Us') }}</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -117,6 +122,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { sanitizeHtml } from '../../utils/sanitize'
+import { parseDescription, descriptionPlainText } from '../../utils/description'
 import { useHead } from '@unhead/vue'
 import { useRoute, RouterLink } from 'vue-router'
 import PublicHeader from '../../components/PublicHeader.vue'
@@ -252,8 +258,11 @@ const galleryImages = computed<string[]>(() => {
     : []
   return Array.from(new Set([product.value?.imageUrl, ...extras].filter((item: any) => typeof item === 'string' && item.trim()))).slice(0, 4) as string[]
 })
+const heroDescriptionBlocks = computed(() =>
+  parseDescription(product.value?.description || contentSections.value?.definition || '')
+)
 const heroDescription = computed(() =>
-  product.value?.description || contentSections.value?.definition || ''
+  descriptionPlainText(product.value?.description || contentSections.value?.definition || '')
 )
 const keyFeatures = computed<string[]>(() => {
   const raw = parseJson(product.value?.keyFeatures)
@@ -497,6 +506,8 @@ useHead({
 .feature-list li { position: relative; padding-left: 16px; font-size: 18px; line-height: 1.6666; color: #000; margin-bottom: 6px; }
 .feature-list li::before { content: ''; position: absolute; left: 0; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: #000; }
 .short-desc { margin-top: 10px; padding-top: 20px; border-top: 1px solid #ccc; font-size: 16px; line-height: 1.7; color: #000; margin-bottom: 0; }
+.desc-line { display: block; }
+.desc-gap { display: block; height: 12px; }
 .contact-btn { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 44px; margin-top: 45px; padding: 0 20px; background: #FF9055; color: #fff; font-size: 18px; font-weight: 500; text-decoration: none; box-sizing: border-box; transition: background .2s ease; }
 .contact-btn:hover { background: #000; color: #fff; }
 .contact-btn svg { width: 18px; height: 18px; flex: none; }

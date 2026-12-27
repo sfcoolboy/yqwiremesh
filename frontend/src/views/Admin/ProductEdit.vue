@@ -31,7 +31,13 @@
             </label>
             <label class="a-field is-wide">
               <span class="a-field-label">短描述（详情页标题下方）</span>
-              <textarea v-model="form.description" class="a-textarea" rows="2" placeholder="一句话说明产品用途与特点" />
+              <textarea
+                v-model="form.description"
+                class="a-textarea"
+                rows="4"
+                placeholder="每段一句，按回车分段；例如：产品用途、适用场景、核心优势"
+              />
+              <span class="a-field-hint">支持换行分段，空行会保留为段间距；建议不超过 3 段，超出仅提示不限制。</span>
             </label>
           </div>
         </Panel>
@@ -186,7 +192,12 @@
                   <strong>{{ row.value }}{{ row.unit ? ' ' + row.unit : '' }}</strong>
                 </li>
               </ul>
-              <div v-if="form.description" class="preview-desc">{{ form.description }}</div>
+              <div v-if="previewDescriptionBlocks.length" class="preview-desc">
+                <template v-for="(line, index) in previewDescriptionBlocks" :key="index">
+                  <span v-if="line.kind === 'text'" class="preview-desc-line">{{ line.text }}</span>
+                  <span v-else class="preview-desc-gap" aria-hidden="true"></span>
+                </template>
+              </div>
               <span class="preview-cta">Contact Us <span aria-hidden="true">→</span></span>
             </div>
           </div>
@@ -216,6 +227,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
+import { parseDescription, descriptionParagraphCount } from '../../utils/description'
 import ImagePicker from '../../components/ImagePicker.vue'
 import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import ImageActions from '../../components/Admin/ImageActions.vue'
@@ -302,6 +314,7 @@ const previewBodyText = computed(() =>
 const previewFeatures = computed(() =>
   keyFeatureItems.value.map((item) => item.trim()).filter((item) => item)
 )
+const previewDescriptionBlocks = computed(() => parseDescription(form.value.description))
 const preflightItems = computed<PreflightItem[]>(() => {
   const items: PreflightItem[] = []
   items.push(form.value.name.trim()
@@ -323,6 +336,10 @@ const preflightItems = computed<PreflightItem[]>(() => {
   items.push(form.value.description.trim().length >= 20
     ? { label: '短描述', level: 'ok', detail: '已填写' }
     : { label: '短描述', level: 'warn', detail: '建议至少 20 个字符，首屏更有信息量' })
+  const descParagraphs = descriptionParagraphCount(form.value.description)
+  if (descParagraphs > 3) {
+    items.push({ label: '短描述段数', level: 'warn', detail: `当前 ${descParagraphs} 段，首屏较长，建议精简到 3 段以内` })
+  }
   items.push(form.value.contentHtml.trim() || keyFeatureItems.value.length
     ? { label: '详情内容', level: 'ok', detail: form.value.contentHtml.trim() ? '已有正文' : '已有核心卖点' }
     : { label: '详情内容', level: 'warn', detail: '建议补充正文或核心卖点' })
@@ -855,6 +872,8 @@ onBeforeUnmount(() => {
 .preview-specs li span:first-child { color: #FF9055; font-weight: 700; }
 .preview-specs strong { color: #29364E; }
 .preview-desc { margin-top: 18px; padding-top: 16px; border-top: 1px solid #E5E5E5; color: #666; font-size: 14px; line-height: 1.7; }
+.preview-desc-line { display: block; }
+.preview-desc-gap { display: block; height: 10px; }
 .preview-cta { display: inline-flex; align-items: center; gap: 18px; margin-top: 20px; padding: 12px 18px; background: #FF9055; color: #fff; font-size: 14px; font-weight: 600; }
 .preview-section { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
 .preview-section h3 { font-size: 17px; margin-bottom: 12px; color: #29364E; }

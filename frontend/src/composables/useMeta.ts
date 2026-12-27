@@ -1,6 +1,7 @@
 import { useRoute } from "vue-router";
 import { useHead } from "@unhead/vue";
 import { parseContentSections } from "./contentSections";
+import { descriptionPlainText } from "../utils/description";
 
 // 构建期由 .env 里的 VITE_BASE_URL 注入；本地或 CI 未配时回退到正式域名。
 // 运行时 baseUrl() 还会用 window.location.origin 再兜底一次，所以 og:image 等
@@ -199,7 +200,7 @@ export function faqPage(faqs: { q: string; a: string }[]): Record<string, unknow
 export function productSchema(product: any, category: any): Record<string, unknown>[] {
   const base = baseUrl();
   const sections = parseContentSections(product.contentSections);
-  const description = product.description || sections?.definition;
+  const description = descriptionPlainText(product.description || sections?.definition);
   const defs: any[] = (parseSpecs(category?.specs) as any[]) || [];
   const defMap = new Map<string, any>();
   defs.forEach((d: any) => {
