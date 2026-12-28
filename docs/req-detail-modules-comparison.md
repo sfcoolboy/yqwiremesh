@@ -43,3 +43,14 @@
 - 线上冒烟：详情页 200；管理接口未登录 401。
 - 线上脚本 `scripts/online-test/category-detail-modules-online-test.mjs`：**31/31 PASS**；含保存后刷新即时显示新配置、合成配置样式、恢复后真实 3/2/2 配置视觉复核、390 无横滚、权限与清理；A 分类配置恢复 7/7、临时 SALES/上传清理无残留。
 - 本地脚本 `scripts/local-test/category-detail-modules-ui-test.mjs`：**41/41 PASS**；全站路由回归 `req41-route-sweep.mjs` **81/81 PASS**；`vue-tsc --noEmit` + `vite build` 通过。
+
+## 第二轮整改验收记录（2026-12-28 标题背景条/分割线/Related Products 标题/全页字体）
+
+- 用户确认项：① 移除 Related Products 的 `Products ›`；② 字体范围覆盖详情页内容+Header/Footer+浮动询盘抽屉；③ Related Products 卡片标题同步竞品 21px/移动 18px Medium；④ 标题背景条 `100% 100%` 铺满且保留白色标题与左侧白竖条。
+- 素材：根目录 `标题背景条.png`（805×113, 88241B）复制为 `frontend/public/images/title-bar-bg.png`，`.module-banner` 改 `url('/images/title-bar-bg.png') center / 100% 100% no-repeat`，删除旧渐变与 `::after` 斜切伪元素；桌面 68px/390 48px，白字 34/22px。
+- 分割线：`.related` 改 `margin-top:64px; padding-top:0; border-top:none`；线上实测 FAQ 底到 Related 顶间距 64px，`borderTopStyle=none/width=0px`。
+- Related Products 标题：改用 `.module-title`，移除 `Products ›`，与 Installation Keynotes 同 computed：1440 48px/600/center/margin-bottom 50px；1366 40px；1280 32px；390 24px；线上真实配置复核通过。
+- 字体统一：`style.css` 新增 `MontserratDetail` 400/500/600/700 @font-face（`montserrat-{regular,medium,semibold,bold}.woff2`），`.product-detail-page` 作用域变量覆盖（含 Header/Footer），`body:has(.product-detail-page) .yq-float, ... *` 覆盖浮动询盘，`button,input,select,textarea { font-family: inherit }` 消除控件 UA Arial；`ProductDetail.vue` 字重映射：key-features/spec/overview 标题 600、规格表 th 400、prose 标题 600、Related 卡片标题 21px/500/#333（≤700 18px），保留 FAQ 问题 700/答案 400/News 卡片 500；全量可见 leaf 文本审计 `badFontCount=0`，`document.fonts.check` 4 字重 true，抽屉 `.float-cta span` 为 MontserratDetail。
+- 部署：提交 `0dc3d82`；Actions run `52225807922` success；`deploy-state/deployed_sha=0dc3d8269de483d2142582ca2d0166bac0a9feda`；线上详情页 200，新增静态资源 200（背景 88241B/字体 37956B）。
+- 线上测试：`category-detail-modules-online-test.mjs` **38/38 PASS**（新增背景/无分割线/Related 标题/链接移除/卡片 21px/字体审计/抽屉字体/真实配置恢复 7/7/清理）；本地 `category-detail-modules-ui-test.mjs` **49/49 PASS**；路由回归 **81/81 PASS**；`vue-tsc --noEmit` + `vite build` 通过。
+- 视觉证据：`docs/ours-ref/req-detail-modules-fix-{process,packing,installation,related-news}-1440.png`、`req-detail-modules-fix2-related-1440.png`；实际截图确认标题背景条右侧斜切装饰块、白竖条+白字、Related Products 居中标题与无分割线、卡片标题 Medium 21px。

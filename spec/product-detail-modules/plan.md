@@ -355,4 +355,7 @@
 - 素材：复制 `标题背景条.png` → `frontend/public/images/title-bar-bg.png`（88241 bytes）；下载 Montserrat 4 字重 woff2 到 `frontend/public/fonts/`。
 - 代码：`style.css` 新增 MontserratDetail 与详情页作用域/抽屉字体、表单字体 inherit；`ProductDetail.vue` 横幅背景替换、`.related` 去分割线、Related 标题居中并移除链接、字重映射、卡片标题 21/18px、断点补齐。
 - 本地：`vue-tsc`+`vite build` 通过；`category-detail-modules-ui-test.mjs` 49/49；`req41-route-sweep.mjs` 81/81。
+- 上线：提交 `0dc3d82`，Actions run `52225807922` success；服务器拉取重建，`deploy-state/deployed_sha=0dc3d8269de483d2142582ca2d0166bac0a9feda`；线上静态资源 `title-bar-bg.png` 88241B / `montserrat-regular.woff2` 37956B 均 200。
+- 线上测试：`category-detail-modules-online-test.mjs` **38/38 PASS**；真实配置复核横幅背景/无分割线（gap 64px）/Related 标题与 FAQ 同款 48px 600 居中/无 Products ›/卡片 21px 500 #333/全页与抽屉字体 MontserratDetail（badFonts=0、fonts.check 4 项 true）/390 无横滚/配置恢复 7/7/清理无残留。
+- 截图证据：`docs/ours-ref/req-detail-modules-fix-{process,packing,installation,related-news}-1440.png`、`req-detail-modules-fix2-related-1440.png`；本地 `req-detail-modules-fix-local-*`。
 
