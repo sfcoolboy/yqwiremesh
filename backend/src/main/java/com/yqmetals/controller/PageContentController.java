@@ -1,5 +1,7 @@
 package com.yqmetals.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yqmetals.security.AuditLogInterceptor;
 import com.yqmetals.service.AuditLogService;
 import com.yqmetals.service.RebuildService;
@@ -26,6 +28,17 @@ import java.util.Set;
 public class PageContentController {
 
     private static final Map<String, Set<String>> HOME_BLOCKS = buildHomeBlocks();
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final int MAX_PROTECTING_ITEMS = 8;
+    private static final Set<String> CONTACT_KEYS = keys(
+            "contact.hero.title", "contact.hero.desc", "contact.banner.image",
+            "contact.banner.primaryLabel", "contact.banner.primaryHref", "contact.banner.mailLabel",
+            "contact.direct.subtitle", "contact.direct.title", "contact.intro", "contact.factory.title",
+            "contact.form.subtitle", "contact.form.title", "contact.form.desc",
+            "contact.protecting.title", "contact.protecting.items",
+            "seo.contact.title", "seo.contact.description",
+            "contact.address", "contact.phone", "contact.email",
+            "contact.map.image", "contact.map.alt", "contact.map.link");
 
     private static final Map<String, String> BLOCK_LABELS = Map.ofEntries(
             Map.entry("hero", "首屏"),
@@ -107,6 +120,95 @@ public class PageContentController {
             rebuildService.enqueue("SETTING", "更新首页内容：" + label, getUsername());
         }
         return getHomeBlock(block);
+    }
+
+    @GetMapping("/contact")
+    public Map<String, String> getContact() {
+        return readKeys(CONTACT_KEYS);
+    }
+
+    @PutMapping("/contact")
+    @PreAuthorize("hasAuthority('settings.edit')")
+    public Map<String, String> saveContact(@RequestBody Map<String, String> body,
+                                           HttpServletRequest request) {
+        List<String> unknown = new ArrayList<>();
+        for (String key : body.keySet()) {
+            if (!CONTACT_KEYS.contains(key)) {
+                unknown.add(key);
+            }
+        }
+        if (!unknown.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "不允许修改的字段：" + String.join("、", unknown));
+        }
+
+        Map<String, String> before = settingService.getAll();
+        List<String> changed = new ArrayList<>();
+        body.forEach((key, value) -> {
+            String normalized = value == null ? "" : value.trim();
+            validateContactValue(key, normalized);
+            if (!Objects.equals(before.get(key), normalized)) {
+                changed.add(key);
+            }
+            settingService.save(key, normalized);
+        });
+
+        String action = changed.isEmpty() ? "更新Contact页配置（无变化）" : "更新Contact页配置";
+        String detail = changed.isEmpty()
+                ? "Contact页配置保存，内容无变化"
+                : "Contact页配置修改 " + changed.size() + " 项：" + preview(changed);
+        try {
+            auditLogService.record(getUsername(), action, "page-content:contact", detail,
+                    AuditLogInterceptor.clientIp(request), request.getHeader("User-Agent"), true);
+        } catch (Exception ignored) {
+        }
+        if (!changed.isEmpty()) {
+            rebuildService.enqueue("SETTING", "更新Contact页配置", getUsername());
+        }
+        return getContact();
+    }
+
+    private Map<String, String> readKeys(Set<String> allowed) {
+        Map<String, String> all = settingService.getAll();
+        Map<String, String> result = new LinkedHashMap<>();
+        for (String key : allowed) {
+            String value = all.get(key);
+            if (value != null) {
+                result.put(key, value);
+            }
+        }
+        return result;
+    }
+
+    private void validateContactValue(String key, String value) {
+        if (!"contact.protecting.items".equals(key) || value.isBlank()) {
+            return;
+        }
+        JsonNode root;
+        try {
+            root = JSON.readTree(value);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "保障区条目格式无效");
+        }
+        if (root == null || !root.isArray()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "保障区条目必须是数组");
+        }
+        if (root.size() > MAX_PROTECTING_ITEMS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "保障区条目最多 8 条");
+        }
+        for (JsonNode item : root) {
+            if (item == null || !item.isObject()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "保障区条目格式无效");
+            }
+            if (item.path("title").asText("").trim().isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "保障区条目需填写标题");
+            }
+            if (item.path("title").asText("").length() > 120
+                    || item.path("desc").asText("").length() > 800
+                    || item.path("icon").asText("").length() > 500) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "保障区条目内容过长");
+            }
+        }
     }
 
     private Set<String> allowedKeys(String block) {

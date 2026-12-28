@@ -13,7 +13,7 @@ const check = (name, ok, extra = '') => {
 
 const GROUP_ORDER = ['概览', '运营', '页面', '资源', '系统']
 const OPERATION = ['询单管理', '类目管理', '产品管理', '新闻管理']
-const PAGES = ['首页配置', 'About页配置', 'FAQ 页配置', '其他页面文案', '导航管理']
+const PAGES = ['首页配置', 'About页配置', 'Contact页配置', 'FAQ 页配置', '其他页面文案', '导航管理']
 
 const browser = await chromium.launch({
   executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe',
@@ -44,7 +44,7 @@ try {
     itemsByGroup[title] = (await groupNodes.nth(i).locator('.a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
   }
   check('线上运营顺序', JSON.stringify(itemsByGroup['运营']) === JSON.stringify(OPERATION), (itemsByGroup['运营'] || []).join('|'))
-  check('线上页面 5 项顺序', JSON.stringify(itemsByGroup['页面']) === JSON.stringify(PAGES), (itemsByGroup['页面'] || []).join('|'))
+  check('线上页面 6 项顺序', JSON.stringify(itemsByGroup['页面']) === JSON.stringify(PAGES), (itemsByGroup['页面'] || []).join('|'))
   const all = Object.values(itemsByGroup).flat()
   check('线上无页面配置父级', !all.includes('页面配置'))
   check('线上无内容分组', !groups.includes('内容'))
@@ -55,7 +55,7 @@ try {
     const style = getComputedStyle(el)
     return { mask: style.maskImage || style.webkitMaskImage || '', bg: style.backgroundColor, w: style.width }
   }))
-  check('线上 16 项均有图标', iconCount === 16 && all.length === 16, `${iconCount}/${all.length}`)
+  check('线上 17 项均有图标', iconCount === 17 && all.length === 17, `${iconCount}/${all.length}`)
   check('线上图标 mask 渲染', iconStyles.every((item) => item.mask && item.mask !== 'none'), '')
   check('线上图标非白色透明', iconStyles.every((item) => item.bg !== 'rgba(0, 0, 0, 0)'), iconStyles[0]?.bg)
   check('线上图标请求 200', iconStatus.length > 0 && iconStatus.every((status) => status === 200), iconStatus.join(','))

@@ -218,7 +218,9 @@ const tabs: CopyTab[] = [
         title: '公司与联系信息',
         desc: '公司联系信息（首页文案与图片已移到「页面 › 首页配置」）。',
         fields: [
+          f('company.email', '联系邮箱', 'sales@yqwiremesh.com'),
           f('company.phone', '联系电话', ''),
+          f('company.hours', '营业时间', 'Mon-Sun 9:00-18:00'),
           f('company.address', '公司地址', 'No. 229, Chengnan Industrial Park, Anping County, Hebei, China'),
           f('company.markets', '主要市场', ''),
         ],
@@ -449,11 +451,7 @@ const tabs: CopyTab[] = [
   },
   {
     key: 'home-optimization',
-    label: 'Contact 页文案',
-    seo: [
-      f('seo.contact.title', 'Contact SEO 标题', 'Contact Us | Anping Yuanquan Metals'),
-      f('seo.contact.description', 'Contact SEO 描述', 'Contact YQ Wire Mesh for steel grating, galvanized steel wire and custom metal solutions. Our team replies within 24 hours.', 'textarea', '', 3),
-    ],
+    label: 'Header 与询单占位',
     cards: [
       {
         title: 'Header',
@@ -464,19 +462,9 @@ const tabs: CopyTab[] = [
         ],
       },
       {
-        title: 'Contact / 询单',
+        title: '询单表单占位',
+        desc: 'Contact 页的标题、图片、按钮与 Protecting 区块已移至「页面 › Contact页配置」。',
         fields: [
-          f('contact.hero.title', 'Contact 页面标题', 'Contact Us'),
-          f('contact.hero.desc', 'Contact 页面介绍', 'Contact our global team for sales, samples and technical support.', 'textarea', '', 2),
-          f('contact.intro', 'Contact 左侧介绍', 'Tell us what you are building. Our team replies within 24 hours.', 'textarea', '', 2),
-          f('contact.address', 'Contact 地址', 'No. 229, Chengnan Industrial Park, Anping County, Hebei, China', 'textarea', '', 2),
-          f('contact.phone', 'Contact 电话', ''),
-          f('contact.email', 'Contact 邮箱', 'sales@yqwiremesh.com'),
-          f('contact.map.image', '地图图片 URL（图片管理上传 Contact 地图后优先使用该图）', ''),
-          f('contact.map.alt', '地图图片 alt', 'Map to our factory'),
-          f('contact.map.link', '地图外链', ''),
-          f('contact.form.title', '表单标题', "Tell us what you're building."),
-          f('contact.form.desc', '表单介绍', 'Share a few details and our team will get back to you within 24 hours.', 'textarea', '', 2),
           f('global.inquiry.phone.ph', '占位：Phone', 'Phone'),
           f('global.inquiry.whatsapp.ph', '占位：WhatsApp', 'WhatsApp'),
           f('global.inquiry.wechat.ph', '占位：WeChat', 'WeChat'),

@@ -116,7 +116,7 @@ try {
   const dialog = page.locator('[role="dialog"]')
   const roleText = (await dialog.count()) ? await dialog.first().innerText() : await page.locator('body').innerText()
   check('角色权限无页面管理', !roleText.includes('页面管理'), roleText.slice(0, 80).replace(/\n/g, ' '))
-  check('角色权限名称含 About', roleText.includes('首页/About/其他页面文案'))
+  check('角色权限名称含 About 与 Contact', roleText.includes('首页/About/Contact/其他页面文案'))
 
   const legacyPages = await api('/admin/pages')
   let legacyPage = Array.isArray(legacyPages) ? legacyPages.find((item) => item.status === 'PUBLISHED' && item.slug) : null

@@ -166,7 +166,11 @@ public class PublicSettingController {
             "contact.address", "contact.phone", "contact.email",
             "contact.map.image", "contact.map.alt", "contact.map.link",
             "contact.form.title", "contact.form.desc",
-            "seo.contact.title", "seo.contact.description"
+            "seo.contact.title", "seo.contact.description",
+            "contact.banner.image", "contact.banner.primaryLabel", "contact.banner.primaryHref",
+            "contact.banner.mailLabel", "contact.direct.subtitle", "contact.direct.title",
+            "contact.factory.title", "contact.form.subtitle", "contact.protecting.title",
+            "contact.protecting.items", "company.email", "company.hours"
     );
 
     private final SettingService settingService;

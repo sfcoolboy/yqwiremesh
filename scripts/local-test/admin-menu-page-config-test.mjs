@@ -17,10 +17,11 @@ mkdirSync(OUT, { recursive: true })
 
 const EXPECTED_GROUPS = ['概览', '运营', '页面', '资源', '系统']
 const OPERATION_ORDER = ['询单管理', '类目管理', '产品管理', '新闻管理']
-const PAGE_ORDER = ['首页配置', 'About页配置', 'FAQ 页配置', '其他页面文案', '导航管理']
+const PAGE_ORDER = ['首页配置', 'About页配置', 'Contact页配置', 'FAQ 页配置', '其他页面文案', '导航管理']
 const PAGE_PATHS = [
   ['/admin/content/home', '首页配置'],
   ['/admin/page-config/about', 'About页配置'],
+  ['/admin/page-config/contact', 'Contact页配置'],
   ['/admin/faq', 'FAQ 页配置'],
   ['/admin/settings', '其他页面文案'],
   ['/admin/navigation', '导航管理']
@@ -56,7 +57,7 @@ try {
     groupItems[title] = (await groups.nth(i).locator('.a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
   }
   check('运营顺序 询单→类目→产品→新闻', JSON.stringify(groupItems['运营']) === JSON.stringify(OPERATION_ORDER), (groupItems['运营'] || []).join('|'))
-  check('页面 5 项顺序', JSON.stringify(groupItems['页面']) === JSON.stringify(PAGE_ORDER), (groupItems['页面'] || []).join('|'))
+  check('页面 6 项顺序', JSON.stringify(groupItems['页面']) === JSON.stringify(PAGE_ORDER), (groupItems['页面'] || []).join('|'))
   check('资源顺序 图片→资料库', JSON.stringify(groupItems['资源']) === JSON.stringify(['图片管理', '资料库']), (groupItems['资源'] || []).join('|'))
 
   const allLabels = Object.values(groupItems).flat()
@@ -65,7 +66,7 @@ try {
 
   const icons = page.locator('.a-nav-item .a-nav-ico')
   const iconCount = await icons.count()
-  check('16 个菜单项均有图标', iconCount === 16 && allLabels.length === 16, `${iconCount}/${allLabels.length}`)
+  check('17 个菜单项均有图标', iconCount === 17 && allLabels.length === 17, `${iconCount}/${allLabels.length}`)
   const iconInfo = await icons.evaluateAll((list) => list.map((el) => {
     const style = getComputedStyle(el)
     return {
@@ -117,8 +118,8 @@ try {
   check('权限分组名 页面', subtitles.includes('页面'), subtitles.join('|'))
   check('权限无页面配置/页面管理', !dialogText.includes('页面配置') && !dialogText.includes('页面管理'), dialogText.slice(0, 60).replace(/\n/g, ' '))
   const permOrder = (await page.locator('.perm-group .perm-menu strong').allTextContents()).map((item) => item.trim())
-  const pageModules = permOrder.filter((label) => ['首页/About/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置'].includes(label))
-  check('权限模块顺序 settings→faq→导航→展会', JSON.stringify(pageModules) === JSON.stringify(['首页/About/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置']), pageModules.join('|'))
+  const pageModules = permOrder.filter((label) => ['首页/About/Contact/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置'].includes(label))
+  check('权限模块顺序 settings→faq→导航→展会', JSON.stringify(pageModules) === JSON.stringify(['首页/About/Contact/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置']), pageModules.join('|'))
 
   const adminUser = await page.evaluate(() => JSON.parse(localStorage.getItem('yqmetals_user') || '{}'))
   const withPermissions = async (permissions) => {
@@ -130,7 +131,7 @@ try {
     return (await page.locator('.a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
   }
   const settingsLabels = await withPermissions(['settings.view', 'dashboard.view'])
-  check('仅 settings 权限：页面 3 项', PAGE_ORDER.filter((label) => settingsLabels.includes(label)).join('|') === '首页配置|About页配置|其他页面文案', settingsLabels.join('|'))
+  check('仅 settings 权限：页面 4 项', PAGE_ORDER.filter((label) => settingsLabels.includes(label)).join('|') === '首页配置|About页配置|Contact页配置|其他页面文案', settingsLabels.join('|'))
   check('仅 settings 权限：无导航/FAQ', !settingsLabels.includes('导航管理') && !settingsLabels.includes('FAQ 页配置'))
   const navLabels = await withPermissions(['navigation.view', 'dashboard.view'])
   check('仅导航权限：只显示导航管理', navLabels.includes('导航管理') && !navLabels.includes('首页配置'), navLabels.join('|'))
@@ -149,8 +150,8 @@ try {
   const drawerLabels = (await page.locator('.a-rail-nav .a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
   const drawerIcons = await page.locator('.a-rail-nav .a-nav-ico').count()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-  check('390 抽屉 16 项可用', drawerLabels.length === 16, String(drawerLabels.length))
-  check('390 抽屉图标 16 个', drawerIcons === 16, String(drawerIcons))
+  check('390 抽屉 17 项可用', drawerLabels.length === 17, String(drawerLabels.length))
+  check('390 抽屉图标 17 个', drawerIcons === 17, String(drawerIcons))
   check('390 无横向溢出', overflow <= 1, String(overflow))
   await page.screenshot({ path: OUT + '/menu-flatten-390.png' })
 

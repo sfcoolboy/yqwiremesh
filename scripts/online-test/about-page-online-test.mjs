@@ -65,7 +65,7 @@ try {
   const dialog = page.locator('[role="dialog"]')
   const roleText = (await dialog.count()) ? await dialog.first().innerText() : await page.locator('body').innerText()
   check('线上角色权限无页面管理', !roleText.includes('页面管理'))
-  check('线上权限名称含 About', roleText.includes('首页/About/其他页面文案'))
+  check('线上权限名称含 About 与 Contact', roleText.includes('首页/About/Contact/其他页面文案'))
 
   const about = await page.goto(BASE + '/about', { waitUntil: 'domcontentloaded' })
   check('线上 /about 200', about?.status() === 200, String(about?.status()))
