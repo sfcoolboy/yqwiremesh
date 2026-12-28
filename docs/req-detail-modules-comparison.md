@@ -1,36 +1,45 @@
-# 产品详情模块竞品截图对照（2026-12-27）
+# 产品详情模块竞品截图对照（2026-12-28 有效基准版）
 
 竞品基准：`https://www.slocable.com.cn/slocable-2000v-aluminum-pv-cable-4-240mm%C2%B2-tuv-certified-product/`
 
-## 截图证据
+## 有效性声明
 
-| 模块 | 竞品（1920/1440/390） | 我方（1920/1440/390） |
+- **旧对照（2026-12-27）作废**：`docs/competitor-ref/slocable-2000v-*.png` 为无样式/裸链接截图（竞品 CSS 未加载），不得作为整改或验收基准；`docs/req-detail-modules-comparison.md` 旧版中“仅按结构对照”“沿用本站设计体系”的结论一并作废。
+- **新基准可复现步骤**：Playwright 以完整 Chrome UA 打开竞品页；外部 CDN 不可达时注入竞品真实样式表 `docs/competitor-ref/req43-style02.css` + `docs/competitor-ref/req43-public.css`；注入后实测 computed style 与真实 CSS 一致，方可截图：
+  - FAQ：`.item_title` 26px / `rgb(1,152,235)`；Q 徽标 68×68 / 35px；`.item_desc` 18px / `rgb(51,51,51)` / `padding:15px 7% 15px 25px` / `background:#fff`。
+  - Related News：`.prod_blog_slide` 588px（容器 1200，占 49%）；`.prod_blog_slide h3` 26px / 居中 / `rgb(51,51,51)` / padding `20px 5%`。
+  - 截图时隐藏竞品固定悬浮栏；新闻图以竞品真实图片 URL 内嵌加载，避免 mixed-content 破图。
+- **文案归一化**：FAQ 单条对照图将竞品 DOM 文案替换为与我方相同的问答文本，仅用于消除文案长度差异；样式仍是竞品真实 CSS/DOM，截图存 `competitor-faq-item1-normalized-1440.png`。
+
+## 有效基准截图
+
+| 模块 | 竞品（有效基准） | 我方（真实配置） |
 |---|---|---|
-| 整页 | `docs/competitor-ref/slocable-2000v-detail-{width}.png` | `docs/ours-ref/req-detail-modules-full-{width}.png` |
-| 工艺 | `docs/competitor-ref/slocable-2000v-process-1440.png`（页面内整图，3×3） | `req-detail-modules-process-{width}.png` |
-| 包装 | `docs/competitor-ref/slocable-2000v-packing-1440.png`（页面内整图，2×3） | `req-detail-modules-packing-{width}.png` |
-| 安装问答 | `slocable-2000v-installation-{width}.png` | `req-detail-modules-installation-{width}.png` |
-| Related Products | `slocable-2000v-related-products-{width}.png` | `req-detail-modules-related-products-{width}.png` |
-| Related News | `slocable-2000v-related-news-{width}.png` | `req-detail-modules-related-news-{width}.png` |
+| 工艺 | 2000V 详情页无对应工艺模块（页面仅有 FAQ / Related News / 参数表） | `docs/ours-ref/req-detail-modules-fix-process-{1920,1440,390}.png` |
+| 包装 | 2000V 详情页无对应包装模块 | `docs/ours-ref/req-detail-modules-fix-packing-{1920,1440,390}.png` |
+| 安装问答 | `docs/competitor-ref/valid/competitor-faqs-1440.png`、`competitor-faqs-main-1440.png`、`competitor-faq-item1-normalized-1152.png` | `docs/ours-ref/req-detail-modules-fix-installation-{1920,1440,390}.png`、`req-detail-modules-fix-faq-item1-1440.png` |
+| Related News | `docs/competitor-ref/valid/competitor-related-news-1440.png`、`competitor-related-news-grid-1152.png` | `docs/ours-ref/req-detail-modules-fix-related-news-{1920,1440,390}.png`、`req-detail-modules-fix-related-news-grid-1440.png` |
 
-## 对照结论
+## 对照结果（实测值 + compare_images）
 
-| 项 | 竞品 | 我方 | 结论 |
+| 项 | 竞品实测 | 我方实测 | 结论 |
 |---|---|---|---|
-| 工艺列数/比例 | 3 列；单格约 6:5；圆角约 8px；标题居中 | 3 列；6:5；圆角 8px；标题 16/700 居中；说明可选 | 结构一致；竞品为单张 3×3 信息图，我方为可配置卡片，上限 6 项（方案已确认） |
-| 包装列数/比例 | 2 列；单格约 3:2；圆角约 8px | 2 列；3:2；圆角 8px；标题 16/700 | 一致 |
-| 安装问答 | Q/A 纵向列表，问题与答案同段展开 | Q 圆形徽标 + 问题 16/700，答案 15/1.75，静态展开 | 结构一致；竞品截图 CSS 未加载，仅按结构对照 |
-| Related Products | 4 卡 | 4 卡，同类优先、其余随机 | 数量一致；随机为本次确认的新增逻辑 |
-| Related News | 2 条链接列表 | 2 张横向卡（160×100 缩略图 + 标题 + 日期） | 数量一致；卡片化沿用本站设计体系 |
+| 工艺/包装标题 | 2000V 页无此模块 | 蓝色渐变斜切横幅：高 68px，标题 34px/700/白字；390 高 48px/22px；无 `.yq-section-head` | 按已确认方案实现；无竞品同页基准 |
+| 工艺/包装图片 | 竞品工艺为整图信息图（旧方案已确认不做 3×3） | 5 张真实图均 `complete && naturalWidth>0`；显示比例与原图误差 0.000027（≤1%）；`object-fit: fill`（非 cover）；770/490/857 方图未裁剪，左上角水印完整；包装 2 图保留 | PASS，水印可完整看见 |
+| FAQ 标题/问题/徽标 | 标题 48px 居中下边距 50；Q 68×68/35px/右距 30；问题 26px `#0198eb`；答案 18px/1.667 白底 padding `15px 7% 15px 25px`；间距 35 | 标题 48px 居中/50px；Q 68×68/35px/右距 30；问题 26px `#00A2E9`；答案 18px/1.6667 白底 padding `15px 7% 15px 25px`；间距 35；390：24/40/18/14 | 样式一致；品牌蓝 `#00A2E9` 为本站令牌（区别于竞品 `#0198eb`） |
+| FAQ compare_images | — | 单条归一化对照：high/medium=0，low 1（A: 与首行基线略低，字体族差异） | 通过（low 已说明） |
+| Related News 结构 | 两列各 49%（588/1200）、图片通栏在上、标题居中 26px `#333` padding `20px 5%`、无日期 | 两列 48.8%、上图下文、标题 26px/500 居中单行省略、无日期无 `News ›`；390 单列；桌面 padding `20px 5%` | 结构与尺寸一致；单行省略对齐竞品 |
+| Related News compare_images | — | 卡片区同宽 1152 对照：issues=[]（high/medium=0）；整模块标题字体衬线/无衬线差异属本站字体令牌，low/medium 已书面说明 | 通过（字体令牌低差异） |
 
-## 视觉差异（compare_images）
+## 差异说明
 
-- 工艺：high 项为“竞品 3×3 vs 我方 2 行”，属已确认的 6 项上限与可编辑化差异；图片直角为截图缩放观感，CSS 实际 `border-radius: 8px` + `overflow: hidden`。
-- 包装：工具将我方截图识别为“页面列表”，因元素截图包含固定头部/相邻区块；实际 DOM 为独立 `2×3` 网格。
-- 品牌色/字体族按本站令牌，未复制竞品蓝色主题。
+- 保留差异：本站品牌蓝 `#00A2E9`（竞品 FAQ 用 `#0198eb`）、本站全局无衬线字体（竞品使用 Montserrat/衬线回退）、工艺/包装为可配置卡片而非竞品整图信息图（旧方案已确认）。
+- 竞品 2000V 产品页没有“工艺/包装”同名模块，标题横幅按已确认的蓝底白字左竖条右斜切方案验收，不虚构竞品截图。
+- 工具误判记录：FAQ 整模块不同文案/不同宽度截图对照曾报“间距过大/徽标偏高”，为内容行数与宽度比例导致的启发式误判；同宽归一化单条对照仅剩 1 条 low；Related News 整模块曾误报“左图右文”，同宽卡片区对照 `issues=[]`。
 
-## 线上复核（2026-12-27）
+## 线上验收记录（2026-12-28）
 
-- 线上 1920/1440/390 元素截图：`docs/ours-ref/req-detail-modules-online-{process,packing,installation,related-products,related-news}-{width}.png`（使用真实产品图填充 6/6/6 项）。
-- 线上实测：工艺 3 列、6:5 圆角卡片；包装 2 列、3:2；安装问答静态展开；Related Products 4 卡；Related News 2 卡；390 无横滚、H1=1。
-- 与竞品差异仅保留：竞品工艺为单张 3×3 信息图，我方为最多 6 项可配置卡片（方案已确认）；其余模块结构与比例一致。
+- 部署提交：`c08c04b`（首次 `03df396` 含主体修复，`c08c04b` 微调标题单行省略与模块上间距）；`deploy-state/deployed_sha=c08c04bf41e314ce60cec9fec7394e79e2587fee`。
+- 线上冒烟：详情页 200；管理接口未登录 401。
+- 线上脚本 `scripts/online-test/category-detail-modules-online-test.mjs`：**31/31 PASS**；含保存后刷新即时显示新配置、合成配置样式、恢复后真实 3/2/2 配置视觉复核、390 无横滚、权限与清理；A 分类配置恢复 7/7、临时 SALES/上传清理无残留。
+- 本地脚本 `scripts/local-test/category-detail-modules-ui-test.mjs`：**41/41 PASS**；全站路由回归 `req41-route-sweep.mjs` **81/81 PASS**；`vue-tsc --noEmit` + `vite build` 通过。

@@ -287,4 +287,7 @@
 ## 执行记录（2026-12-28）
 - 代码：`ProductDetail.vue` 移除固定比例/cover 改原图比例自适应（`moduleImageRatios`+`@load`），`onMounted` 调 `refreshCategoryModules()` 覆盖 SSR；工艺/包装 `module-banner`；FAQ/Related News `module-title` 与竞品尺寸样式；Related News 去日期/链接并改双列上图下文；`CategoryDetailConfig.vue` 提示更新。
 - 本地构建：`vue-tsc --noEmit` 与 `vite build` 通过（2026-12-28）。
-- 本地测试：`category-detail-modules-ui-test.mjs` 41/41 通过（含真实图片加载/比例、横幅/FAQ/News 样式、390 断点、no-store、模块截图）。
+- 本地测试：`category-detail-modules-ui-test.mjs` 41/41 通过（含真实图片加载/比例、横幅/FAQ/News 样式、390 断点、no-store、模块截图）；`req41-route-sweep.mjs` 81/81 通过。
+- 上线：首次提交 `03df396`，微调提交 `c08c04b`；Actions run `52215061670` success；线上部署并写 `deployed_sha=c08c04bf41e314ce60cec9fec7394e79e2587fee`。
+- 线上测试：`category-detail-modules-online-test.mjs` 31/31 通过（保存后即时显示新配置、原比例不裁剪、新样式、真实 3/2/2 视觉复核、390 无横滚、权限、配置恢复 7/7 与清理）。
+- 有效基准对照：见 `docs/req-detail-modules-comparison.md`（2026-12-28 版）；FAQ 单条归一化对照 high/medium=0（low 1）；Related News 卡片区 high/medium=0；工艺/包装无竞品同页模块，按确认方案实测验收。
