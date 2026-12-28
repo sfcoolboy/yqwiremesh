@@ -104,7 +104,7 @@ try {
   check('建议项存在', (await page.locator('.preflight-list li.warn').count()) > 0)
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/req47-c-preflight-1440.png', fullPage: false })
 
-  await page.fill('textarea[placeholder="一句话说明产品用途与特点"]', 'REQ47-C preflight and preview description')
+  await page.fill('textarea[placeholder*="每段一句"]', 'REQ47-C preflight and preview description')
   for (let i = 0; i < 3; i++) await page.locator('button:has-text("添加卖点")').click()
   const featureInputs = page.locator('.feature-edit-row input')
   await featureInputs.nth(0).fill('Long service life')
@@ -115,20 +115,25 @@ try {
   await checks.nth(1).check()
 
   await page.locator('.footer-actions button:has-text("预览")').click()
-  await page.waitForSelector('.preview-dialog')
-  check('草稿预览弹窗打开', (await page.locator('.preview-dialog').count()) === 1)
-  check('预览标注仅管理员可见', (await page.locator('.preview-head').innerText()).includes('不进入公开页面'))
-  check('预览显示标题', (await page.locator('.preview-info h2').innerText()) === productName)
-  check('预览显示首屏参数', (await page.locator('.preview-specs li').count()) === 2)
-  check('预览显示核心卖点', (await page.locator('.preview-features li').count()) === 3)
+  await page.waitForSelector('.preview-frame', { timeout: 15000 })
+  const pvFrame = page.frameLocator('.preview-frame')
+  await pvFrame.locator('.product-detail-page').waitFor({ timeout: 20000 })
+  await pvFrame.locator('.info h1').waitFor({ timeout: 15000 })
+  check('草稿预览全屏覆盖层打开', (await page.locator('.preview-overlay').count()) === 1 && (await page.locator('.preview-frame').count()) === 1)
+  check('预览标注仅管理员可见', (await page.locator('.preview-bar').innerText()).includes('不进入公开页面'))
+  check('预览显示标题', (await pvFrame.locator('.info h1').innerText()) === productName)
+  check('预览显示首屏参数', (await pvFrame.locator('.hero-specs li').count()) === 2)
+  check('预览显示核心卖点', (await pvFrame.locator('.feature-list li').count()) === 3)
+  check('预览与前台一致（无规格表/无 Overview 标题/无 Description）', await pvFrame.locator('body').evaluate(() => document.querySelectorAll('.spec-section').length === 0 && document.querySelectorAll('.product-content > h2').length === 0 && !Array.from(document.querySelectorAll('h1,h2,h3')).some((el) => el.textContent?.trim() === 'Description')))
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/req47-c-preview-1440.png', fullPage: false })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(300)
   check('预览弹窗 390 无横滚', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1))
+  check('预览 390 iframe 内无横滚', await pvFrame.locator('html').evaluate((el) => el.scrollWidth <= window.innerWidth + 1))
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/admin-ref/req47-c-preview-390.png', fullPage: false })
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.locator('.preview-foot button:has-text("返回编辑")').click()
-  check('预览关闭回到编辑', (await page.locator('.preview-dialog').count()) === 0)
+  await page.locator('.preview-bar button:has-text("返回编辑")').click()
+  check('预览关闭回到编辑', (await page.locator('.preview-overlay').count()) === 0)
 
   await page.locator('button:has-text("保存并发布")').click()
   await page.waitForURL('**/admin/products', { timeout: 20000 })
@@ -143,7 +148,7 @@ try {
 
   await openEdit()
   check('已发布分类选择锁定', await page.locator('select.a-select').isDisabled())
-  check('分类锁定提示可见', (await page.locator('.a-field-hint').innerText()).includes('301'))
+  check('分类锁定提示可见', (await page.locator('.a-field-hint', { hasText: '301' }).innerText()).includes('301'))
   await page.locator('input[placeholder*="Hot-dip Galvanized Steel Grating"]').fill(renamed)
   await page.locator('button:has-text("保存并更新")').click()
   await page.waitForURL('**/admin/products', { timeout: 20000 })
@@ -163,15 +168,14 @@ try {
   await page.goto(BASE + detailPath, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(700)
   check('前台标题使用新名称', (await page.locator('h1').innerText()) === renamed)
-  check('前台核心卖点 3 条', (await page.locator('.key-features li').count()) === 3)
+  check('前台核心卖点 3 条', (await page.locator('.feature-list li').count()) === 3)
   check('首屏参数仍在首屏', (await page.locator('.hero-specs li').count()) === 2)
-  check('核心卖点位于首屏之后、规格表之前', await page.evaluate(() => {
+  check('前台规格表已隐藏', (await page.locator('.spec-section').count()) === 0)
+  check('核心卖点位于首屏之后', await page.evaluate(() => {
     const hero = document.querySelector('.detail-top')
-    const features = document.querySelector('.key-features')
-    const specs = document.querySelector('.spec-section')
-    if (!hero || !features || !specs) return false
-    return hero.compareDocumentPosition(features) & Node.DOCUMENT_POSITION_FOLLOWING &&
-      features.compareDocumentPosition(specs) & Node.DOCUMENT_POSITION_FOLLOWING
+    const features = document.querySelector('.feature-list')
+    if (!hero || !features) return false
+    return !!(hero.compareDocumentPosition(features) & Node.DOCUMENT_POSITION_FOLLOWING)
   }))
   await page.screenshot({ path: 'L:/AI Project/international trade website/docs/ours-ref/req47-c-detail-1440.png', fullPage: false })
   await page.setViewportSize({ width: 1920, height: 1080 })

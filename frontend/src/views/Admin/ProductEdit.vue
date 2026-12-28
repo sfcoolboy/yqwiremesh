@@ -76,12 +76,12 @@
           </div>
         </Panel>
 
-        <Panel title="分组规格" meta="前台按此处顺序分组展示为规格表">
+        <Panel title="分组规格" meta="前台正文规格表已隐藏；仅勾选「首屏」的参数显示在详情首屏">
           <template #tools>
             <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="fillFromCategory">从分类参数填充</button>
             <button type="button" class="a-btn a-btn-primary a-btn-sm" @click="addSpecRow">添加规格行</button>
           </template>
-          <p class="hint" style="margin: 0 0 10px">按「分组 / 参数名 / 参数值 / 单位」编辑；勾选「首屏」的参数会显示在详情页标题下方，最多 5 条。</p>
+          <p class="hint" style="margin: 0 0 10px">按「分组 / 参数名 / 参数值 / 单位」编辑；规格表暂不在前台正文展示，仅勾选「首屏」的参数会显示在详情页标题下方，最多 5 条；未勾选时首屏不显示参数。</p>
           <div v-if="!specRows.length" class="a-empty-inline">暂无规格，可点击「从分类参数填充」或手动添加。</div>
           <table v-else class="spec-table">
             <thead>
@@ -138,7 +138,7 @@
 
         <div class="footer-actions">
           <button v-if="isEdit && form.categoryId" type="button" class="a-btn a-btn-secondary" @click="router.push(`/admin/categories/${form.categoryId}/detail-config`)">详情配置</button>
-          <button type="button" class="a-btn a-btn-secondary" @click="previewVisible = true">预览</button>
+          <button type="button" class="a-btn a-btn-secondary" :disabled="saving || uploadingImage || imageUrlLoading || galleryUploading || galleryUrlLoading || contentUploading || contentUrlLoading" @click="openPreview">预览</button>
           <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
           <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
           <button type="button" class="a-btn a-btn-primary" :disabled="saving || uploadingImage || imageUrlLoading || galleryUploading || galleryUrlLoading" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
@@ -164,59 +164,16 @@
       @cancel="offlineConfirmVisible = false"
       @confirm="confirmOffline"
     />
-    <div v-if="previewVisible" class="preview-overlay" tabindex="-1" @click.self="previewVisible = false" @keydown.esc="previewVisible = false">
-      <div class="preview-dialog" role="dialog" aria-modal="true" aria-label="产品预览">
-        <div class="preview-head">
-          <div>
+    <div v-if="previewOpen" class="preview-overlay" role="dialog" aria-modal="true" aria-label="产品预览" tabindex="-1" @keydown.esc="closePreview">
+      <div class="preview-shell">
+        <div class="preview-bar">
+          <div class="preview-bar-info">
             <strong>产品预览</strong>
-            <span>仅管理员可见，不进入公开页面或搜索收录</span>
+            <span>仅管理员可见，不进入公开页面或搜索收录；当前为未保存草稿，与前台页面一致</span>
           </div>
-          <button type="button" class="preview-close" aria-label="关闭预览" @click="previewVisible = false">×</button>
+          <button type="button" class="a-btn a-btn-secondary a-btn-sm" @click="closePreview">返回编辑</button>
         </div>
-        <div class="preview-body">
-          <div class="preview-hero">
-            <div class="preview-gallery">
-              <div class="preview-main">
-                <img v-if="form.imageUrl" :src="form.imageUrl" :alt="form.name || '产品预览'" />
-                <div v-else class="preview-empty">暂无主图</div>
-              </div>
-              <div v-if="galleryItems.length" class="preview-thumbs">
-                <img v-for="(img, index) in galleryItems" :key="img" :src="img" :alt="`附图 ${index + 1}`" />
-              </div>
-            </div>
-            <div class="preview-info">
-              <h2>{{ form.name || '未命名产品' }}</h2>
-              <ul v-if="previewSpecs.length" class="preview-specs">
-                <li v-for="row in previewSpecs" :key="row.name + row.value">
-                  <span aria-hidden="true">·</span>
-                  <span>{{ row.name }}</span>
-                  <strong>{{ row.value }}{{ row.unit ? ' ' + row.unit : '' }}</strong>
-                </li>
-              </ul>
-              <div v-if="previewDescriptionBlocks.length" class="preview-desc">
-                <template v-for="(line, index) in previewDescriptionBlocks" :key="index">
-                  <span v-if="line.kind === 'text'" class="preview-desc-line">{{ line.text }}</span>
-                  <span v-else class="preview-desc-gap" aria-hidden="true"></span>
-                </template>
-              </div>
-              <span class="preview-cta">Contact Us <span aria-hidden="true">→</span></span>
-            </div>
-          </div>
-          <section v-if="previewFeatures.length" class="preview-section">
-            <h3>Key Features</h3>
-            <ul class="preview-features">
-              <li v-for="feature in previewFeatures" :key="feature"><span aria-hidden="true">✓</span>{{ feature }}</li>
-            </ul>
-          </section>
-          <section v-if="previewBodyText" class="preview-section">
-            <h3>Description</h3>
-            <p>{{ previewBodyText }}</p>
-          </section>
-        </div>
-        <div class="preview-foot">
-          <span class="hint">确认无误后返回编辑页保存；发布后约 2–10 分钟更新线上。</span>
-          <button type="button" class="a-btn a-btn-primary" @click="previewVisible = false">返回编辑</button>
-        </div>
+        <iframe v-if="previewUrl" :src="previewUrl" class="preview-frame" title="产品预览" />
       </div>
     </div>
   </div>
@@ -228,7 +185,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
-import { parseDescription, descriptionParagraphCount } from '../../utils/description'
+import { descriptionParagraphCount } from '../../utils/description'
+import { saveProductPreviewDraft, clearProductPreviewDraft } from '../../utils/productPreview'
 import ImagePicker from '../../components/ImagePicker.vue'
 import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import ImageActions from '../../components/Admin/ImageActions.vue'
@@ -271,7 +229,10 @@ const galleryItems = ref<string[]>([])
 const galleryUploading = ref(false)
 const galleryUrlLoading = ref(false)
 const keyFeatureItems = ref<string[]>([])
-const previewVisible = ref(false)
+const previewOpen = ref(false)
+const previewToken = ref('')
+const previewUrl = computed(() => (previewToken.value ? '/product-preview?token=' + encodeURIComponent(previewToken.value) : ''))
+const editingMeta = ref<{ id: number | null; slug: string; categorySlug: string }>({ id: null, slug: '', categorySlug: '' })
 const imageSize = ref({ width: 0, height: 0 })
 const dirty = ref(false)
 const leaveConfirmVisible = ref(false)
@@ -304,18 +265,6 @@ const categoryLocked = computed(() => isEdit.value && !!form.value.publishedAt)
 const selectedCategory = computed(() =>
   categories.value.find((category: any) => category.id === form.value.categoryId)
 )
-const previewSpecs = computed(() => {
-  const rows = specRows.value.filter((row) => row.name.trim() && row.value.trim())
-  const featured = rows.filter((row) => row.featured)
-  return (featured.length ? featured : rows.slice(0, 3)).slice(0, 5)
-})
-const previewBodyText = computed(() =>
-  form.value.contentHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-)
-const previewFeatures = computed(() =>
-  keyFeatureItems.value.map((item) => item.trim()).filter((item) => item)
-)
-const previewDescriptionBlocks = computed(() => parseDescription(form.value.description))
 const preflightItems = computed<PreflightItem[]>(() => {
   const items: PreflightItem[] = []
   items.push(form.value.name.trim()
@@ -333,7 +282,7 @@ const preflightItems = computed<PreflightItem[]>(() => {
   const featuredCount = specRows.value.filter((row) => row.featured && row.name.trim() && row.value.trim()).length
   items.push(featuredCount > 0
     ? { label: '首屏重要参数', level: 'ok', detail: `已勾选 ${featuredCount} 条` }
-    : { label: '首屏重要参数', level: 'warn', detail: '未勾选时首屏回退前 3 条' })
+    : { label: '首屏重要参数', level: 'warn', detail: '未勾选时首屏不显示参数' })
   items.push(form.value.description.trim().length >= 20
     ? { label: '短描述', level: 'ok', detail: '已填写' }
     : { label: '短描述', level: 'warn', detail: '建议至少 20 个字符，首屏更有信息量' })
@@ -410,7 +359,13 @@ async function load() {
       specRows.value = parseProductSpecs(product.specs, product.categoryId)
       galleryItems.value = parseGalleryImages(product.galleryImages)
       keyFeatureItems.value = parseKeyFeatures(product.keyFeatures)
+      editingMeta.value = {
+        id: product.id ?? null,
+        slug: product.slug || '',
+        categorySlug: product.categorySlug || '',
+      }
     } else {
+      editingMeta.value = { id: null, slug: '', categorySlug: '' }
       form.value = {
         name: '',
         status: 'DRAFT',
@@ -621,6 +576,40 @@ function removeGalleryImage(index: number) {
   dirty.value = true
 }
 
+function buildPreviewProduct(): Record<string, any> {
+  const meta = editingMeta.value
+  const category = selectedCategory.value
+  return {
+    id: meta.id ?? undefined,
+    slug: meta.slug || '',
+    categorySlug: meta.categorySlug || category?.slug || '',
+    name: form.value.name || '未命名产品',
+    status: form.value.status,
+    publishedAt: form.value.publishedAt,
+    categoryId: form.value.categoryId,
+    sort: form.value.sort,
+    description: form.value.description,
+    imageUrl: form.value.imageUrl,
+    galleryImages: buildGalleryJson(),
+    keyFeatures: buildKeyFeaturesJson(),
+    contentHtml: form.value.contentHtml,
+    contentSections: form.value.contentSections,
+    specs: buildSpecsJson(),
+  }
+}
+
+function openPreview() {
+  if (previewToken.value) clearProductPreviewDraft(previewToken.value)
+  previewToken.value = saveProductPreviewDraft({ product: buildPreviewProduct() })
+  previewOpen.value = true
+}
+
+function closePreview() {
+  if (previewToken.value) clearProductPreviewDraft(previewToken.value)
+  previewToken.value = ''
+  previewOpen.value = false
+}
+
 function onPickImage(url: string) {
   if (pickerTarget.value === 'content') {
     editorRef.value?.insertImage(url)
@@ -803,6 +792,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', beforeUnload)
+  if (previewToken.value) clearProductPreviewDraft(previewToken.value)
 })
 </script>
 
@@ -852,45 +842,18 @@ onBeforeUnmount(() => {
 .feature-edit-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .feature-edit-row { display: flex; gap: 8px; align-items: center; }
 .feature-edit-row .a-input { flex: 1; }
-.preview-overlay { position: fixed; inset: 0; z-index: 1200; padding: 36px 24px; background: rgba(20, 30, 45, .55); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; }
-.preview-dialog { width: min(1100px, 100%); max-height: calc(100vh - 72px); background: #fff; border-radius: 16px; box-shadow: 0 24px 70px rgba(0,0,0,.24); display: flex; flex-direction: column; overflow: hidden; }
-.preview-head { display: flex; justify-content: space-between; gap: 20px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
-.preview-head div { display: flex; flex-direction: column; gap: 3px; }
-.preview-head strong { font-size: 17px; }
-.preview-head span { font-size: 12px; color: var(--ink-muted); }
-.preview-close { width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 50%; background: #fff; cursor: pointer; font-size: 20px; line-height: 1; color: var(--ink-muted); }
-.preview-body { padding: 24px 28px; overflow-y: auto; }
-.preview-hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-.preview-gallery { border: 1px solid #D0D0D0; padding: 0 0 16px; }
-.preview-main { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; }
-.preview-main img { width: 100%; height: 100%; object-fit: contain; }
-.preview-empty { color: var(--ink-muted); font-size: 13px; }
-.preview-thumbs { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
-.preview-thumbs img { width: 62px; height: 62px; object-fit: contain; border: 1px solid #ddd; background: #fff; }
-.preview-info h2 { font-size: 28px; line-height: 1.25; margin-bottom: 14px; color: #29364E; }
-.preview-specs { list-style: none; display: flex; flex-direction: column; gap: 7px; }
-.preview-specs li { display: grid; grid-template-columns: 12px minmax(100px, max-content) minmax(0, 1fr); gap: 10px; font-size: 14px; color: #797979; }
-.preview-specs li span:first-child { color: #FF9055; font-weight: 700; }
-.preview-specs strong { color: #29364E; }
-.preview-desc { margin-top: 18px; padding-top: 16px; border-top: 1px solid #E5E5E5; color: #666; font-size: 14px; line-height: 1.7; }
-.preview-desc-line { display: block; }
-.preview-desc-gap { display: block; height: 10px; }
-.preview-cta { display: inline-flex; align-items: center; gap: 18px; margin-top: 20px; padding: 12px 18px; background: #FF9055; color: #fff; font-size: 14px; font-weight: 600; }
-.preview-section { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
-.preview-section h3 { font-size: 17px; margin-bottom: 12px; color: #29364E; }
-.preview-features { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
-.preview-features li { display: flex; gap: 8px; font-size: 14px; line-height: 1.6; color: #555; }
-.preview-features li span { color: #FF9055; font-weight: 700; }
-.preview-section p { font-size: 14px; line-height: 1.8; color: #555; white-space: pre-wrap; }
-.preview-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 22px; border-top: 1px solid var(--line); background: #fafaf8; }
+.preview-overlay { position: fixed; inset: 0; z-index: 1300; background: #fff; }
+.preview-shell { width: 100vw; height: 100vh; display: flex; flex-direction: column; background: #fff; }
+.preview-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: #fafaf8; }
+.preview-bar-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.preview-bar-info strong { font-size: 15px; color: var(--ink); }
+.preview-bar-info span { font-size: 11.5px; color: var(--ink-muted); }
+.preview-frame { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: #fff; }
+
 @media (max-width: 700px) {
-  .preview-overlay { padding: 12px; }
-  .preview-dialog { max-height: calc(100vh - 24px); }
-  .preview-body { padding: 18px; }
-  .preview-hero { grid-template-columns: 1fr; gap: 20px; }
-  .preview-head, .preview-foot { padding: 14px 16px; }
-  .preview-foot .hint { display: none; }
-  .preflight-list, .preview-features { grid-template-columns: 1fr; }
+  .preview-bar { padding: 10px 12px; }
+  .preview-bar-info span { display: none; }
+  .preflight-list { grid-template-columns: 1fr; }
   .feature-edit-row { align-items: stretch; flex-direction: column; }
 }</style>
 

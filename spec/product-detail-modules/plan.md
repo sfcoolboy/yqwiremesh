@@ -359,3 +359,66 @@
 - 线上测试：`category-detail-modules-online-test.mjs` **38/38 PASS**；真实配置复核横幅背景/无分割线（gap 64px）/Related 标题与 FAQ 同款 48px 600 居中/无 Products ›/卡片 21px 500 #333/全页与抽屉字体 MontserratDetail（badFonts=0、fonts.check 4 项 true）/390 无横滚/配置恢复 7/7/清理无残留。
 - 截图证据：`docs/ours-ref/req-detail-modules-fix-{process,packing,installation,related-news}-1440.png`、`req-detail-modules-fix2-related-1440.png`；本地 `req-detail-modules-fix-local-*`。
 
+---
+
+# 第三轮整改方案与执行记录（2026-12-28：标题背景60% / Packing居中 / 隐藏规格表 / 正文去标题 / 首屏仅勾选 / Installation通栏浅蓝 / 真实前台预览）
+
+## 1. 结论
+前台隐藏 `Product Specifications` 表；保留 `Product Overview` 正文模块仅删除其 `<h2>` 标题；首屏参数只显示后台勾选「首屏」的行（最多 5 条，无回退前 3 条）；标题背景条桌面 60% 左对齐、移动端满宽；Packing 图片标题与说明居中；Installation Keynotes 浅蓝 `#e9f1fd` 通栏背景、内部与容器对齐。后台预览改为全屏覆盖层 + iframe 加载受保护的真实前台详情视图，草稿未保存修改即时生效，首屏到正文（及后续模块）与前台完全一致。
+
+## 2. 核查证据
+- `ProductDetail.vue:72-86` 规格表、`:88-91` 正文 `h2 Product Overview`、`:446-449` 首屏回退前 3 条、`:654-663` 横幅无宽度、`:677-678` Packing 无 text-align、`:679` Installation 无背景。
+- `ProductEdit.vue:167-220` 旧预览自定义 `.preview-*` 样式与纯文本 `Description`，宽度 `min(1100px,100%)`，与前台样式/断点不一致；`previewSpecs` 回退前 3 条；预检提示回退。
+- 管理后台菜单选中态：`frontend/src/styles/admin/tokens.css:12 --nav-active-bg:#e9f1fd`、`layout.css:111 .a-nav-item.is-active`。
+- 全局 canonical：`useMeta.ts` 对全路由注入 canonical；`index.html` 自带静态 canonical，预览路由需显式去除并 noindex。
+
+## 3. 目标/非目标
+目标：6 项前台视觉/内容改造 + 真实前台预览一致性（含未保存草稿、权限、noindex、不写库）。非目标：不改 DB/接口/权限点、不删规格/正文数据、不改 GEO 内容、不改其它模块内容逻辑、不改预览按钮位置原则。
+
+## 4. 备选方案
+- 隐藏规格表：开关 `showSpecSection=false`（采用）vs 删除模板。
+- 首屏参数：仅 `featured` 无回退（采用）vs 保留前 3。
+- 预览：全屏 iframe + 受保护 `/product-preview` 路由渲染真实 `ProductDetail` 组件（单源，采用）vs 弹窗内挂载/复制样式（否，漂移或样式污染）。
+- 草稿传递：sessionStorage 唯一 token（采用）vs postMessage。
+- 通栏：section 100vw breakout + `.installation-inner` 容器对齐 + `overflow-x: clip`（采用）vs 仅容器同宽（否）。
+
+## 5. 用户路径
+前台：无规格表；正文富文本无 Product Overview 标题；首屏仅勾选参数；横幅 60%/移动满宽；Packing 标题说明居中；Installation 通栏浅蓝。后台：规格仍可编辑勾选首屏，提示/预检同步；点击预览全屏 iframe 展示真实前台草稿，返回编辑清理草稿；数据不保存。
+
+## 6. 文件清单
+- `frontend/src/views/Public/ProductDetail.vue`：`showSpecSection=false` 隐藏规格表；删 `product-content` 内 h2；`heroSpecs` 仅 featured；`.module-banner` 60%（≤700 100%）；Packing h3/p 居中；Installation 通栏 100vw+inner 对齐+`#e9f1fd`+padding 56/32；`.product-detail-page { overflow-x: clip; }`；新增 `previewMode/previewData` props，预览模式跳过 API/刷新/watch/head/schema。
+- `frontend/src/utils/productPreview.ts`（新增）：草稿类型、sessionStorage 保存/读取/清理、token 生成。
+- `frontend/src/views/Admin/ProductPreview.vue`（新增）：读取草稿、拉取公开 settings/categories/products/relatedNews、渲染真实 `<ProductDetail preview-mode>`；失效提示；移除静态 canonical、注入 noindex。
+- `frontend/src/router/index.ts`：新增顶层 `/product-preview`（`AdminProductPreview`，`public:false, preview:true`，置于 `/:groupSlug` 前）；守卫需登录 + `product.view`。
+- `frontend/src/composables/useMeta.ts`：预览路由跳过 canonical/schema，仅 noindex + 预览标题；`App.vue`：预览路由跳过访问上报。
+- `frontend/src/views/Admin/ProductEdit.vue`：删除旧预览弹窗与 `.preview-*` 样式；全屏覆盖层 + 顶栏 + 全宽全高 iframe；构建草稿（form 字段 + 规格 featured + 正文 HTML + 图库/卖点）+ token；关闭/卸载清理；预览按钮上传/保存中禁用；分组规格 meta/提示与预检文案更新为“正文规格表隐藏/仅勾选首屏显示/未勾选不显示”。
+- `frontend/public/robots.txt`：Disallow `/product-preview`。
+- 测试：`category-detail-modules-ui-test.mjs` 新增 60%/居中/隐藏/正文/通栏断言；`product-preview-parity-test.mjs`（新增，本地）；`product-preview-parity-online-test.mjs`（新增，线上）；更新 `product-desc-multiline-test.mjs`、`req47-batchC-test.mjs` 到新预览 iframe/真实前台 DOM 并同步旧选择器；`category-detail-modules-online-test.mjs` 新增线上布局/隐藏/通栏断言。
+- 文档：`spec/product-detail-modules/plan.md`、`docs/req-detail-modules-comparison.md`、本地 `FEATURE-EXECUTION-PLAN.md`。
+
+## 7. 数据权限影响
+无数据库/接口变更；草稿仅浏览器 sessionStorage（单次 token，关闭/卸载清理），不写库；预览路由需管理员登录 + `product.view`，无 token/失效 token/未登录拦截；noindex + robots Disallow + 不进 sitemap/预渲染；测试产品/配置快照恢复、无残留。
+
+## 8. 测试矩阵
+- 本地模块：55/55（横幅桌面 60%/390 满宽、Packing 居中、spec 0、Overview h2 0、Installation rgb(233,241,253)/pad 56/32/通栏/内容对齐、字体/字重/断点/权限/清理）。
+- 本地预览一致性：23/23（临时产品含富文本 h2/strong/table/img + 3 条规格 2 featured；未保存改标题/短描述/勾选；全屏 iframe；草稿生效不写库；预览 vs 前台 1440/390 关键 computed 全一致、列数/容器宽一致、无横滚；规格表隐藏/正文无标题/无 Description；noindex 且无 canonical/产品 schema；关闭清理 token；无效 token/未登录拦截；无 JS 报错）。
+- 旧预览测试：`product-desc-multiline-test.mjs` 22/22；`req47-batchC-test.mjs` 34/34（同步旧选择器/新预览）；路由回归 81/81；`vue-tsc` + `vite build` 通过。
+- 线上：模块测试与预览一致性测试（发布后执行并记录）。
+
+## 9. 风险与回滚
+预览改造影响面（中/高）→ 复用真实组件 + preview 分支跳过取数 + 81 路由回归 + parity 自动化；草稿泄露（低/高）→ 守卫/sessionStorage/清理/noindex/robots；100vw 溢出（中/中）→ overflow-x clip + 三视口断言；未勾选产品首屏参数变空（预期，后台提示同步）；纯前端提交可 revert，规格表开关可快速恢复，无 DB 变更。
+
+## 10. 耗时预估
+约 2.5–3 工作日 / 120k–180k token（实际本轮单会话完成）。
+
+## 11. 验收标准
+前台规格表 0；正文模块保留且无标题、富文本保留；首屏仅勾选；横幅 60%/390 100%；Packing 居中；Installation 通栏浅蓝且内容与容器对齐、无横滚；预览与前台 1440/390 关键样式一致、草稿即时生效不写库、无 Description、noindex；本地/线上测试全 PASS；产品/配置恢复无残留。
+
+## 12. 上线步骤
+本地构建/测试全 PASS → 提交推送 → Actions success → 服务器拉取重建写 deployed_sha → 线上冒烟 → 线上模块+预览 parity 测试（不保存草稿，临时配置快照恢复）→ 截图验收 → 文档回写同步部署。
+
+## 本地执行记录（2026-12-28 第三轮）
+- 新增/修改代码如上；本地 `vue-tsc --noEmit` + `vite build` 通过。
+- 本地测试：模块 UI 55/55；预览一致性 23/23；`product-desc-multiline-test.mjs` 22/22；`req47-batchC-test.mjs` 34/34；路由回归 81/81。
+- 证据截图：`docs/ours-ref/req-detail-modules-fix4-parity-public-1440.png`、`-public-content-1440.png`、`-preview-1440.png`、`-preview-390.png`、`-preview-content-1440.png`；本地模块 `req-detail-modules-fix-local-*` 更新。
+

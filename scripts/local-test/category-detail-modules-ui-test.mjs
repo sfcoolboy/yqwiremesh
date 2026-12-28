@@ -198,6 +198,17 @@ try {
     const faqTitle = document.querySelector('.installation-section .module-title')
     const prodName = related?.querySelector('.yq-product-card .name')
     const banner = document.querySelector('.module-banner')
+    const container = document.querySelector('.yq-container')
+    const packH3 = document.querySelector('.packing-card h3')
+    const packP = document.querySelector('.packing-card p')
+    const installation = document.querySelector('.installation-section')
+    const installationInner = document.querySelector('.installation-inner')
+    const cStyle = container ? getComputedStyle(container) : null
+    const iStyle = installation ? getComputedStyle(installation) : null
+    const innerStyle = installationInner ? getComputedStyle(installationInner) : null
+    const containerContentW = container && cStyle ? container.getBoundingClientRect().width - parseFloat(cStyle.paddingLeft) - parseFloat(cStyle.paddingRight) : 0
+    const containerContentLeft = container && cStyle ? container.getBoundingClientRect().left + parseFloat(cStyle.paddingLeft) : 0
+    const innerContentLeft = installationInner && innerStyle ? installationInner.getBoundingClientRect().left + parseFloat(innerStyle.paddingLeft) : 0
     const pickFont = (sel) => {
       const el = document.querySelector(sel)
       if (!el) return null
@@ -219,6 +230,20 @@ try {
       relatedHasProductsLink: (related?.textContent || '').includes('Products ›'),
       prodName: prodName ? { fs: getComputedStyle(prodName).fontSize, fw: getComputedStyle(prodName).fontWeight, color: getComputedStyle(prodName).color } : null,
       bannerAfter: banner ? getComputedStyle(banner, '::after').content : '',
+      bannerWidth: banner ? banner.getBoundingClientRect().width : 0,
+      containerContentW,
+      packH3Align: packH3 ? getComputedStyle(packH3).textAlign : '',
+      packPAlign: packP ? getComputedStyle(packP).textAlign : '',
+      specCount: document.querySelectorAll('.spec-section').length,
+      overviewTitleCount: document.querySelectorAll('.product-content > h2').length,
+      installationBg: iStyle ? iStyle.backgroundColor : '',
+      installationPadTop: iStyle ? iStyle.paddingTop : '',
+      installationPadBottom: iStyle ? iStyle.paddingBottom : '',
+      installationWidth: installation ? installation.getBoundingClientRect().width : 0,
+      viewportWidth: window.innerWidth,
+      containerContentLeft,
+      innerContentLeft,
+      innerWidth: installationInner ? installationInner.getBoundingClientRect().width - parseFloat(innerStyle?.paddingLeft || '0') - parseFloat(innerStyle?.paddingRight || '0') : 0,
       fonts: [400, 500, 600, 700].map((w) => document.fonts.check(w + ' 16px MontserratDetail')),
       weights: {
         h1: pickFont('.info h1'),
@@ -240,8 +265,13 @@ try {
   check('Related Products 已移除 Products › 链接', followup.relatedHasProductsLink === false)
   check('Related Products 卡片标题同步竞品 21px/Medium', followup.prodName?.fs === '21px' && followup.prodName?.fw === '500' && followup.prodName?.color === 'rgb(51, 51, 51)', JSON.stringify(followup.prodName))
   check('标题横幅使用背景条且无旧斜切伪元素', followup.bannerAfter === 'none', followup.bannerAfter)
+  check('标题背景条桌面宽度为内容区 60%', followup.containerContentW > 0 && Math.abs(followup.bannerWidth / followup.containerContentW - 0.6) <= 0.02, JSON.stringify({ banner: followup.bannerWidth, container: followup.containerContentW }))
+  check('Packing 图片标题与说明居中对齐', followup.packH3Align === 'center' && followup.packPAlign === 'center', JSON.stringify({ h3: followup.packH3Align, p: followup.packPAlign }))
+  check('Product Specifications 规格表已隐藏', followup.specCount === 0, String(followup.specCount))
+  check('Product Overview 正文模块仅删除标题', followup.overviewTitleCount === 0, String(followup.overviewTitleCount))
+  check('Installation Keynotes 通栏浅蓝背景且内容对齐容器', followup.installationBg === 'rgb(233, 241, 253)' && followup.installationPadTop === '56px' && followup.installationPadBottom === '56px' && Math.abs(followup.installationWidth - followup.viewportWidth) <= 2 && Math.abs(followup.innerContentLeft - followup.containerContentLeft) <= 1 && Math.abs(followup.innerWidth - followup.containerContentW) <= 1, JSON.stringify({ bg: followup.installationBg, w: followup.installationWidth, vw: followup.viewportWidth, pad: followup.installationPadTop, leftDiff: followup.innerContentLeft - followup.containerContentLeft, wDiff: followup.innerWidth - followup.containerContentW }))
   check('详情页字体统一为 MontserratDetail 且无 Arial/Times', followup.fonts.every(Boolean) && followup.badCount === 0, JSON.stringify({ fonts: followup.fonts, bad: followup.badFonts }))
-  check('详情页关键元素字重映射', followup.weights.h1?.fw === '600' && followup.weights.specH2?.fw === '600' && followup.weights.tableTh?.fw === '400' && followup.weights.moduleTitle?.fw === '600' && followup.weights.faqQ?.fw === '700' && followup.weights.badge?.fw === '400' && followup.weights.answer?.fw === '400' && followup.weights.newsH3?.fw === '500' && followup.weights.drawerCta?.ff?.includes('MontserratDetail'), JSON.stringify(followup.weights))
+  check('详情页关键元素字重映射', followup.weights.h1?.fw === '600' && followup.weights.specH2 === null && followup.weights.tableTh === null && followup.weights.moduleTitle?.fw === '600' && followup.weights.faqQ?.fw === '700' && followup.weights.badge?.fw === '400' && followup.weights.answer?.fw === '400' && followup.weights.newsH3?.fw === '500' && followup.weights.drawerCta?.ff?.includes('MontserratDetail'), JSON.stringify(followup.weights))
   const bp = {}
   for (const w of [1440, 1366, 1280, 390]) {
     await publicPage.setViewportSize({ width: w, height: 900 })
@@ -311,12 +341,26 @@ try {
     const question = document.querySelector('.installation-q')
     const answer = document.querySelector('.installation-a')
     const newsGrid = document.querySelector('.related-news-grid')
+    const installation = document.querySelector('.installation-section')
+    const packH3 = document.querySelector('.packing-card h3')
+    const packP = document.querySelector('.packing-card p')
+    const container = document.querySelector('.yq-container')
+    const bRect = banner ? banner.getBoundingClientRect() : null
+    const cStyle = container ? getComputedStyle(container) : null
+    const mobileContainerW = container && cStyle ? container.getBoundingClientRect().width - parseFloat(cStyle.paddingLeft) - parseFloat(cStyle.paddingRight) : 0
     const imgStats = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img')).map((img) => {
       const rect = img.getBoundingClientRect()
       return rect.height ? Math.abs(rect.width / rect.height - img.naturalWidth / img.naturalHeight) : 1
     })
     return {
       bannerHeight: banner ? banner.getBoundingClientRect().height : 0,
+      bannerWidth: bRect ? bRect.width : 0,
+      mobileContainerW,
+      packH3Align: packH3 ? getComputedStyle(packH3).textAlign : '',
+      packPAlign: packP ? getComputedStyle(packP).textAlign : '',
+      installationPadTop: installation ? getComputedStyle(installation).paddingTop : '',
+      installationBg: installation ? getComputedStyle(installation).backgroundColor : '',
+      installationWidth: installation ? installation.getBoundingClientRect().width : 0,
       titleSize: title ? getComputedStyle(title).fontSize : '',
       faqTitleSize: faqTitle ? getComputedStyle(faqTitle).fontSize : '',
       badgeW: badge ? badge.getBoundingClientRect().width : 0,
@@ -326,7 +370,8 @@ try {
       ratioMaxDiff: Math.max(...imgStats),
     }
   })
-  check('390 横幅/标题/FAQ 断点样式', Math.abs(mobile.bannerHeight - 48) <= 1 && mobile.titleSize === '22px' && mobile.faqTitleSize === '24px' && mobile.badgeW === 40 && mobile.questionSize === '18px' && mobile.answerSize === '14px', JSON.stringify(mobile))
+  check('390 横幅/标题/FAQ 断点样式', Math.abs(mobile.bannerHeight - 48) <= 1 && Math.abs(mobile.bannerWidth - mobile.mobileContainerW) <= 1 && mobile.titleSize === '22px' && mobile.faqTitleSize === '24px' && mobile.badgeW === 40 && mobile.questionSize === '18px' && mobile.answerSize === '14px', JSON.stringify(mobile))
+  check('390 Packing 标题居中与 Installation 通栏浅蓝', mobile.packH3Align === 'center' && mobile.packPAlign === 'center' && mobile.installationPadTop === '32px' && mobile.installationBg === 'rgb(233, 241, 253)' && Math.abs(mobile.installationWidth - 390) <= 2, JSON.stringify({ h3: mobile.packH3Align, p: mobile.packPAlign, pad: mobile.installationPadTop, bg: mobile.installationBg, w: mobile.installationWidth }))
   check('390 Related News 单列且图片不裁剪', mobile.newsCols === 1 && mobile.ratioMaxDiff < 0.02, JSON.stringify({ cols: mobile.newsCols, diff: mobile.ratioMaxDiff }))
   for (const [name, sel] of [['process', '.process-section'], ['packing', '.packing-section'], ['installation', '.installation-section'], ['related-news', '.related-news']]) {
     await publicPage.locator(sel).screenshot({ path: 'L:/AI Project/international trade website/docs/ours-ref/req-detail-modules-fix-local-' + name + '-390.png' })

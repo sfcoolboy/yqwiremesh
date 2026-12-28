@@ -69,7 +69,7 @@
 
 
 
-        <section v-if="groups.length" class="spec-section">
+        <section v-if="showSpecSection && groups.length" class="spec-section">
           <h2>{{ s('productDetail.specs.title', 'Product Specifications') }}</h2>
           <div class="yq-table-scroll">
             <table class="yq-table responsive">
@@ -86,7 +86,6 @@
         </section>
 
         <section v-if="safeHtml" class="product-content">
-          <h2>{{ s('productDetail.overview', 'Product Overview') }}</h2>
           <div class="yq-prose" v-html="safeHtml" />
         </section>
 
@@ -119,12 +118,14 @@
         </section>
 
         <section v-if="installationFaqs.length" class="detail-module installation-section">
-          <h2 class="module-title">Installation Keynotes</h2>
-          <div class="installation-list">
-            <article v-for="(faq, index) in installationFaqs" :key="faq.question + index" class="installation-item">
-              <div class="installation-q"><span class="q-badge">Q</span><span>{{ faq.question }}</span></div>
-              <div class="installation-a"><span class="a-label">A:</span>{{ faq.answer }}</div>
-            </article>
+          <div class="installation-inner">
+            <h2 class="module-title">Installation Keynotes</h2>
+            <div class="installation-list">
+              <article v-for="(faq, index) in installationFaqs" :key="faq.question + index" class="installation-item">
+                <div class="installation-q"><span class="q-badge">Q</span><span>{{ faq.question }}</span></div>
+                <div class="installation-a"><span class="a-label">A:</span>{{ faq.answer }}</div>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -179,36 +180,39 @@ import { parseContentSections } from '../../composables/contentSections'
 import { productSchema } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import { api } from '../../api'
+import type { ProductDetailData } from '../../utils/productPreview'
+
+const props = defineProps<{
+  previewMode?: boolean
+  previewData?: ProductDetailData | null
+}>()
 
 const route = useRoute()
 const detailMissing = ref(false)
-
-interface ProductDetailData {
-  product: any
-  category: any
-  categoryParams: any[]
-  allProducts: any[]
-  relatedNews: any[]
-}
+const showSpecSection = false
+const previewInitial = props.previewMode && props.previewData ? props.previewData : null
+const emptyDetail = (): ProductDetailData => ({ product: null, category: null, categoryParams: [], allProducts: [], relatedNews: [] })
 
 const { data: settings } = useSsrData<Record<string, string>>(
   'productDetail.settings',
   async () => {
+    if (props.previewMode) return props.previewData?.settings || {}
     try {
       return await api.settings.publicGet()
     } catch {
       return {}
     }
   },
-  {}
+  previewInitial?.settings || {}
 )
 
 const { data: detailData } = useSsrData<ProductDetailData>(
   'productDetail',
   async () => {
+    if (props.previewMode) return props.previewData || emptyDetail()
     return loadDetail(String(route.params.productSlug || ''))
   },
-  { product: null, category: null, categoryParams: [], allProducts: [], relatedNews: [] }
+  previewInitial || emptyDetail()
 )
 
 async function loadDetail(slug: string): Promise<ProductDetailData> {
@@ -444,8 +448,7 @@ const specRows = computed<SpecRow[]>(() => {
 })
 
 const heroSpecs = computed<SpecRow[]>(() => {
-  const featured = specRows.value.filter((row) => row.featured)
-  return (featured.length ? featured : specRows.value.slice(0, 3)).slice(0, 5)
+  return specRows.value.filter((row) => row.featured).slice(0, 5)
 })
 
 function groupOf(label: string): string {
@@ -521,7 +524,7 @@ onMounted(() => {
     const ids = related.value.map((item: any) => item.id).join(',')
     if (ids && ids !== last) break
   }
-  refreshCategoryModules()
+  if (!props.previewMode) refreshCategoryModules()
 })
 
 watch(related, (items) => {
@@ -558,7 +561,7 @@ watch(
 watch(
   () => route.params.productSlug,
   async (slug, previous) => {
-    if (!slug || slug === previous) return
+    if (props.previewMode || !slug || slug === previous) return
     detailData.value = await loadDetail(String(slug))
   }
 )
@@ -571,33 +574,39 @@ function absoluteImage(url: string): string {
 
 useHead({
   title: () =>
-    product.value?.name
-      ? `${product.value.name} | YQ Wire Mesh`
-      : 'Product Details | YQ Wire Mesh',
+    props.previewMode
+      ? '产品预览 | YQ Wire Mesh'
+      : product.value?.name
+        ? `${product.value.name} | YQ Wire Mesh`
+        : 'Product Details | YQ Wire Mesh',
   meta: () =>
-    product.value?.name
-      ? [
-          { name: 'description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
-          { property: 'og:title', content: `${product.value.name} | YQ Wire Mesh` },
-          { property: 'og:description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
-          { property: 'og:image', content: absoluteImage(product.value.imageUrl || '') },
-          { property: 'og:type', content: 'product' },
-          { name: 'twitter:title', content: `${product.value.name} | YQ Wire Mesh` },
-          { name: 'twitter:description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
-          { name: 'twitter:image', content: absoluteImage(product.value.imageUrl || '') },
-          { name: 'twitter:card', content: 'summary_large_image' },
-        ].filter((item) => item.content)
-      : [],
-  link: () => (product.value ? [{ rel: 'canonical', href: SITE_BASE + route.path }] : []),
+    props.previewMode
+      ? [{ name: 'robots', content: 'noindex, nofollow' }]
+      : product.value?.name
+        ? [
+            { name: 'description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
+            { property: 'og:title', content: `${product.value.name} | YQ Wire Mesh` },
+            { property: 'og:description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
+            { property: 'og:image', content: absoluteImage(product.value.imageUrl || '') },
+            { property: 'og:type', content: 'product' },
+            { name: 'twitter:title', content: `${product.value.name} | YQ Wire Mesh` },
+            { name: 'twitter:description', content: heroDescription.value || `View ${product.value.name} specifications and request a quote from YQ Wire Mesh.` },
+            { name: 'twitter:image', content: absoluteImage(product.value.imageUrl || '') },
+            { name: 'twitter:card', content: 'summary_large_image' },
+          ].filter((item) => item.content)
+        : [],
+  link: () => (props.previewMode ? [] : product.value ? [{ rel: 'canonical', href: SITE_BASE + route.path }] : []),
   script: () =>
-    product.value
-      ? [
-          {
-            type: 'application/ld+json',
-            innerHTML: JSON.stringify(productSchema(product.value, category.value)),
-          },
-        ]
-      : [],
+    props.previewMode
+      ? []
+      : product.value
+        ? [
+            {
+              type: 'application/ld+json',
+              innerHTML: JSON.stringify(productSchema(product.value, category.value)),
+            },
+          ]
+        : [],
 })
 </script>
 
@@ -651,10 +660,12 @@ useHead({
 .product-content .yq-prose h3,
 .product-content .yq-prose h4 { font-weight: 600; }
 .detail-module { margin-top: 56px; padding-top: 0; border-top: none; }
+.product-detail-page { overflow-x: clip; }
 .module-banner {
   position: relative;
   display: flex;
   align-items: center;
+  width: 60%;
   height: 68px;
   margin-bottom: 32px;
   padding: 0 32px;
@@ -674,9 +685,22 @@ useHead({
 .packing-card { min-width: 0; }
 .packing-thumb { width: 100%; overflow: hidden; border-radius: 8px; background: #f5f5f5; }
 .packing-thumb img { width: 100%; height: auto; display: block; }
-.packing-card h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 700; line-height: 1.4; color: #1a1a1a; }
-.packing-card p { margin: 0; font-size: 14px; line-height: 1.7; color: #555; }
-.installation-section { margin-top: 64px; padding-top: 0; }
+.packing-card h3 { margin: 12px 0 6px; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.4; color: #1a1a1a; }
+.packing-card p { margin: 0; text-align: center; font-size: 14px; line-height: 1.7; color: #555; }
+.installation-section {
+  width: 100vw;
+  margin-top: 64px;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: 56px 0;
+  background: #e9f1fd;
+}
+.installation-inner {
+  width: 100%;
+  max-width: var(--yq-container);
+  margin: 0 auto;
+  padding: 0 24px;
+}
 .module-title { margin: 0 0 50px; text-align: center; font-size: 48px; font-weight: 600; line-height: 1.2; color: #000; }
 .installation-list { max-width: none; margin: 0; }
 .installation-item { padding: 0; border-bottom: none; }
@@ -704,12 +728,13 @@ useHead({
 }
 @media (max-width: 1024px) { .process-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
-  .module-banner { height: 48px; margin-bottom: 22px; padding: 0 16px; }
+  .module-banner { width: 100%; height: 48px; margin-bottom: 22px; padding: 0 16px; }
   .module-banner h2 { padding-left: 14px; font-size: 22px; }
   .module-banner h2::before { width: 3px; height: 20px; }
   .process-grid, .packing-grid, .related-news-grid { grid-template-columns: 1fr; }
   .process-card h3, .process-card p { text-align: left; }
   .module-title { margin-bottom: 30px; font-size: 24px; }
+  .installation-section { padding: 32px 0; }
   .installation-item + .installation-item { margin-top: 28px; }
   .installation-q { align-items: flex-start; font-size: 18px; }
   .q-badge { width: 40px; height: 40px; margin-right: 15px; font-size: 20px; }

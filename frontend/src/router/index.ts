@@ -39,7 +39,9 @@ export const routes: RouteRecordRaw[] = [
   { path: "/contact-us", redirect: "/contact" },
   { path: "/about/faq", name: "Faq", component: () => import("../views/Public/Faq.vue") },
   { path: "/about/:pageSlug", name: "CustomPage", component: () => import("../views/Public/CustomPage.vue") },
-  { path: "/admin/login", name: "AdminLogin", component: () => import("../views/Admin/Login.vue") },  {
+  { path: "/admin/login", name: "AdminLogin", component: () => import("../views/Admin/Login.vue") },
+  { path: "/product-preview", name: "AdminProductPreview", component: () => import("../views/Admin/ProductPreview.vue"), meta: { public: false, preview: true } },
+  {
     path: "/admin",
     component: () => import("../layouts/AdminLayout.vue"),
     meta: { public: false },
@@ -92,6 +94,11 @@ export function createAppRouter(history?: RouterHistory) {
     // SSR 无 localStorage，跳过鉴权守卫（构建期只渲染公共路由）。
     if (typeof window === "undefined") return;
     const token = localStorage.getItem("yqmetals_token");
+    if (to.name === "AdminProductPreview") {
+      if (!token) return { name: "AdminLogin", query: { expired: "1" } };
+      if (!hasPermission("product.view")) return { path: firstAllowedPath() };
+      return true;
+    }
     if (to.path.startsWith("/admin") && to.name !== "AdminLogin" && !token) {
       return { name: "AdminLogin", query: { expired: "1" } };
     }

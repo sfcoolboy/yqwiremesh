@@ -135,11 +135,16 @@ try {
   await textarea.fill(description)
   await page.waitForTimeout(300)
   await page.getByRole('button', { name: '预览', exact: true }).click()
-  await page.waitForSelector('.preview-dialog', { timeout: 10000 })
-  const previewLines = await page.locator('.preview-desc .preview-desc-line').count()
-  const previewGaps = await page.locator('.preview-desc .preview-desc-gap').count()
+  await page.waitForSelector('.preview-frame', { timeout: 10000 })
+  const previewFrame = page.frameLocator('.preview-frame')
+  await previewFrame.locator('.short-desc').waitFor({ timeout: 15000 })
+  await previewFrame.locator('body').evaluate(() => document.fonts.ready)
+  const previewLines = await previewFrame.locator('.short-desc .desc-line').count()
+  const previewGaps = await previewFrame.locator('.short-desc .desc-gap').count()
   check('后台预览显示 3 段', previewLines === 3, String(previewLines))
   check('后台预览保留 1 个段间距', previewGaps === 1, String(previewGaps))
+  await page.locator('.preview-bar button:has-text("返回编辑")').click()
+  check('后台预览关闭返回编辑', (await page.locator('.preview-overlay').count()) === 0)
 
   const emptyDesc = await api('/products', {
     method: 'POST',

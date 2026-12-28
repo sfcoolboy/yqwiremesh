@@ -12,6 +12,36 @@ const check = (name, ok, extra = '') => {
   else { fail++; failures.push(name); console.log('FAIL ' + name + (extra ? ' ' + extra : '')) }
 }
 
+function collectModuleLayout() {
+  const container = document.querySelector('.yq-container')
+  const banner = document.querySelector('.module-banner')
+  const cStyle = container ? getComputedStyle(container) : null
+  const contentW = container && cStyle ? container.getBoundingClientRect().width - parseFloat(cStyle.paddingLeft) - parseFloat(cStyle.paddingRight) : 0
+  const contentLeft = container && cStyle ? container.getBoundingClientRect().left + parseFloat(cStyle.paddingLeft) : 0
+  const packH3 = document.querySelector('.packing-card h3')
+  const packP = document.querySelector('.packing-card p')
+  const installation = document.querySelector('.installation-section')
+  const inner = document.querySelector('.installation-inner')
+  const iStyle = installation ? getComputedStyle(installation) : null
+  const innerStyle = inner ? getComputedStyle(inner) : null
+  const innerLeft = inner && innerStyle ? inner.getBoundingClientRect().left + parseFloat(innerStyle.paddingLeft) : 0
+  const innerW = inner && innerStyle ? inner.getBoundingClientRect().width - parseFloat(innerStyle.paddingLeft) - parseFloat(innerStyle.paddingRight) : 0
+  return {
+    bannerWidthRatio: banner && contentW ? banner.getBoundingClientRect().width / contentW : 0,
+    packH3Align: packH3 ? getComputedStyle(packH3).textAlign : '',
+    packPAlign: packP ? getComputedStyle(packP).textAlign : '',
+    specCount: document.querySelectorAll('.spec-section').length,
+    overviewTitleCount: document.querySelectorAll('.product-content > h2').length,
+    installationBg: iStyle ? iStyle.backgroundColor : '',
+    installationPadTop: iStyle ? iStyle.paddingTop : '',
+    installationWidth: installation ? installation.getBoundingClientRect().width : 0,
+    installationInnerPadLeft: innerStyle ? innerStyle.paddingLeft : '',
+    innerLeftDiff: innerLeft - contentLeft,
+    innerWidthDiff: innerW - contentW,
+    viewportWidth: window.innerWidth,
+  }
+}
+
 const login = await (await fetch(API + '/auth/login', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ username: 'admin', password: 'admin123' }),
@@ -169,6 +199,9 @@ try {
   check('线上 Related Products 标题与 FAQ 一致且居中', JSON.stringify(onlineVisual.relTitle) === JSON.stringify(onlineVisual.faqTitle) && onlineVisual.relTitle?.fs === '48px' && onlineVisual.relTitle?.fw === '600' && onlineVisual.relTitle?.ta === 'center' && onlineVisual.relTitle?.mb === '50px', JSON.stringify(onlineVisual.relTitle))
   check('线上 Related Products 无 Products › 且卡片标题 21px/Medium', onlineVisual.relatedHasProductsLink === false && onlineVisual.prodName?.fs === '21px' && onlineVisual.prodName?.fw === '500' && onlineVisual.prodName?.color === 'rgb(51, 51, 51)', JSON.stringify(onlineVisual.prodName))
   check('线上详情页字体统一 MontserratDetail 且抽屉非 Arial', onlineVisual.badFontCount === 0 && onlineVisual.drawerFont.includes('MontserratDetail'), JSON.stringify({ bad: onlineVisual.badFonts, drawer: onlineVisual.drawerFont }))
+  const onlineLayout = await page.evaluate(collectModuleLayout)
+  check('线上窄版横幅 60%、规格表隐藏、正文无标题、Packing 居中', Math.abs(onlineLayout.bannerWidthRatio - 0.6) <= 0.02 && onlineLayout.specCount === 0 && onlineLayout.overviewTitleCount === 0 && onlineLayout.packH3Align === 'center' && onlineLayout.packPAlign === 'center', JSON.stringify(onlineLayout))
+  check('线上 Installation 通栏浅蓝且内容对齐容器', onlineLayout.installationBg === 'rgb(233, 241, 253)' && onlineLayout.installationPadTop === '56px' && Math.abs(onlineLayout.installationWidth - onlineLayout.viewportWidth) <= 2 && Math.abs(onlineLayout.innerLeftDiff) <= 1 && Math.abs(onlineLayout.innerWidthDiff) <= 1 && onlineLayout.installationInnerPadLeft === '24px', JSON.stringify(onlineLayout))
 
   for (const width of [1920, 1440, 390]) {
     await page.setViewportSize({ width, height: 1000 })
@@ -178,6 +211,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   const geom = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, h1: document.querySelectorAll('h1').length }))
   check('线上 390 无横滚且 H1=1', geom.scrollWidth <= geom.innerWidth + 1 && geom.h1 === 1, JSON.stringify(geom))
+  const onlineLayout390 = await page.evaluate(collectModuleLayout)
+  check('线上 390 横幅满宽、Packing 居中、Installation 通栏浅蓝', Math.abs(onlineLayout390.bannerWidthRatio - 1) <= 0.02 && onlineLayout390.packH3Align === 'center' && onlineLayout390.packPAlign === 'center' && onlineLayout390.installationBg === 'rgb(233, 241, 253)' && onlineLayout390.installationPadTop === '32px' && Math.abs(onlineLayout390.installationWidth - 390) <= 2, JSON.stringify(onlineLayout390))
 
   await page.goto(SITE + '/products', { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => !!document.querySelector('#app')?.__vue_app__, null, { timeout: 30000 })
@@ -329,6 +364,9 @@ try {
       check('线上真实配置无分割线且 Related Products 标题居中一致', realVisual.relatedBorderTop === 'none' && realVisual.relatedBorderWidth === '0px' && JSON.stringify(realVisual.relTitle) === JSON.stringify(realVisual.faqTitle) && realVisual.relTitle?.fs === '48px' && realVisual.relTitle?.fw === '600' && realVisual.relTitle?.ta === 'center', JSON.stringify(realVisual.relTitle))
       check('线上真实配置无 Products › 且卡片标题 21px/Medium', realVisual.relatedHasProductsLink === false && realVisual.prodName?.fs === '21px' && realVisual.prodName?.fw === '500' && realVisual.prodName?.color === 'rgb(51, 51, 51)', JSON.stringify(realVisual.prodName))
       check('线上真实配置字体统一 MontserratDetail', realVisual.fontsReady.every(Boolean) && realVisual.badFontCount === 0 && realVisual.drawerFont.includes('MontserratDetail'), JSON.stringify({ ready: realVisual.fontsReady, bad: realVisual.badFonts, drawer: realVisual.drawerFont }))
+      const realLayout = await realPage.evaluate(collectModuleLayout)
+      check('线上真实配置横幅 60%/规格隐藏/正文无标题/Packing 居中', Math.abs(realLayout.bannerWidthRatio - 0.6) <= 0.02 && realLayout.specCount === 0 && realLayout.overviewTitleCount === 0 && realLayout.packH3Align === 'center' && realLayout.packPAlign === 'center', JSON.stringify(realLayout))
+      check('线上真实配置 Installation 通栏浅蓝且内容对齐容器', realLayout.installationBg === 'rgb(233, 241, 253)' && realLayout.installationPadTop === '56px' && Math.abs(realLayout.installationWidth - realLayout.viewportWidth) <= 2 && Math.abs(realLayout.innerLeftDiff) <= 1 && Math.abs(realLayout.innerWidthDiff) <= 1, JSON.stringify(realLayout))
       for (const width of [1920, 1440, 390]) {
         await realPage.setViewportSize({ width, height: 1000 })
         await realPage.waitForTimeout(400)

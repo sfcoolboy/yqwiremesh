@@ -339,12 +339,15 @@ function staticSchema(name: string, routePath: string): Record<string, unknown> 
 
 export function useRouteMeta() {
   const route = useRoute();
+  const isProductPreview = () => route.name === "AdminProductPreview";
   useHead({
     title: () => {
+      if (isProductPreview()) return "产品预览 | YQ Wire Mesh";
       const meta = PAGE_META[route.name as string];
       return meta?.title;
     },
     meta: () => {
+      if (isProductPreview()) return [{ name: "robots", content: "noindex, nofollow" }];
       const name = route.name as string;
       const meta = PAGE_META[name];
       if (!meta) return [];
@@ -369,8 +372,9 @@ export function useRouteMeta() {
           : []),
       ];
     },
-    link: () => [{ rel: "canonical", href: canonicalUrl(route.path) }],
+    link: () => (isProductPreview() ? [] : [{ rel: "canonical", href: canonicalUrl(route.path) }]),
     script: () => {
+      if (isProductPreview()) return [];
       const schema = staticSchema(route.name as string, route.path);
       return schema
         ? [{ type: "application/ld+json", innerHTML: JSON.stringify(schema) }]

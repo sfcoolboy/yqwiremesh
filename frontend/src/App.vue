@@ -19,7 +19,10 @@ const route = useRoute()
 const showFloating = computed(() => !route.path.startsWith('/admin'))
 watch(
   () => route.path,
-  (path) => reportVisit(path),
+  (path) => {
+    if (route.name === 'AdminProductPreview') return
+    reportVisit(path)
+  },
   { immediate: true }
 )
 </script>
