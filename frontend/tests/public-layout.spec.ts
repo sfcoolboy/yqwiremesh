@@ -286,7 +286,7 @@ test('desktop navigation opens a hover dropdown', async ({ page }) => {
   await expect(page.locator('.main-nav .nav-link').first()).toHaveText(/Cable/)
 })
 
-test('product detail uses two columns, grouped specs and related products', async ({ page }) => {
+test('product detail uses two columns, hidden specs table and related products', async ({ page }) => {
   await mockPublicApi(page)
   await page.goto('/products/galvanized-steel-wire/hot-dip-galvanized-steel-wire')
   await page.getByRole('heading', { level: 1, name: 'Hot-dip Galvanized Steel Wire' }).waitFor()
@@ -305,7 +305,8 @@ test('product detail uses two columns, grouped specs and related products', asyn
       infoWidth: Math.round(info.width),
       heroSpecs: document.querySelectorAll('.hero-specs li').length,
       contactButton: document.querySelector('.contact-btn')?.textContent?.trim() || '',
-      groups: [...document.querySelectorAll('.yq-table .group th')].map((el) => el.textContent?.trim()),
+      specSection: document.querySelectorAll('.spec-section').length,
+      overviewTitle: document.querySelectorAll('.product-content > h2').length,
       related: document.querySelectorAll('.related .yq-product-card').length,
       scrollWidth: document.documentElement.scrollWidth,
       viewportWidth: innerWidth,
@@ -318,9 +319,10 @@ test('product detail uses two columns, grouped specs and related products', asyn
   expect(Math.abs(layout.mainWidth / layout.mainHeight - 1)).toBeLessThan(0.03)
   expect(layout.thumbs).toBeGreaterThanOrEqual(1)
   expect(layout.infoWidth).toBeGreaterThan(layout.galleryWidth)
-  expect(layout.heroSpecs).toBeGreaterThan(0)
+  expect(layout.heroSpecs).toBeLessThanOrEqual(5)
   expect(layout.contactButton).toContain('Contact Us')
-  expect(layout.groups.length).toBeGreaterThan(0)
+  expect(layout.specSection).toBe(0)
+  expect(layout.overviewTitle).toBe(0)
   expect(layout.related).toBeGreaterThan(0)
   expect(layout.scrollWidth).toBe(layout.viewportWidth)
 })
