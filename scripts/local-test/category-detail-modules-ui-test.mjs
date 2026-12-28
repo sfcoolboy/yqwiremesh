@@ -132,6 +132,71 @@ try {
   check('包装桌面 2 列', packingCols === 2, String(packingCols))
   check('安装问答为静态展开（无 details）', await publicPage.locator('.installation-section details').count() === 0)
 
+  await publicPage.waitForFunction(() => {
+    const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
+    return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+  }, null, { timeout: 15000 })
+  const visual = await publicPage.evaluate(() => {
+    const imgStats = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img')).map((img) => {
+      const rect = img.getBoundingClientRect()
+      return {
+        ratioDiff: rect.height ? Math.abs(rect.width / rect.height - img.naturalWidth / img.naturalHeight) : 1,
+        objectFit: getComputedStyle(img).objectFit,
+      }
+    })
+    const banner = document.querySelector('.module-banner')
+    const bannerTitle = banner?.querySelector('h2')
+    const faqTitle = document.querySelector('.installation-section .module-title')
+    const badge = document.querySelector('.q-badge')
+    const question = document.querySelector('.installation-q')
+    const answer = document.querySelector('.installation-a')
+    const items = document.querySelectorAll('.installation-item')
+    const newsTitle = document.querySelector('.related-news .module-title')
+    const newsGrid = document.querySelector('.related-news-grid')
+    const newsCard = document.querySelector('.related-news-card')
+    const newsH3 = newsCard?.querySelector('h3')
+    return {
+      imgStats,
+      bannerCount: document.querySelectorAll('.module-banner').length,
+      bannerHeight: banner ? banner.getBoundingClientRect().height : 0,
+      bannerBg: banner ? getComputedStyle(banner).backgroundImage : '',
+      bannerTitleSize: bannerTitle ? getComputedStyle(bannerTitle).fontSize : '',
+      bannerTitleColor: bannerTitle ? getComputedStyle(bannerTitle).color : '',
+      faqTitleSize: faqTitle ? getComputedStyle(faqTitle).fontSize : '',
+      faqTitleAlign: faqTitle ? getComputedStyle(faqTitle).textAlign : '',
+      faqTitleMargin: faqTitle ? getComputedStyle(faqTitle).marginBottom : '',
+      badgeW: badge ? badge.getBoundingClientRect().width : 0,
+      badgeH: badge ? badge.getBoundingClientRect().height : 0,
+      badgeSize: badge ? getComputedStyle(badge).fontSize : '',
+      questionSize: question ? getComputedStyle(question).fontSize : '',
+      questionColor: question ? getComputedStyle(question).color : '',
+      answerBg: answer ? getComputedStyle(answer).backgroundColor : '',
+      answerSize: answer ? getComputedStyle(answer).fontSize : '',
+      answerPadTop: answer ? getComputedStyle(answer).paddingTop : '',
+      answerPadLeft: answer ? getComputedStyle(answer).paddingLeft : '',
+      secondItemMargin: items[1] ? getComputedStyle(items[1]).marginTop : '',
+      newsTitleSize: newsTitle ? getComputedStyle(newsTitle).fontSize : '',
+      newsCols: newsGrid ? getComputedStyle(newsGrid).gridTemplateColumns.split(' ').length : 0,
+      newsWidthRatio: newsGrid && newsCard ? newsCard.getBoundingClientRect().width / newsGrid.getBoundingClientRect().width : 0,
+      newsH3Size: newsH3 ? getComputedStyle(newsH3).fontSize : '',
+      newsH3Align: newsH3 ? getComputedStyle(newsH3).textAlign : '',
+      newsDateCount: document.querySelectorAll('.related-news-date').length,
+      newsSectionText: document.querySelector('.related-news')?.textContent || '',
+      oldHeadCount: document.querySelectorAll('.process-section .yq-section-head, .packing-section .yq-section-head, .installation-section .yq-section-head, .related-news .yq-section-head').length,
+    }
+  })
+  check('模块图片全部加载且按原图比例完整展示', visual.imgStats.length === 12 && visual.imgStats.every((s) => s.ratioDiff < 0.02 && s.objectFit !== 'cover'), JSON.stringify(visual.imgStats.slice(0, 2)))
+  check('工艺/包装蓝色横幅样式', visual.bannerCount === 2 && Math.abs(visual.bannerHeight - 68) <= 1 && visual.bannerBg.includes('linear-gradient') && visual.bannerTitleSize === '34px' && visual.bannerTitleColor === 'rgb(255, 255, 255)', JSON.stringify({ h: visual.bannerHeight, size: visual.bannerTitleSize, bg: visual.bannerBg.slice(0, 60) }))
+  check('Installation Keynotes 竞品标题与 FAQ 样式', visual.faqTitleSize === '48px' && visual.faqTitleAlign === 'center' && visual.faqTitleMargin === '50px' && visual.badgeW === 68 && visual.badgeH === 68 && visual.badgeSize === '35px' && visual.questionSize === '26px' && visual.questionColor === 'rgb(0, 162, 233)', JSON.stringify({ title: visual.faqTitleSize, badge: visual.badgeW, q: visual.questionSize }))
+  check('Installation Keynotes 白色答案盒与条目间距', visual.answerBg === 'rgb(255, 255, 255)' && visual.answerSize === '18px' && visual.answerPadTop === '15px' && visual.answerPadLeft === '25px' && visual.secondItemMargin === '35px', JSON.stringify({ bg: visual.answerBg, pad: visual.answerPadLeft, gap: visual.secondItemMargin }))
+  check('Related News 上图下文双列大卡且无日期/News ›', visual.newsCols === 2 && Math.abs(visual.newsWidthRatio - 0.49) <= 0.02 && visual.newsTitleSize === '48px' && visual.newsH3Size === '26px' && visual.newsH3Align === 'center' && visual.newsDateCount === 0 && !visual.newsSectionText.includes('News ›'), JSON.stringify({ cols: visual.newsCols, ratio: visual.newsWidthRatio.toFixed(3), h3: visual.newsH3Size }))
+  check('详情模块不再使用 yq-section-head', visual.oldHeadCount === 0)
+  const pubCatsRes = await fetch(API + '/categories/list/PRODUCT?t=' + Date.now())
+  check('分类公开接口禁止缓存', (pubCatsRes.headers.get('cache-control') || '').includes('no-store'), pubCatsRes.headers.get('cache-control') || '')
+  for (const [name, sel] of [['process', '.process-section'], ['packing', '.packing-section'], ['installation', '.installation-section'], ['related-news', '.related-news']]) {
+    await publicPage.locator(sel).screenshot({ path: 'L:/AI Project/international trade website/docs/ours-ref/req-detail-modules-fix-local-' + name + '-1440.png' })
+  }
+
   await publicPage.goto(BASE + detailPath(secondary), { waitUntil: 'domcontentloaded' })
   await publicPage.waitForSelector('.process-section', { timeout: 20000 })
   check('同分类第二个产品共享配置', await publicPage.locator('.process-card').count() === 6)
@@ -169,6 +234,38 @@ try {
   }))
   check('390 无横滚且 H1=1', geom.scrollWidth <= geom.innerWidth + 1 && geom.h1 === 1, JSON.stringify(geom))
   check('390 工艺单列', geom.processCols === 1, String(geom.processCols))
+  await publicPage.waitForFunction(() => {
+    const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
+    return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+  }, null, { timeout: 15000 })
+  const mobile = await publicPage.evaluate(() => {
+    const banner = document.querySelector('.module-banner')
+    const title = document.querySelector('.module-banner h2')
+    const faqTitle = document.querySelector('.installation-section .module-title')
+    const badge = document.querySelector('.q-badge')
+    const question = document.querySelector('.installation-q')
+    const answer = document.querySelector('.installation-a')
+    const newsGrid = document.querySelector('.related-news-grid')
+    const imgStats = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img')).map((img) => {
+      const rect = img.getBoundingClientRect()
+      return rect.height ? Math.abs(rect.width / rect.height - img.naturalWidth / img.naturalHeight) : 1
+    })
+    return {
+      bannerHeight: banner ? banner.getBoundingClientRect().height : 0,
+      titleSize: title ? getComputedStyle(title).fontSize : '',
+      faqTitleSize: faqTitle ? getComputedStyle(faqTitle).fontSize : '',
+      badgeW: badge ? badge.getBoundingClientRect().width : 0,
+      questionSize: question ? getComputedStyle(question).fontSize : '',
+      answerSize: answer ? getComputedStyle(answer).fontSize : '',
+      newsCols: newsGrid ? getComputedStyle(newsGrid).gridTemplateColumns.split(' ').length : 0,
+      ratioMaxDiff: Math.max(...imgStats),
+    }
+  })
+  check('390 横幅/标题/FAQ 断点样式', Math.abs(mobile.bannerHeight - 48) <= 1 && mobile.titleSize === '22px' && mobile.faqTitleSize === '24px' && mobile.badgeW === 40 && mobile.questionSize === '18px' && mobile.answerSize === '14px', JSON.stringify(mobile))
+  check('390 Related News 单列且图片不裁剪', mobile.newsCols === 1 && mobile.ratioMaxDiff < 0.02, JSON.stringify({ cols: mobile.newsCols, diff: mobile.ratioMaxDiff }))
+  for (const [name, sel] of [['process', '.process-section'], ['packing', '.packing-section'], ['installation', '.installation-section'], ['related-news', '.related-news']]) {
+    await publicPage.locator(sel).screenshot({ path: 'L:/AI Project/international trade website/docs/ours-ref/req-detail-modules-fix-local-' + name + '-390.png' })
+  }
   await publicPage.screenshot({ path: 'L:/AI Project/international trade website/docs/ours-ref/req-detail-modules-390.png', fullPage: true })
 
   mysql(`INSERT INTO sys_user (username, password, display_name, role, active, deleted, role_id, token_version) SELECT '${SALES}', password, '详情配置业务员', 'SALES', 1, 0, 3, 0 FROM sys_user WHERE username='admin'`)

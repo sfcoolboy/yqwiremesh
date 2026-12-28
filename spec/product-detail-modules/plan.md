@@ -212,3 +212,79 @@
 - 本地：分类配置 API 16/16、UI 32/32、相关新闻 9/9、路由 84/84、e2e 14/14、`vue-tsc` + `vite build` 通过。
 - 截图：竞品/我方 1920/1440/390 存 `docs/competitor-ref/slocable-2000v-*`、`docs/ours-ref/req-detail-modules-*`；对照结论见 `docs/req-detail-modules-comparison.md`。
 - 与竞品的有意差异：竞品工艺为单张 3×3 信息图，本方案按已确认上限 6 项可配置卡片；包装 2×3、安装 Q/A 静态列表结构一致。
+
+---
+
+# 修复方案：详情模块视觉对齐与图片比例自适应（2026-12-28，用户已确认执行）
+
+## 1. 一句话结论
+修复钢铁格栅分类详情页：工艺/包装图片固定比例裁切水印、工艺/包装标题、Installation Keynotes 样式、Related News 结构、保存后即时效，并补齐有效基准截图与真实数据视觉验收规则。影响同分类所有产品，需提交上线。
+
+## 2. 现状核查（证据）
+- 线上 `stainless-steel-bar-grating`（id=3，categoryId=1 Steel Grating）：工艺 3 项、包装 2 项、安装问答 2 条；5 张配置图均 200 image/png，工艺原图 770×770 / 490×490 / 857×857，均方图且左上角带水印。
+- 裁切根因：`ProductDetail.vue:625` `.process-thumb{aspect-ratio:6/5;overflow:hidden}`、`:631` `.packing-thumb{aspect-ratio:3/2}`，图片 `object-fit:cover`，770 方图上下被裁约 12.5%，左上水印被裁；后台提示 `CategoryDetailConfig.vue:20/56` 要求 6:5(900×750)/3:2(900×600) 并“铺满裁切”。
+- 标题：四模块共用 `.yq-section-head`（`ProductDetail.vue:96/109/120/152`，`style.css:399-401` 20px/700 左对齐）。
+- 竞品实测（`docs/competitor-ref/req43-style02.css`）：`.prod_title` 48px 居中（`:574-575`）；FAQ 白色答案盒 18px/1.667、问题 26px `#0198eb`、Q 圆 68×68/35px/右距 30px、条目间距 35px（`:612-618`）；Related News 双列 49%、上图下文、标题 26px `#333` 居中、无日期（`:631-635`）。
+- 即时性：`CategoryDetailConfigController.java:56-89` 保存仅 `rebuildService.enqueue("CATEGORY")`；`ProductDetail.vue` 仅加载时读取分类配置，保存需等预渲染 2–10 分钟。
+- 验收缺口：`category-detail-modules-ui-test.mjs` 用 1×1 假图与 6/6/10 合成数据，仅断言数量/列数/无横滚；`category-detail-modules-online-test.mjs` 注入 2/2/2 合成配置；`docs/req-detail-modules-comparison.md:22` 写“竞品截图 CSS 未加载，仅按结构对照”。
+- 已核对文档：`AGENTS.md`、`UI-INTERACTION-SPEC.md`、`ADMIN-DESIGN-SPEC.md`、`FEATURE-EXECUTION-PLAN.md`、`SEO-EXECUTION-PLAN.md`、`spec/product-detail-modules/plan.md`、`docs/req-detail-modules-comparison.md`、`docs/competitor-ref/req43-style02.css`、上述脚本与三处源码。
+
+## 3. 目标与非目标
+目标：① 工艺/包装图按原图比例完整展示、不裁剪水印、不要求预处理；② 工艺/包装统一蓝色斜切横幅；③ Installation Keynotes 仅改样式且标题文字不变；④ Related News 双列上图下文、去掉日期与 `News ›`；⑤ 保存后前台刷新即时生效；⑥ 补齐有效基准截图与真实数据视觉断言，并写入文档。
+非目标：不改 DB/迁移/后端接口；不改后台表单/权限逻辑（仅提示文案）；不新增裁切/水印生成功能；不动 hero/规格/正文/Related Products/其它页面及全局 `.yq-section-head`；不强制卡片等高；不重传或处理现有图片；不改 FAQ 标题文字。
+
+## 4. 备选方案
+- 图片比例：A 原图比例自适应（推荐，水印零丢失、任意图直传；取舍同排可能不等高）；B 固定容器 contain（整齐但留白）；C cover 顶部对齐（仍裁底部）。
+- 即时刷新：A 挂载后拉最新分类配置覆盖 SSR（推荐，立即生效）；B 维持异步重建（延迟 2–10 分钟）。
+- 模块标题：A 工艺/包装横幅 + FAQ/新闻居中大标题（推荐，对齐竞品）；B 只改包装（标题体系不统一）。
+- FAQ：A 按竞品实测 CSS 重写（推荐）；B 保留紧凑列表仅换色（层级差距仍在）。
+- Related News：A 双列上图下文无日期（推荐）；B 保留横向小卡（结构差距未解）。
+
+## 5. 用户操作路径
+- 后台：产品管理→「详情配置」→工艺/包装上传任意尺寸比例图片并填标题/说明→保存；提示说明“任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印”。
+- 生效：保存后前台普通刷新立即显示；预渲染仍后台异步重建。
+- 前台：产品详情页依次看到蓝色横幅工艺/包装、原比例图片与水印、居中标题 Installation Keynotes + 白卡 FAQ、双列上图下文 Related News（无日期）。
+
+## 6. 文件级改动清单
+- `frontend/src/views/Public/ProductDetail.vue`：模块模板/局部样式/图片原比例/挂载刷新/去日期。
+- `frontend/src/views/Admin/CategoryDetailConfig.vue`：`:20`、`:56` 图片提示文案。
+- `scripts/local-test/category-detail-modules-ui-test.mjs`：新增真实图片加载/原比例/横幅/FAQ/新闻样式/390 断点/接口 no-store/模块截图断言。
+- `scripts/online-test/category-detail-modules-online-test.mjs`：新增保存后即时刷新、合成数据样式断言、恢复后真实配置视觉复核与三视口模块截图。
+- `AGENTS.md`、`UI-INTERACTION-SPEC.md`：有效基准截图与真实数据视觉验收硬规则。
+- `spec/product-detail-modules/plan.md`、`docs/req-detail-modules-comparison.md`：本方案、有效对照与结果。
+- `FEATURE-EXECUTION-PLAN.md`（本地私有）：执行记录。
+
+## 7. 数据与权限影响
+无表/字段/迁移/默认值；无需 DB 备份；现有图片文件不删不改；沿用 `product.edit`/`product.view`，无新增权限/审计动作；测试仅快照并原样恢复分类配置。
+
+## 8. 测试用例矩阵（脚本对应）
+1. 真实/合成配置图片 `complete&&naturalWidth>0`、显示比例误差≤1%、`objectFit!==cover`（local + online）。
+2. 工艺/包装横幅 68px/34px/白字/渐变；390 48px/22px（local + online）。
+3. FAQ 标题 48px 居中/下边距 50px、Q 68×68/35px、问题 26px 主色、答案白底 18px/padding 15px 7% 15px 25px、条目间距 35px；390 24px/40px/18px/14px（local + online）。
+4. Related News 2 列 49%±2%、h3 26px 居中、无日期无 `News ›`；390 单列（local + online）。
+5. 保存后缓存/刷新：接口 `no-store`；线上保存后直接刷新出现新标题（覆盖旧 SSR）；恢复后真实配置立即可见（local + online）。
+6. 负向/权限：7 项 400、SALES 无入口/拦截/401、其它分类不显示、空模块隐藏、无 JS 报错（local + online）。
+7. 三视口 1920/1440/390 无横滚 H1=1；模块截图与有效竞品图 `compare_images`（online + 人工/工具对照）。
+8. 清理：A/B 分类配置原样恢复并断言、临时 SALES 删除、测试上传清理（local + online finally）。
+
+## 9. 风险与回滚
+- 同排不等高（高/中）：设计已接受，不裁剪优先。
+- 图片加载前高度变化（中/中）：`height:auto` + 加载后写回比例。
+- 样式误伤（低/高）：全部限 `ProductDetail.vue` scoped 局部类。
+- 缓存旧 HTML（低/中）：挂载刷新 + 接口 no-store + 重建兜底。
+- 线上写测（中/高）：快照恢复并严格比较；异常 also finally 恢复。
+- 回滚：纯前端单提交 revert；数据无迁移；配置快照可回写。
+
+## 10. 耗时与消耗预估
+约 1.5–2 工作日、120k–180k token；超预估 50% 停下重新对齐。
+
+## 11. 验收标准（可量化）
+同第 8 节断言全部 PASS；线上真实配置 3/2/2 图片比例误差≤1%；local ≥41 项、online 全部 PASS；模块截图存 `docs/ours-ref/req-detail-modules-fix-{process,packing,installation,related-news}-{1920,1440,390}.png`；有效竞品对照 high/medium=0，low 说明写入 `docs/req-detail-modules-comparison.md`。
+
+## 12. 上线步骤与线上验证
+本地 `vue-tsc`+`vite build`+测试 → 提交推送 → Actions 绿色 → 服务器拉取重建写 `deployed_sha` → 线上 200/401 冒烟 → 线上测试（原配置恢复断言）→ 有效基准截图 compare_images → 回写文档并再次提交推送。
+
+## 执行记录（2026-12-28）
+- 代码：`ProductDetail.vue` 移除固定比例/cover 改原图比例自适应（`moduleImageRatios`+`@load`），`onMounted` 调 `refreshCategoryModules()` 覆盖 SSR；工艺/包装 `module-banner`；FAQ/Related News `module-title` 与竞品尺寸样式；Related News 去日期/链接并改双列上图下文；`CategoryDetailConfig.vue` 提示更新。
+- 本地构建：`vue-tsc --noEmit` 与 `vite build` 通过（2026-12-28）。
+- 本地测试：`category-detail-modules-ui-test.mjs` 41/41 通过（含真实图片加载/比例、横幅/FAQ/News 样式、390 断点、no-store、模块截图）。

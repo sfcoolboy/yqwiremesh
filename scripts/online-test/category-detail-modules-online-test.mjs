@@ -112,6 +112,39 @@ try {
   check('线上 Related Products 4 个', await page.locator('.related .yq-product-card').count() === 4)
   check('线上 Related News 2 条', await page.locator('.related-news-card').count() === 2)
 
+  await page.goto(SITE + pathA, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.waitForFunction(() => document.querySelector('.process-card h3')?.textContent?.trim() === 'Online Process One', null, { timeout: 20000 })
+  check('线上保存后刷新即时显示新配置', true)
+  await page.waitForFunction(() => {
+    const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
+    return imgs.length === 4 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+  }, null, { timeout: 20000 })
+  const onlineVisual = await page.evaluate(() => {
+    const imgStats = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img')).map((img) => {
+      const rect = img.getBoundingClientRect()
+      return rect.height ? Math.abs(rect.width / rect.height - img.naturalWidth / img.naturalHeight) : 1
+    })
+    const banner = document.querySelector('.module-banner')
+    const faqTitle = document.querySelector('.installation-section .module-title')
+    const badge = document.querySelector('.q-badge')
+    const newsGrid = document.querySelector('.related-news-grid')
+    const newsCard = document.querySelector('.related-news-card')
+    return {
+      ratioMaxDiff: Math.max(...imgStats),
+      objectFits: Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img')).map((img) => getComputedStyle(img).objectFit),
+      bannerCount: document.querySelectorAll('.module-banner').length,
+      bannerHeight: banner ? banner.getBoundingClientRect().height : 0,
+      faqTitleSize: faqTitle ? getComputedStyle(faqTitle).fontSize : '',
+      badgeW: badge ? badge.getBoundingClientRect().width : 0,
+      newsCols: newsGrid ? getComputedStyle(newsGrid).gridTemplateColumns.split(' ').length : 0,
+      newsWidthRatio: newsGrid && newsCard ? newsCard.getBoundingClientRect().width / newsGrid.getBoundingClientRect().width : 0,
+      newsDateCount: document.querySelectorAll('.related-news-date').length,
+      newsSectionText: document.querySelector('.related-news')?.textContent || '',
+    }
+  })
+  check('线上模块图片原比例不裁剪', onlineVisual.ratioMaxDiff < 0.02 && onlineVisual.objectFits.every((f) => f !== 'cover'), String(onlineVisual.ratioMaxDiff))
+  check('线上模块新样式生效', onlineVisual.bannerCount === 2 && Math.abs(onlineVisual.bannerHeight - 68) <= 1 && onlineVisual.faqTitleSize === '48px' && onlineVisual.badgeW === 68 && onlineVisual.newsCols === 2 && Math.abs(onlineVisual.newsWidthRatio - 0.49) <= 0.02 && onlineVisual.newsDateCount === 0 && !onlineVisual.newsSectionText.includes('News ›'), JSON.stringify(onlineVisual))
+
   for (const width of [1920, 1440, 390]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.waitForTimeout(300)
@@ -186,7 +219,6 @@ try {
   fail++
   console.log('FAIL 异常 :: ' + e.message)
 } finally {
-  if (browser) await browser.close()
   await api('/admin/categories/' + catA.id + '/detail-config', {
     method: 'PUT', body: JSON.stringify({ processSteps: originalA?.processSteps || [], packingItems: originalA?.packingItems || [], installationFaqs: originalA?.installationFaqs || [] }),
   }).catch(() => {})
@@ -200,7 +232,71 @@ try {
   const afterA = (await api('/admin/categories/' + catA.id + '/detail-config')).body
   const remain = (afterA?.processSteps || []).length + (afterA?.packingItems || []).length + (afterA?.installationFaqs || []).length
   const orig = (originalA?.processSteps || []).length + (originalA?.packingItems || []).length + (originalA?.installationFaqs || []).length
-  check('线上 A 配置已恢复', remain === orig, `${remain}/${orig}`)
+  check('线上 A 配置已恢复', remain === orig && JSON.stringify(afterA) === JSON.stringify(originalA), `${remain}/${orig}`)
+  if (browser) {
+    try {
+      const realProd = products.find((p) => p.slug === 'stainless-steel-bar-grating') || prodA
+      const realPath = `/products/${realProd.categorySlug || catA.slug}/${realProd.slug}`
+      const realPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+      const realErrors = []
+      realPage.on('pageerror', (e) => realErrors.push(e.message))
+      await realPage.goto(SITE + realPath, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await realPage.waitForSelector('.process-section', { timeout: 30000 })
+      await realPage.waitForFunction((pCount, pkCount, fCount) => {
+        const okCount = document.querySelectorAll('.process-card').length === pCount &&
+          document.querySelectorAll('.packing-card').length === pkCount &&
+          document.querySelectorAll('.installation-item').length === fCount
+        const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
+        return okCount && imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+      }, (originalA?.processSteps || []).length, (originalA?.packingItems || []).length, (originalA?.installationFaqs || []).length, { timeout: 30000 })
+      const realVisual = await realPage.evaluate(() => {
+        const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
+        const ratioMaxDiff = Math.max(...imgs.map((img) => {
+          const rect = img.getBoundingClientRect()
+          return rect.height ? Math.abs(rect.width / rect.height - img.naturalWidth / img.naturalHeight) : 1
+        }))
+        const banner = document.querySelector('.module-banner')
+        const faqTitle = document.querySelector('.installation-section .module-title')
+        const badge = document.querySelector('.q-badge')
+        const newsGrid = document.querySelector('.related-news-grid')
+        const newsCard = document.querySelector('.related-news-card')
+        return {
+          ratioMaxDiff,
+          objectFits: imgs.map((img) => getComputedStyle(img).objectFit),
+          bannerCount: document.querySelectorAll('.module-banner').length,
+          bannerHeight: banner ? banner.getBoundingClientRect().height : 0,
+          faqTitleSize: faqTitle ? getComputedStyle(faqTitle).fontSize : '',
+          badgeW: badge ? badge.getBoundingClientRect().width : 0,
+          newsCols: newsGrid ? getComputedStyle(newsGrid).gridTemplateColumns.split(' ').length : 0,
+          newsWidthRatio: newsGrid && newsCard ? newsCard.getBoundingClientRect().width / newsGrid.getBoundingClientRect().width : 0,
+          newsDateCount: document.querySelectorAll('.related-news-date').length,
+          newsSectionText: document.querySelector('.related-news')?.textContent || '',
+        }
+      })
+      check('线上真实配置图片原比例不裁剪', realVisual.ratioMaxDiff < 0.02 && realVisual.objectFits.every((f) => f !== 'cover'), String(realVisual.ratioMaxDiff))
+      check('线上真实配置新样式生效', realVisual.bannerCount === 2 && Math.abs(realVisual.bannerHeight - 68) <= 1 && realVisual.faqTitleSize === '48px' && realVisual.badgeW === 68 && realVisual.newsCols === 2 && Math.abs(realVisual.newsWidthRatio - 0.49) <= 0.02 && realVisual.newsDateCount === 0 && !realVisual.newsSectionText.includes('News ›'), JSON.stringify(realVisual))
+      for (const width of [1920, 1440, 390]) {
+        await realPage.setViewportSize({ width, height: 1000 })
+        await realPage.waitForTimeout(400)
+        if (width === 390) {
+          await realPage.waitForFunction(() => {
+            const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
+            return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+          }, null, { timeout: 15000 })
+        }
+        for (const [name, sel] of [['process', '.process-section'], ['packing', '.packing-section'], ['installation', '.installation-section'], ['related-news', '.related-news']]) {
+          await realPage.locator(sel).screenshot({ path: `L:/AI Project/international trade website/docs/ours-ref/req-detail-modules-fix-${name}-${width}.png` })
+        }
+      }
+      const realGeom = await realPage.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }))
+      check('线上真实配置 390 无横滚', realGeom.scrollWidth <= realGeom.innerWidth + 1, JSON.stringify(realGeom))
+      check('线上真实配置无 JS 报错', realErrors.length === 0, realErrors.join(' / '))
+      await realPage.close()
+    } catch (e) {
+      check('线上真实配置视觉复核', false, e.message)
+    }
+    await browser.close()
+  }
   console.log('\n==== 线上分类详情模块: ' + pass + '/' + (pass + fail) + ' 通过 ====')
   if (failures.length) console.log('失败：' + failures.join(' / '))
   if (fail) process.exitCode = 1

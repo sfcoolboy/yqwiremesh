@@ -93,11 +93,11 @@
         <GeoContentSections :sections="contentSections" />
 
         <section v-if="processSteps.length" class="detail-module process-section">
-          <div class="yq-section-head"><h2>Technological Process</h2></div>
+          <div class="module-banner"><h2>Technological Process</h2></div>
           <div class="process-grid">
             <article v-for="(step, index) in processSteps" :key="step.imageUrl + index" class="process-card">
-              <div class="process-thumb">
-                <img :src="step.imageUrl" :alt="step.title" loading="lazy" />
+              <div class="process-thumb" :style="moduleImageStyle(step.imageUrl)">
+                <img :src="step.imageUrl" :alt="step.title" loading="lazy" @load="onModuleImageLoad($event, step.imageUrl)" />
               </div>
               <h3>{{ step.title }}</h3>
               <p v-if="step.description">{{ step.description }}</p>
@@ -106,10 +106,12 @@
         </section>
 
         <section v-if="packingItems.length" class="detail-module packing-section">
-          <div class="yq-section-head"><h2>Packing Transportation</h2></div>
+          <div class="module-banner"><h2>Packing Transportation</h2></div>
           <div class="packing-grid">
             <article v-for="(item, index) in packingItems" :key="item.imageUrl + index" class="packing-card">
-              <div class="packing-thumb"><img :src="item.imageUrl" :alt="item.title" loading="lazy" /></div>
+              <div class="packing-thumb" :style="moduleImageStyle(item.imageUrl)">
+                <img :src="item.imageUrl" :alt="item.title" loading="lazy" @load="onModuleImageLoad($event, item.imageUrl)" />
+              </div>
               <h3>{{ item.title }}</h3>
               <p v-if="item.description">{{ item.description }}</p>
             </article>
@@ -117,7 +119,7 @@
         </section>
 
         <section v-if="installationFaqs.length" class="detail-module installation-section">
-          <div class="yq-section-head"><h2>Installation Keynotes</h2></div>
+          <h2 class="module-title">Installation Keynotes</h2>
           <div class="installation-list">
             <article v-for="(faq, index) in installationFaqs" :key="faq.question + index" class="installation-item">
               <div class="installation-q"><span class="q-badge">Q</span><span>{{ faq.question }}</span></div>
@@ -148,19 +150,13 @@
         </section>
 
         <section v-if="relatedNews.length" class="related-news">
-          <div class="yq-section-head">
-            <h2>Related News</h2>
-            <RouterLink to="/news" class="yq-more">News ›</RouterLink>
-          </div>
+          <h2 class="module-title">Related News</h2>
           <div class="related-news-grid">
             <RouterLink v-for="item in relatedNews" :key="item.id" :to="`/news/${item.slug}`" class="related-news-card">
               <div class="related-news-thumb">
                 <img v-if="item.coverImageUrl" :src="item.coverImageUrl" :alt="item.title" loading="lazy" />
               </div>
-              <div class="related-news-body">
-                <h3>{{ item.title }}</h3>
-                <span class="related-news-date">{{ formatNewsDate(item.publishDate) }}</span>
-              </div>
+              <h3>{{ item.title }}</h3>
             </RouterLink>
           </div>
         </section>
@@ -256,9 +252,41 @@ const packingItems = computed(() => parsePackingItems(category.value?.packingIte
 const installationFaqs = computed(() => parseInstallationFaqs(category.value?.installationFaqs))
 const relatedNews = computed(() => (detailData.value.relatedNews || []).slice(0, 2))
 
-function formatNewsDate(value: any): string {
-  if (!value) return ''
-  return String(value).slice(0, 10)
+const moduleImageRatios = ref<Record<string, string>>({})
+
+function moduleImageStyle(url: string): Record<string, string> {
+  const ratio = moduleImageRatios.value[url]
+  return ratio ? { aspectRatio: ratio } : {}
+}
+
+function onModuleImageLoad(event: Event, url: string) {
+  const img = event.target as HTMLImageElement | null
+  if (!img || !img.naturalWidth || !img.naturalHeight) return
+  moduleImageRatios.value = {
+    ...moduleImageRatios.value,
+    [url]: `${img.naturalWidth} / ${img.naturalHeight}`,
+  }
+}
+
+async function refreshCategoryModules() {
+  const current = category.value
+  if (!current?.id) return
+  try {
+    const categories = await api.categories.listByType('PRODUCT')
+    const fresh = Array.isArray(categories) ? categories.find((item: any) => item.id === current.id) : null
+    if (!fresh) return
+    detailData.value = {
+      ...detailData.value,
+      category: {
+        ...detailData.value.category,
+        processSteps: fresh.processSteps,
+        packingItems: fresh.packingItems,
+        installationFaqs: fresh.installationFaqs,
+      },
+    }
+  } catch {
+    // Keep SSR-provided module data when refresh fails.
+  }
 }
 
 const crumbs = computed(() => [
@@ -496,6 +524,7 @@ onMounted(() => {
     const ids = related.value.map((item: any) => item.id).join(',')
     if (ids && ids !== last) break
   }
+  refreshCategoryModules()
 })
 
 watch(related, (items) => {
@@ -619,41 +648,79 @@ useHead({
 .spec-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
 .product-content { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
 .product-content > h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
-.detail-module { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
-.process-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
+.detail-module { margin-top: 56px; padding-top: 0; border-top: none; }
+.module-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 68px;
+  margin-bottom: 32px;
+  padding: 0 32px;
+  overflow: hidden;
+  background: linear-gradient(105deg, #00A2E9 0%, #0086c9 58%, #00A2E9 100%);
+  color: #fff;
+}
+.module-banner::after {
+  content: '';
+  position: absolute;
+  top: -24px;
+  right: -18px;
+  width: 280px;
+  height: 120px;
+  background: linear-gradient(120deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0));
+  transform: skewX(-22deg);
+  pointer-events: none;
+}
+.module-banner h2 { position: relative; z-index: 1; margin: 0; padding-left: 22px; font-size: 34px; font-weight: 700; line-height: 1; color: #fff; }
+.module-banner h2::before { content: ''; position: absolute; left: 0; top: 50%; width: 4px; height: 34px; transform: translateY(-50%); background: #fff; }
+.process-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; align-items: start; }
 .process-card { min-width: 0; }
-.process-thumb { aspect-ratio: 6 / 5; overflow: hidden; border-radius: 8px; background: #f5f5f5; }
-.process-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.process-thumb { width: 100%; overflow: hidden; border-radius: 8px; background: #f5f5f5; }
+.process-thumb img { width: 100%; height: auto; display: block; }
 .process-card h3 { margin: 12px 0 6px; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.4; color: #1a1a1a; }
 .process-card p { margin: 0; text-align: center; font-size: 14px; line-height: 1.7; color: #555; }
-.packing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 28px; }
+.packing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 28px; align-items: start; }
 .packing-card { min-width: 0; }
-.packing-thumb { aspect-ratio: 3 / 2; overflow: hidden; border-radius: 8px; background: #f5f5f5; }
-.packing-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.packing-thumb { width: 100%; overflow: hidden; border-radius: 8px; background: #f5f5f5; }
+.packing-thumb img { width: 100%; height: auto; display: block; }
 .packing-card h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 700; line-height: 1.4; color: #1a1a1a; }
 .packing-card p { margin: 0; font-size: 14px; line-height: 1.7; color: #555; }
-.installation-list { max-width: 1000px; margin: 0 auto; }
-.installation-item { padding: 20px 0; border-bottom: 1px solid #e5e5e5; }
-.installation-item:first-child { padding-top: 0; }
-.installation-q { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; font-weight: 700; line-height: 1.5; color: #1a1a1a; }
-.q-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; background: #00A2E9; color: #fff; font-size: 12px; font-weight: 700; }
-.installation-a { margin-top: 10px; padding-left: 34px; font-size: 15px; line-height: 1.75; color: #333; white-space: pre-line; }
-.a-label { margin-right: 6px; font-weight: 700; }
-.related-news { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
-.related-news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.related-news-card { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px; border: 1px solid var(--color-border); text-decoration: none; color: inherit; transition: border-color .2s ease; }
-.related-news-card:hover { border-color: #00A2E9; }
-.related-news-thumb { flex: none; width: 160px; height: 100px; overflow: hidden; border-radius: 4px; background: #f5f5f5; }
-.related-news-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.related-news-body { min-width: 0; }
-.related-news-body h3 { display: -webkit-box; margin: 0 0 8px; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.45; color: #1a1a1a; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.installation-section { margin-top: 64px; padding-top: 24px; }
+.module-title { margin: 0 0 50px; text-align: center; font-size: 48px; font-weight: 600; line-height: 1.2; color: #000; }
+.installation-list { max-width: none; margin: 0; }
+.installation-item { padding: 0; border-bottom: none; }
+.installation-item + .installation-item { margin-top: 35px; }
+.installation-q { display: flex; align-items: center; gap: 0; font-size: 26px; font-weight: 700; line-height: 1.4; color: #00A2E9; }
+.q-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 68px; height: 68px; margin-right: 30px; border-radius: 50%; background: #00A2E9; color: #fff; font-size: 35px; font-weight: 400; line-height: 1; text-transform: uppercase; }
+.installation-a { margin-top: 20px; padding: 15px 7% 15px 25px; background: #fff; font-size: 18px; line-height: 1.6667; color: #333; white-space: pre-line; }
+.a-label { display: inline-block; margin-right: 50px; font-weight: 400; font-style: normal; }
+.related-news { margin-top: 64px; padding-top: 24px; border-top: none; }
+.related-news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
+.related-news-card { display: block; min-width: 0; padding: 0; border: none; text-decoration: none; color: inherit; }
+.related-news-thumb { width: 100%; overflow: hidden; border: 1px solid #ddd; background: #f5f5f5; }
+.related-news-thumb img { width: 100%; height: auto; display: block; transition: transform .3s ease; }
+.related-news-card:hover .related-news-thumb img { transform: scale(1.06); }
+.related-news-card h3 { display: -webkit-box; margin: 0; padding: 20px 5%; overflow: hidden; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.35; color: #333; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .related-news-card:hover h3 { color: #00A2E9; }
-.related-news-date { font-size: 12px; color: #888; }
+@media (max-width: 1280px) {
+  .installation-q { font-size: 22px; }
+  .installation-a { font-size: 16px; }
+  .related-news-card h3 { font-size: 22px; }
+}
 @media (max-width: 1024px) { .process-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
+  .module-banner { height: 48px; margin-bottom: 22px; padding: 0 16px; }
+  .module-banner h2 { padding-left: 14px; font-size: 22px; }
+  .module-banner h2::before { width: 3px; height: 20px; }
   .process-grid, .packing-grid, .related-news-grid { grid-template-columns: 1fr; }
   .process-card h3, .process-card p { text-align: left; }
-  .related-news-thumb { width: 120px; height: 80px; }
+  .module-title { margin-bottom: 30px; font-size: 24px; }
+  .installation-item + .installation-item { margin-top: 28px; }
+  .installation-q { align-items: flex-start; font-size: 18px; }
+  .q-badge { width: 40px; height: 40px; margin-right: 15px; font-size: 20px; }
+  .installation-a { margin-top: 12px; padding: 10px 2%; font-size: 14px; line-height: 1.6; }
+  .a-label { margin-right: 12px; }
+  .related-news-card h3 { font-size: 18px; padding: 16px 4%; }
 }
 .related { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

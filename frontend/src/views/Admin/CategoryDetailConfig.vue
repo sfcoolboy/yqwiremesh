@@ -17,7 +17,7 @@
           <template #tools>
             <button type="button" class="a-btn a-btn-secondary a-btn-sm" :disabled="processSteps.length >= PROCESS_MAX" @click="addProcess">添加工艺步骤</button>
           </template>
-          <p class="a-field-hint">建议图片 6:5（900×750），主体居中，铺满裁切；标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
+          <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
           <EmptyState v-if="!processSteps.length" title="暂无工艺步骤" desc="点击右上角「添加工艺步骤」。" />
           <div v-else class="cfg-grid">
             <article v-for="(item, index) in processSteps" :key="'process-' + index" class="cfg-card">
@@ -53,7 +53,7 @@
           <template #tools>
             <button type="button" class="a-btn a-btn-secondary a-btn-sm" :disabled="packingItems.length >= PACKING_MAX" @click="addPacking">添加包装项</button>
           </template>
-          <p class="a-field-hint">建议图片 3:2（900×600）；标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
+          <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
           <EmptyState v-if="!packingItems.length" title="暂无包装项" desc="点击右上角「添加包装项」。" />
           <div v-else class="cfg-grid is-two">
             <article v-for="(item, index) in packingItems" :key="'pack-' + index" class="cfg-card">
