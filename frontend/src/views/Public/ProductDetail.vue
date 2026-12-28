@@ -685,7 +685,7 @@ useHead({
 .packing-thumb img { width: 100%; height: auto; display: block; }
 .packing-card h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 700; line-height: 1.4; color: #1a1a1a; }
 .packing-card p { margin: 0; font-size: 14px; line-height: 1.7; color: #555; }
-.installation-section { margin-top: 64px; padding-top: 24px; }
+.installation-section { margin-top: 64px; padding-top: 0; }
 .module-title { margin: 0 0 50px; text-align: center; font-size: 48px; font-weight: 600; line-height: 1.2; color: #000; }
 .installation-list { max-width: none; margin: 0; }
 .installation-item { padding: 0; border-bottom: none; }
@@ -694,13 +694,13 @@ useHead({
 .q-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 68px; height: 68px; margin-right: 30px; border-radius: 50%; background: #00A2E9; color: #fff; font-size: 35px; font-weight: 400; line-height: 1; text-transform: uppercase; }
 .installation-a { margin-top: 20px; padding: 15px 7% 15px 25px; background: #fff; font-size: 18px; line-height: 1.6667; color: #333; white-space: pre-line; }
 .a-label { display: inline-block; margin-right: 50px; font-weight: 400; font-style: normal; }
-.related-news { margin-top: 64px; padding-top: 24px; border-top: none; }
+.related-news { margin-top: 64px; padding-top: 0; border-top: none; }
 .related-news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
 .related-news-card { display: block; min-width: 0; padding: 0; border: none; text-decoration: none; color: inherit; }
 .related-news-thumb { width: 100%; overflow: hidden; border: 1px solid #ddd; background: #f5f5f5; }
 .related-news-thumb img { width: 100%; height: auto; display: block; transition: transform .3s ease; }
 .related-news-card:hover .related-news-thumb img { transform: scale(1.06); }
-.related-news-card h3 { display: -webkit-box; margin: 0; padding: 20px 5%; overflow: hidden; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.35; color: #333; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.related-news-card h3 { display: block; margin: 0; padding: 20px 5%; overflow: hidden; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.35; color: #333; white-space: nowrap; text-overflow: ellipsis; }
 .related-news-card:hover h3 { color: #00A2E9; }
 @media (max-width: 1280px) {
   .installation-q { font-size: 22px; }
@@ -720,7 +720,7 @@ useHead({
   .q-badge { width: 40px; height: 40px; margin-right: 15px; font-size: 20px; }
   .installation-a { margin-top: 12px; padding: 10px 2%; font-size: 14px; line-height: 1.6; }
   .a-label { margin-right: 12px; }
-  .related-news-card h3 { font-size: 18px; padding: 16px 4%; }
+  .related-news-card h3 { font-size: 18px; padding: 16px 4%; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 .related { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

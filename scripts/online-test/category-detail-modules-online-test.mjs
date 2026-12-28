@@ -242,13 +242,17 @@ try {
       realPage.on('pageerror', (e) => realErrors.push(e.message))
       await realPage.goto(SITE + realPath, { waitUntil: 'domcontentloaded', timeout: 60000 })
       await realPage.waitForSelector('.process-section', { timeout: 30000 })
-      await realPage.waitForFunction((pCount, pkCount, fCount) => {
-        const okCount = document.querySelectorAll('.process-card').length === pCount &&
-          document.querySelectorAll('.packing-card').length === pkCount &&
-          document.querySelectorAll('.installation-item').length === fCount
+      await realPage.waitForFunction((expected) => {
+        const okCount = document.querySelectorAll('.process-card').length === expected.pCount &&
+          document.querySelectorAll('.packing-card').length === expected.pkCount &&
+          document.querySelectorAll('.installation-item').length === expected.fCount
         const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
         return okCount && imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0)
-      }, (originalA?.processSteps || []).length, (originalA?.packingItems || []).length, (originalA?.installationFaqs || []).length, { timeout: 30000 })
+      }, {
+        pCount: (originalA?.processSteps || []).length,
+        pkCount: (originalA?.packingItems || []).length,
+        fCount: (originalA?.installationFaqs || []).length,
+      }, { timeout: 30000 })
       const realVisual = await realPage.evaluate(() => {
         const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
         const ratioMaxDiff = Math.max(...imgs.map((img) => {
