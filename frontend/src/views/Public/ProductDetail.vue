@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="yq-main">
+  <div class="yq-main product-detail-page">
     <PublicHeader />
     <div v-if="heroImage" class="detail-hero"><img :src="heroImage" alt="" loading="lazy" /></div>
     <SubHead
@@ -129,10 +129,7 @@
         </section>
 
         <section v-if="related.length" class="related">
-          <div class="yq-section-head">
-            <h2>{{ s('productDetail.related', 'Related Products') }}</h2>
-            <RouterLink to="/products" class="yq-more">{{ s('global.header.nav.products', 'Products') }} ›</RouterLink>
-          </div>
+          <h2 class="module-title">{{ s('productDetail.related', 'Related Products') }}</h2>
           <div class="yq-grid-4">
             <RouterLink
               v-for="p in related"
@@ -640,14 +637,19 @@ useHead({
 .contact-btn:hover { background: #000; color: #fff; }
 .contact-btn svg { width: 18px; height: 18px; flex: none; }
 .key-features { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
-.key-features h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.key-features h2 { font-size: 20px; font-weight: 600; margin-bottom: 14px; }
 .key-features ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
 .key-features li { display: flex; gap: 8px; font-size: 15px; line-height: 1.7; color: var(--color-text-body); }
 .key-features li span { color: #FF9055; font-weight: 700; }
 .spec-section { margin-top: 44px; }
-.spec-section h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.spec-section h2 { font-size: 20px; font-weight: 600; margin-bottom: 14px; }
+.spec-section .yq-table th { font-weight: 400; }
 .product-content { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--color-border); }
-.product-content > h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.product-content > h2 { font-size: 20px; font-weight: 600; margin-bottom: 14px; }
+.product-content .yq-prose h1,
+.product-content .yq-prose h2,
+.product-content .yq-prose h3,
+.product-content .yq-prose h4 { font-weight: 600; }
 .detail-module { margin-top: 56px; padding-top: 0; border-top: none; }
 .module-banner {
   position: relative;
@@ -657,19 +659,8 @@ useHead({
   margin-bottom: 32px;
   padding: 0 32px;
   overflow: hidden;
-  background: linear-gradient(105deg, #00A2E9 0%, #0086c9 58%, #00A2E9 100%);
+  background: url('/images/title-bar-bg.png') center / 100% 100% no-repeat;
   color: #fff;
-}
-.module-banner::after {
-  content: '';
-  position: absolute;
-  top: -24px;
-  right: -18px;
-  width: 280px;
-  height: 120px;
-  background: linear-gradient(120deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0));
-  transform: skewX(-22deg);
-  pointer-events: none;
 }
 .module-banner h2 { position: relative; z-index: 1; margin: 0; padding-left: 22px; font-size: 34px; font-weight: 700; line-height: 1; color: #fff; }
 .module-banner h2::before { content: ''; position: absolute; left: 0; top: 50%; width: 4px; height: 34px; transform: translateY(-50%); background: #fff; }
@@ -702,7 +693,11 @@ useHead({
 .related-news-card:hover .related-news-thumb img { transform: scale(1.06); }
 .related-news-card h3 { display: block; margin: 0; padding: 20px 5%; overflow: hidden; text-align: center; font-size: 26px; font-weight: 500; line-height: 1.35; color: #333; white-space: nowrap; text-overflow: ellipsis; }
 .related-news-card:hover h3 { color: #00A2E9; }
+@media (max-width: 1366px) {
+  .module-title { font-size: 40px; }
+}
 @media (max-width: 1280px) {
+  .module-title { font-size: 32px; }
   .installation-q { font-size: 22px; }
   .installation-a { font-size: 16px; }
   .related-news-card h3 { font-size: 22px; }
@@ -721,8 +716,13 @@ useHead({
   .installation-a { margin-top: 12px; padding: 10px 2%; font-size: 14px; line-height: 1.6; }
   .a-label { margin-right: 12px; }
   .related-news-card h3 { font-size: 18px; padding: 16px 4%; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .related .yq-product-card .name { padding: 10px 3% 0; font-size: 18px; }
 }
-.related { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--color-border); }
+.related { margin-top: 64px; padding-top: 0; border-top: none; }
+.related .yq-product-card .name { padding: 10px 6% 0; color: #333; font-size: 21px; font-weight: 500; line-height: 1.35; }
+@media (max-width: 700px) {
+  .related .yq-product-card .name { padding: 10px 3% 0; font-size: 18px; }
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .zoom-off { display: none; }
 @media (max-width: 1199px) { .zoom-window { display: none; } }

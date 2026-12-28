@@ -291,3 +291,68 @@
 - 上线：首次提交 `03df396`，微调提交 `c08c04b`；Actions run `52215061670` success；线上部署并写 `deployed_sha=c08c04bf41e314ce60cec9fec7394e79e2587fee`。
 - 线上测试：`category-detail-modules-online-test.mjs` 31/31 通过（保存后即时显示新配置、原比例不裁剪、新样式、真实 3/2/2 视觉复核、390 无横滚、权限、配置恢复 7/7 与清理）。
 - 有效基准对照：见 `docs/req-detail-modules-comparison.md`（2026-12-28 版）；FAQ 单条归一化对照 high/medium=0（low 1）；Related News 卡片区 high/medium=0；工艺/包装无竞品同页模块，按确认方案实测验收。
+
+---
+
+# 修复方案：标题背景条、分割线、Related Products 标题与详情页字体统一（2026-12-28 确认执行）
+
+## 1. 一句话结论
+① 工艺/包装横幅背景替换为根目录用户素材 `标题背景条.png`（805×113）；② 去掉 Installation Keynotes 与 Related Products 之间的分割线；③ Related Products 改用居中 `.module-title` 并与竞品同步（48/40/32/24 断点），移除 `Products ›`；④ 详情页所有字体统一为 MontserratDetail 静态字重（400/500/600/700），同步竞品字重映射与相关产品卡 21px/移动 18px Medium；覆盖 Header/Footer 与浮动询盘抽屉，消除 Arial。用户已确认全部推荐项。
+
+## 2. 现状核查（证据）
+- 根目录素材 `标题背景条.png` 实测 805×113 PNG；原 `ProductDetail.vue:652-673` 仍为 CSS 蓝色渐变 + `::after` 斜切块。
+- 分割线来自 `ProductDetail.vue:725` `.related { border-top: 1px solid var(--color-border) }`。
+- Related Products 标题原为 `<div class="yq-section-head">`（`ProductDetail.vue:132-136`）20px/700 左对齐 + `Products ›`，与 FAQ `.module-title`（48px/600 居中）不一致。
+- 字体实测：线上详情页内容多为 Montserrat 可变字体；规格/Overview 标题 700 vs 竞品 SemiBold 600；规格表 th 700 vs 竞品 Regular 400；Related Products 卡片标题 16px/400 vs 竞品 21px/移动 18px Medium 500；FAQ/News 标题缺 1366/1280 断点（竞品 48→40→32→24）；浮动询盘抽屉可见 `Arial`（`.drawer-close` 26px、`Leave Your Message/Submit` 15/13px）。
+- 竞品字体证据：`docs/competitor-ref/req43-style02.css:5 / 33-37`（body Montserrat_Regular；Montserrat_Medium/SemiBold/Bold/Regular/Light 静态字重）；`.prod_title` 48/40/32/24px `Montserrat_SemiBold` `:575/1237/1259/1450`；FAQ 问题 `Montserrat_Bold` `:615`、Q/答案 `Montserrat_Regular` `:616-618`；Related 卡片 `Montserrat_Medium` `:629`；News 卡片 `Montserrat_Medium` `:635`。
+- 已核对：`AGENTS.md`、`UI-INTERACTION-SPEC.md`、`ProductDetail.vue`、`style.css`、`PublicHeader.vue`、`PublicFloating.vue`、`App.vue`、竞品 CSS、local/online 模块测试。
+
+## 3. 目标与非目标
+目标：航幅背景使用素材；移除 FAQ→Related 分割线；Related 标题与 FAQ 一致居中并移除链接；详情页（内容+Header/Footer+浮动询盘）全部文字使用 MontserratDetail 静态字重；字重映射对齐竞品；Related 卡片标题 21px/移动 18px Medium；FAQ/Related/News 标题补齐 48/40/32/24 断点。
+非目标：不改 DB/后端/分类配置；不改字号（除 Related 卡片标题同步竞品及标题断点）、颜色、间距（除移除分割线后的 64px 顶部节奏）、图片比例、模块结构、竞品信息图；不改其它页面字体（全局仅新增 form font-family: inherit 与详情页静态字体族）。
+
+## 4. 备选方案
+- 背景适配：A `url('/images/title-bar-bg.png') center / 100% 100% no-repeat`（推荐，完整使用素材）；B cover（裁切）；C 叠加渐变（不一致）。
+- Related 标题：A `.module-title` + 移除 `Products ›`（用户确认）；B 标题居中+链接绝对定位。
+- 字体：A 自托管 MontserratDetail 四字重并映射详情页 + 抽屉（推荐）；B 保留可变字体只改权重（不满足“务必一致”）；C 全站替换（超范围）。
+- 字体范围：A 详情页整页含 Header/Footer/浮动抽屉（用户确认）；B 仅内容区（仍留 Arial）。
+
+## 5. 用户操作路径
+前台打开详情页：工艺/包装横幅显示素材背景；FAQ 与 Related Products 无分割线；Related Products 标题居中且与 FAQ 同款；全页文字（含页头页脚/询盘）为 Montserrat 静态字重。后台无新增操作/字段。
+
+## 6. 文件级改动清单
+- `frontend/public/images/title-bar-bg.png`（新增，805×113 素材副本）；`frontend/public/fonts/montserrat-{regular,medium,semibold,bold}.woff2`（新增）。
+- `frontend/src/style.css`：`@font-face MontserratDetail` 400/500/600/700；`button,input,select,textarea { font-family: inherit }`；`.product-detail-page` 变量覆盖；`body:has(.product-detail-page) .yq-float, ... *` 静态字体。
+- `frontend/src/views/Public/ProductDetail.vue`：根容器 `product-detail-page`；横幅背景替换并删伪元素；`.related` 去边框/上间距统一；Related 模板改 `.module-title` 并删链；`.module-title` 补 1366/1280 断点；key-features/spec/overview 标题 600、表格 th 400、prose 标题 600；Related 卡片标题 21px/500/#333、≤700 18px。
+- `scripts/local-test/category-detail-modules-ui-test.mjs`、`scripts/online-test/category-detail-modules-online-test.mjs`：新增背景/分割线/Related 标题/链接移除/字重映射/全量字体审计/抽屉字体/断点断言。
+- `spec/product-detail-modules/plan.md`、`docs/req-detail-modules-comparison.md`、`FEATURE-EXECUTION-PLAN.md`（本地私有）：方案与执行记录。
+
+## 7. 数据与权限影响
+无表/字段/迁移/默认值/备份；无新增权限/审计；新增静态前端资源随 Git 发布；不修改用户图片/配置；测试只快照并恢复分类配置。
+
+## 8. 测试用例矩阵
+1. 横幅 background 含 `title-bar-bg.png`、无 gradient、无 `::after` 斜切；高 68/48px。
+2. `.related` borderTop none/0px；无 FAQ→Related 分割线；Related 标题与 FAQ computed 完全一致（48/40/32/24、600、center、50px）。
+3. Related 区域无 `Products ›`；卡片标题 21px/500/#333，390 18px。
+4. 全页可见 leaf 文本 fontFamily 含 MontserratDetail、无 Arial/Times；`document.fonts.check` 400/500/600/700 为 true；抽屉 `.float-cta span` 为 MontserratDetail；关键元素字重映射断言（h1 600、specH2 600、tableTh 400、moduleTitle 600、faqQ 700、badge/answer 400、newsH3 500）。
+5. 1440/1366/1280/390 断点矩阵、无横滚、H1=1；原有图片比例/水印/FAQ/News/权限/清理用例继续通过。
+6. 线上真实 3/2/2 配置复核 + 三视口截图；竞品有效基准对照；原配置恢复 7/7 无残留。
+7. 全站路由回归 81/81；本地/线上模块测试全 PASS；`vue-tsc` + `vite build` 通过。
+
+## 9. 风险与回滚
+素材横向拉伸观感（中/中）→ 三视口截图确认；静态字体未加载回退（低/高）→ fonts.check+computed 断言；字宽变化换行（中/中）→ 字号不变、断点回归；`button/input` 全局 inherit 影响其它页（低/中）→ 全站 81/81 回归；`:has` 兼容（低/低）→ 目标浏览器 Chrome/现代 Safari 支持；回滚为纯前端 revert + 删除新增静态资源，无数据变更。
+
+## 10. 耗时与消耗预估
+约 1.0–1.5 工作日，80k–130k token。
+
+## 11. 验收标准（可量化）
+见第 8 节全部断言 PASS；本地 49/49、线上全 PASS；截图证据 `docs/ours-ref/req-detail-modules-fix2-*` 与更新后的 `req-detail-modules-fix-*`；`docs/req-detail-modules-comparison.md` 记录本轮结果。
+
+## 12. 上线步骤与线上验证
+本地构建/测试 → 提交推送 → Actions 绿色 → 服务器拉取重建写 deployed_sha → 线上 200/401 冒烟 → 线上模块测试（真实配置恢复）→ 三视口截图对照 → 文档回写再提交同步。
+
+## 执行记录（2026-12-28 第二轮）
+- 素材：复制 `标题背景条.png` → `frontend/public/images/title-bar-bg.png`（88241 bytes）；下载 Montserrat 4 字重 woff2 到 `frontend/public/fonts/`。
+- 代码：`style.css` 新增 MontserratDetail 与详情页作用域/抽屉字体、表单字体 inherit；`ProductDetail.vue` 横幅背景替换、`.related` 去分割线、Related 标题居中并移除链接、字重映射、卡片标题 21/18px、断点补齐。
+- 本地：`vue-tsc`+`vite build` 通过；`category-detail-modules-ui-test.mjs` 49/49；`req41-route-sweep.mjs` 81/81。
+

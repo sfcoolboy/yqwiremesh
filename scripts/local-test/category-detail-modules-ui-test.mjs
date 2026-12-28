@@ -186,11 +186,76 @@ try {
     }
   })
   check('模块图片全部加载且按原图比例完整展示', visual.imgStats.length === 12 && visual.imgStats.every((s) => s.ratioDiff < 0.02 && s.objectFit !== 'cover'), JSON.stringify(visual.imgStats.slice(0, 2)))
-  check('工艺/包装蓝色横幅样式', visual.bannerCount === 2 && Math.abs(visual.bannerHeight - 68) <= 1 && visual.bannerBg.includes('linear-gradient') && visual.bannerTitleSize === '34px' && visual.bannerTitleColor === 'rgb(255, 255, 255)', JSON.stringify({ h: visual.bannerHeight, size: visual.bannerTitleSize, bg: visual.bannerBg.slice(0, 60) }))
+  check('工艺/包装蓝色横幅样式', visual.bannerCount === 2 && Math.abs(visual.bannerHeight - 68) <= 1 && visual.bannerBg.includes('title-bar-bg.png') && !visual.bannerBg.includes('linear-gradient') && visual.bannerTitleSize === '34px' && visual.bannerTitleColor === 'rgb(255, 255, 255)', JSON.stringify({ h: visual.bannerHeight, size: visual.bannerTitleSize, bg: visual.bannerBg.slice(0, 80) }))
   check('Installation Keynotes 竞品标题与 FAQ 样式', visual.faqTitleSize === '48px' && visual.faqTitleAlign === 'center' && visual.faqTitleMargin === '50px' && visual.badgeW === 68 && visual.badgeH === 68 && visual.badgeSize === '35px' && visual.questionSize === '26px' && visual.questionColor === 'rgb(0, 162, 233)', JSON.stringify({ title: visual.faqTitleSize, badge: visual.badgeW, q: visual.questionSize }))
   check('Installation Keynotes 白色答案盒与条目间距', visual.answerBg === 'rgb(255, 255, 255)' && visual.answerSize === '18px' && visual.answerPadTop === '15px' && visual.answerPadLeft === '25px' && visual.secondItemMargin === '35px', JSON.stringify({ bg: visual.answerBg, pad: visual.answerPadLeft, gap: visual.secondItemMargin }))
   check('Related News 上图下文双列大卡且无日期/News ›', visual.newsCols === 2 && Math.abs(visual.newsWidthRatio - 0.49) <= 0.02 && visual.newsTitleSize === '48px' && visual.newsH3Size === '26px' && visual.newsH3Align === 'center' && visual.newsDateCount === 0 && !visual.newsSectionText.includes('News ›'), JSON.stringify({ cols: visual.newsCols, ratio: visual.newsWidthRatio.toFixed(3), h3: visual.newsH3Size }))
   check('详情模块不再使用 yq-section-head', visual.oldHeadCount === 0)
+  await publicPage.evaluate(() => document.fonts.ready)
+  const followup = await publicPage.evaluate(() => {
+    const related = document.querySelector('.related')
+    const relTitle = related?.querySelector('.module-title')
+    const faqTitle = document.querySelector('.installation-section .module-title')
+    const prodName = related?.querySelector('.yq-product-card .name')
+    const banner = document.querySelector('.module-banner')
+    const pickFont = (sel) => {
+      const el = document.querySelector(sel)
+      if (!el) return null
+      const s = getComputedStyle(el)
+      return { ff: s.fontFamily, fw: s.fontWeight, fs: s.fontSize }
+    }
+    const bad = []
+    document.querySelectorAll('body *').forEach((el) => {
+      if (['SCRIPT', 'STYLE', 'TITLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) return
+      if (el.children.length > 0 || !el.textContent.trim()) return
+      const s = getComputedStyle(el)
+      if (!s.fontFamily.includes('MontserratDetail')) bad.push({ tag: el.tagName, cls: typeof el.className === 'string' ? el.className : '', text: el.textContent.trim().slice(0, 30), ff: s.fontFamily })
+    })
+    return {
+      relatedBorderTop: related ? getComputedStyle(related).borderTopStyle : '',
+      relatedBorderWidth: related ? getComputedStyle(related).borderTopWidth : '',
+      relTitle: relTitle ? { fs: getComputedStyle(relTitle).fontSize, fw: getComputedStyle(relTitle).fontWeight, ta: getComputedStyle(relTitle).textAlign, mb: getComputedStyle(relTitle).marginBottom } : null,
+      faqTitle: faqTitle ? { fs: getComputedStyle(faqTitle).fontSize, fw: getComputedStyle(faqTitle).fontWeight, ta: getComputedStyle(faqTitle).textAlign, mb: getComputedStyle(faqTitle).marginBottom } : null,
+      relatedHasProductsLink: (related?.textContent || '').includes('Products ›'),
+      prodName: prodName ? { fs: getComputedStyle(prodName).fontSize, fw: getComputedStyle(prodName).fontWeight, color: getComputedStyle(prodName).color } : null,
+      bannerAfter: banner ? getComputedStyle(banner, '::after').content : '',
+      fonts: [400, 500, 600, 700].map((w) => document.fonts.check(w + ' 16px MontserratDetail')),
+      weights: {
+        h1: pickFont('.info h1'),
+        specH2: pickFont('.spec-section h2'),
+        tableTh: pickFont('.spec-section .yq-table th'),
+        moduleTitle: pickFont('.module-title'),
+        faqQ: pickFont('.installation-q'),
+        badge: pickFont('.q-badge'),
+        answer: pickFont('.installation-a'),
+        newsH3: pickFont('.related-news-card h3'),
+        drawerCta: pickFont('.yq-float .float-cta span'),
+      },
+      badFonts: bad.slice(0, 10),
+      badCount: bad.length,
+    }
+  })
+  check('FAQ 与 Related Products 之间无分割线', followup.relatedBorderTop === 'none' && followup.relatedBorderWidth === '0px', JSON.stringify({ style: followup.relatedBorderTop, width: followup.relatedBorderWidth }))
+  check('Related Products 标题与 FAQ 标题样式一致且居中', JSON.stringify(followup.relTitle) === JSON.stringify(followup.faqTitle) && followup.relTitle?.fs === '48px' && followup.relTitle?.fw === '600' && followup.relTitle?.ta === 'center' && followup.relTitle?.mb === '50px', JSON.stringify(followup.relTitle))
+  check('Related Products 已移除 Products › 链接', followup.relatedHasProductsLink === false)
+  check('Related Products 卡片标题同步竞品 21px/Medium', followup.prodName?.fs === '21px' && followup.prodName?.fw === '500' && followup.prodName?.color === 'rgb(51, 51, 51)', JSON.stringify(followup.prodName))
+  check('标题横幅使用背景条且无旧斜切伪元素', followup.bannerAfter === 'none', followup.bannerAfter)
+  check('详情页字体统一为 MontserratDetail 且无 Arial/Times', followup.fonts.every(Boolean) && followup.badCount === 0, JSON.stringify({ fonts: followup.fonts, bad: followup.badFonts }))
+  check('详情页关键元素字重映射', followup.weights.h1?.fw === '600' && followup.weights.specH2?.fw === '600' && followup.weights.tableTh?.fw === '400' && followup.weights.moduleTitle?.fw === '600' && followup.weights.faqQ?.fw === '700' && followup.weights.badge?.fw === '400' && followup.weights.answer?.fw === '400' && followup.weights.newsH3?.fw === '500' && followup.weights.drawerCta?.ff?.includes('MontserratDetail'), JSON.stringify(followup.weights))
+  const bp = {}
+  for (const w of [1440, 1366, 1280, 390]) {
+    await publicPage.setViewportSize({ width: w, height: 900 })
+    await publicPage.waitForTimeout(150)
+    bp[w] = await publicPage.evaluate(() => ({
+      faq: getComputedStyle(document.querySelector('.installation-section .module-title')).fontSize,
+      rel: getComputedStyle(document.querySelector('.related .module-title')).fontSize,
+      name: getComputedStyle(document.querySelector('.related .yq-product-card .name')).fontSize,
+    }))
+  }
+  check('标题/相关产品卡响应式断点与竞品一致', bp[1440].faq === '48px' && bp[1366].faq === '40px' && bp[1280].faq === '32px' && bp[390].faq === '24px' && bp[1366].rel === '40px' && bp[1280].rel === '32px' && bp[390].rel === '24px' && bp[1280].name === '21px' && bp[390].name === '18px', JSON.stringify(bp))
+  await publicPage.setViewportSize({ width: 1440, height: 1000 })
+  await publicPage.waitForTimeout(150)
+  await publicPage.locator('.related').screenshot({ path: 'L:/AI Project/international trade website/docs/ours-ref/req-detail-modules-fix-local-related-1440.png' })
   const pubCatsRes = await fetch(API + '/categories/list/PRODUCT?t=' + Date.now())
   check('分类公开接口禁止缓存', (pubCatsRes.headers.get('cache-control') || '').includes('no-store'), pubCatsRes.headers.get('cache-control') || '')
   for (const [name, sel] of [['process', '.process-section'], ['packing', '.packing-section'], ['installation', '.installation-section'], ['related-news', '.related-news']]) {

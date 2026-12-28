@@ -119,6 +119,7 @@ try {
     const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
     return imgs.length === 4 && imgs.every((img) => img.complete && img.naturalWidth > 0)
   }, null, { timeout: 20000 })
+  await page.evaluate(() => document.fonts.ready)
   const onlineVisual = await page.evaluate(() => {
     const imgStats = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img')).map((img) => {
       const rect = img.getBoundingClientRect()
@@ -129,21 +130,45 @@ try {
     const badge = document.querySelector('.q-badge')
     const newsGrid = document.querySelector('.related-news-grid')
     const newsCard = document.querySelector('.related-news-card')
+    const related = document.querySelector('.related')
+    const relTitle = related?.querySelector('.module-title')
+    const prodName = related?.querySelector('.yq-product-card .name')
+    const badFonts = []
+    document.querySelectorAll('body *').forEach((el) => {
+      if (['SCRIPT', 'STYLE', 'TITLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) return
+      if (el.children.length > 0 || !el.textContent.trim()) return
+      const ff = getComputedStyle(el).fontFamily
+      if (!ff.includes('MontserratDetail')) badFonts.push({ tag: el.tagName, cls: typeof el.className === 'string' ? el.className : '', text: el.textContent.trim().slice(0, 24), ff })
+    })
     return {
       ratioMaxDiff: Math.max(...imgStats),
       objectFits: Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img')).map((img) => getComputedStyle(img).objectFit),
       bannerCount: document.querySelectorAll('.module-banner').length,
       bannerHeight: banner ? banner.getBoundingClientRect().height : 0,
+      bannerBg: banner ? getComputedStyle(banner).backgroundImage : '',
       faqTitleSize: faqTitle ? getComputedStyle(faqTitle).fontSize : '',
       badgeW: badge ? badge.getBoundingClientRect().width : 0,
       newsCols: newsGrid ? getComputedStyle(newsGrid).gridTemplateColumns.split(' ').length : 0,
       newsWidthRatio: newsGrid && newsCard ? newsCard.getBoundingClientRect().width / newsGrid.getBoundingClientRect().width : 0,
       newsDateCount: document.querySelectorAll('.related-news-date').length,
       newsSectionText: document.querySelector('.related-news')?.textContent || '',
+      relatedBorderTop: related ? getComputedStyle(related).borderTopStyle : '',
+      relatedBorderWidth: related ? getComputedStyle(related).borderTopWidth : '',
+      relTitle: relTitle ? { fs: getComputedStyle(relTitle).fontSize, fw: getComputedStyle(relTitle).fontWeight, ta: getComputedStyle(relTitle).textAlign, mb: getComputedStyle(relTitle).marginBottom } : null,
+      faqTitle: faqTitle ? { fs: getComputedStyle(faqTitle).fontSize, fw: getComputedStyle(faqTitle).fontWeight, ta: getComputedStyle(faqTitle).textAlign, mb: getComputedStyle(faqTitle).marginBottom } : null,
+      relatedHasProductsLink: (related?.textContent || '').includes('Products ›'),
+      prodName: prodName ? { fs: getComputedStyle(prodName).fontSize, fw: getComputedStyle(prodName).fontWeight, color: getComputedStyle(prodName).color } : null,
+      badFonts: badFonts.slice(0, 8),
+      badFontCount: badFonts.length,
+      drawerFont: getComputedStyle(document.querySelector('.yq-float .float-cta span')).fontFamily,
     }
   })
   check('线上模块图片原比例不裁剪', onlineVisual.ratioMaxDiff < 0.02 && onlineVisual.objectFits.every((f) => f !== 'cover'), String(onlineVisual.ratioMaxDiff))
-  check('线上模块新样式生效', onlineVisual.bannerCount === 2 && Math.abs(onlineVisual.bannerHeight - 68) <= 1 && onlineVisual.faqTitleSize === '48px' && onlineVisual.badgeW === 68 && onlineVisual.newsCols === 2 && Math.abs(onlineVisual.newsWidthRatio - 0.49) <= 0.02 && onlineVisual.newsDateCount === 0 && !onlineVisual.newsSectionText.includes('News ›'), JSON.stringify(onlineVisual))
+  check('线上模块新样式生效', onlineVisual.bannerCount === 2 && Math.abs(onlineVisual.bannerHeight - 68) <= 1 && onlineVisual.bannerBg.includes('title-bar-bg.png') && !onlineVisual.bannerBg.includes('linear-gradient') && onlineVisual.faqTitleSize === '48px' && onlineVisual.badgeW === 68 && onlineVisual.newsCols === 2 && Math.abs(onlineVisual.newsWidthRatio - 0.49) <= 0.02 && onlineVisual.newsDateCount === 0 && !onlineVisual.newsSectionText.includes('News ›'), JSON.stringify(onlineVisual))
+  check('线上 FAQ 与 Related Products 无分割线', onlineVisual.relatedBorderTop === 'none' && onlineVisual.relatedBorderWidth === '0px', JSON.stringify({ style: onlineVisual.relatedBorderTop, width: onlineVisual.relatedBorderWidth }))
+  check('线上 Related Products 标题与 FAQ 一致且居中', JSON.stringify(onlineVisual.relTitle) === JSON.stringify(onlineVisual.faqTitle) && onlineVisual.relTitle?.fs === '48px' && onlineVisual.relTitle?.fw === '600' && onlineVisual.relTitle?.ta === 'center' && onlineVisual.relTitle?.mb === '50px', JSON.stringify(onlineVisual.relTitle))
+  check('线上 Related Products 无 Products › 且卡片标题 21px/Medium', onlineVisual.relatedHasProductsLink === false && onlineVisual.prodName?.fs === '21px' && onlineVisual.prodName?.fw === '500' && onlineVisual.prodName?.color === 'rgb(51, 51, 51)', JSON.stringify(onlineVisual.prodName))
+  check('线上详情页字体统一 MontserratDetail 且抽屉非 Arial', onlineVisual.badFontCount === 0 && onlineVisual.drawerFont.includes('MontserratDetail'), JSON.stringify({ bad: onlineVisual.badFonts, drawer: onlineVisual.drawerFont }))
 
   for (const width of [1920, 1440, 390]) {
     await page.setViewportSize({ width, height: 1000 })
@@ -253,6 +278,7 @@ try {
         pkCount: (originalA?.packingItems || []).length,
         fCount: (originalA?.installationFaqs || []).length,
       }, { timeout: 30000 })
+      await realPage.evaluate(() => document.fonts.ready)
       const realVisual = await realPage.evaluate(() => {
         const imgs = Array.from(document.querySelectorAll('.process-thumb img, .packing-thumb img'))
         const ratioMaxDiff = Math.max(...imgs.map((img) => {
@@ -264,21 +290,45 @@ try {
         const badge = document.querySelector('.q-badge')
         const newsGrid = document.querySelector('.related-news-grid')
         const newsCard = document.querySelector('.related-news-card')
+        const related = document.querySelector('.related')
+        const relTitle = related?.querySelector('.module-title')
+        const prodName = related?.querySelector('.yq-product-card .name')
+        const badFonts = []
+        document.querySelectorAll('body *').forEach((el) => {
+          if (['SCRIPT', 'STYLE', 'TITLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) return
+          if (el.children.length > 0 || !el.textContent.trim()) return
+          const ff = getComputedStyle(el).fontFamily
+          if (!ff.includes('MontserratDetail')) badFonts.push({ tag: el.tagName, cls: typeof el.className === 'string' ? el.className : '', text: el.textContent.trim().slice(0, 24), ff })
+        })
         return {
           ratioMaxDiff,
           objectFits: imgs.map((img) => getComputedStyle(img).objectFit),
           bannerCount: document.querySelectorAll('.module-banner').length,
           bannerHeight: banner ? banner.getBoundingClientRect().height : 0,
+          bannerBg: banner ? getComputedStyle(banner).backgroundImage : '',
           faqTitleSize: faqTitle ? getComputedStyle(faqTitle).fontSize : '',
           badgeW: badge ? badge.getBoundingClientRect().width : 0,
           newsCols: newsGrid ? getComputedStyle(newsGrid).gridTemplateColumns.split(' ').length : 0,
           newsWidthRatio: newsGrid && newsCard ? newsCard.getBoundingClientRect().width / newsGrid.getBoundingClientRect().width : 0,
           newsDateCount: document.querySelectorAll('.related-news-date').length,
           newsSectionText: document.querySelector('.related-news')?.textContent || '',
+          relatedBorderTop: related ? getComputedStyle(related).borderTopStyle : '',
+          relatedBorderWidth: related ? getComputedStyle(related).borderTopWidth : '',
+          relTitle: relTitle ? { fs: getComputedStyle(relTitle).fontSize, fw: getComputedStyle(relTitle).fontWeight, ta: getComputedStyle(relTitle).textAlign, mb: getComputedStyle(relTitle).marginBottom } : null,
+          faqTitle: faqTitle ? { fs: getComputedStyle(faqTitle).fontSize, fw: getComputedStyle(faqTitle).fontWeight, ta: getComputedStyle(faqTitle).textAlign, mb: getComputedStyle(faqTitle).marginBottom } : null,
+          relatedHasProductsLink: (related?.textContent || '').includes('Products ›'),
+          prodName: prodName ? { fs: getComputedStyle(prodName).fontSize, fw: getComputedStyle(prodName).fontWeight, color: getComputedStyle(prodName).color } : null,
+          badFonts: badFonts.slice(0, 8),
+          badFontCount: badFonts.length,
+          drawerFont: getComputedStyle(document.querySelector('.yq-float .float-cta span')).fontFamily,
+          fontsReady: [400, 500, 600, 700].map((w) => document.fonts.check(w + ' 16px MontserratDetail')),
         }
       })
       check('线上真实配置图片原比例不裁剪', realVisual.ratioMaxDiff < 0.02 && realVisual.objectFits.every((f) => f !== 'cover'), String(realVisual.ratioMaxDiff))
-      check('线上真实配置新样式生效', realVisual.bannerCount === 2 && Math.abs(realVisual.bannerHeight - 68) <= 1 && realVisual.faqTitleSize === '48px' && realVisual.badgeW === 68 && realVisual.newsCols === 2 && Math.abs(realVisual.newsWidthRatio - 0.49) <= 0.02 && realVisual.newsDateCount === 0 && !realVisual.newsSectionText.includes('News ›'), JSON.stringify(realVisual))
+      check('线上真实配置新样式生效', realVisual.bannerCount === 2 && Math.abs(realVisual.bannerHeight - 68) <= 1 && realVisual.bannerBg.includes('title-bar-bg.png') && !realVisual.bannerBg.includes('linear-gradient') && realVisual.faqTitleSize === '48px' && realVisual.badgeW === 68 && realVisual.newsCols === 2 && Math.abs(realVisual.newsWidthRatio - 0.49) <= 0.02 && realVisual.newsDateCount === 0 && !realVisual.newsSectionText.includes('News ›'), JSON.stringify(realVisual))
+      check('线上真实配置无分割线且 Related Products 标题居中一致', realVisual.relatedBorderTop === 'none' && realVisual.relatedBorderWidth === '0px' && JSON.stringify(realVisual.relTitle) === JSON.stringify(realVisual.faqTitle) && realVisual.relTitle?.fs === '48px' && realVisual.relTitle?.fw === '600' && realVisual.relTitle?.ta === 'center', JSON.stringify(realVisual.relTitle))
+      check('线上真实配置无 Products › 且卡片标题 21px/Medium', realVisual.relatedHasProductsLink === false && realVisual.prodName?.fs === '21px' && realVisual.prodName?.fw === '500' && realVisual.prodName?.color === 'rgb(51, 51, 51)', JSON.stringify(realVisual.prodName))
+      check('线上真实配置字体统一 MontserratDetail', realVisual.fontsReady.every(Boolean) && realVisual.badFontCount === 0 && realVisual.drawerFont.includes('MontserratDetail'), JSON.stringify({ ready: realVisual.fontsReady, bad: realVisual.badFonts, drawer: realVisual.drawerFont }))
       for (const width of [1920, 1440, 390]) {
         await realPage.setViewportSize({ width, height: 1000 })
         await realPage.waitForTimeout(400)
