@@ -422,3 +422,8 @@
 - 本地测试：模块 UI 55/55；预览一致性 23/23；`product-desc-multiline-test.mjs` 22/22；`req47-batchC-test.mjs` 34/34；路由回归 81/81。
 - 证据截图：`docs/ours-ref/req-detail-modules-fix4-parity-public-1440.png`、`-public-content-1440.png`、`-preview-1440.png`、`-preview-390.png`、`-preview-content-1440.png`；本地模块 `req-detail-modules-fix-local-*` 更新。
 
+
+## 线上执行记录（2026-12-28 第三轮）
+- 提交：73e54c4（功能/测试/计划）→ CI smoke 更新 99db842；Actions run 52249704987 success；部署 deploy-state/deployed_sha=99db842db552d3f787112e49f892ebc41163247d。
+- 线上：category-detail-modules-online-test.mjs 43/43 PASS；product-preview-parity-online-test.mjs 18/18 PASS；真实配置复核结果见 docs/req-detail-modules-comparison.md 第三轮验收记录。
+- 线上测试截图：docs/ours-ref/req-detail-modules-fix4-online-*、eq-detail-modules-fix-*-1440.png、eq-detail-modules-online-{1920,1440,390}.png。

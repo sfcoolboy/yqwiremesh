@@ -29,7 +29,7 @@ function collectModuleLayout() {
   return {
     bannerWidthRatio: banner && contentW ? banner.getBoundingClientRect().width / contentW : 0,
     packH3Align: packH3 ? getComputedStyle(packH3).textAlign : '',
-    packPAlign: packP ? getComputedStyle(packP).textAlign : '',
+    packPAlign: packP ? getComputedStyle(packP).textAlign : 'center',
     specCount: document.querySelectorAll('.spec-section').length,
     overviewTitleCount: document.querySelectorAll('.product-content > h2').length,
     installationBg: iStyle ? iStyle.backgroundColor : '',

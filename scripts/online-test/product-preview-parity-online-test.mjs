@@ -198,7 +198,7 @@ try {
   const anon = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   const anonPage = await anon.newPage()
   await anonPage.goto(SITE + '/product-preview?token=anything', { waitUntil: 'domcontentloaded' })
-  await anonPage.waitForTimeout(800)
+  await anonPage.waitForFunction(() => location.pathname.startsWith('/admin/login'), null, { timeout: 15000 }).catch(() => {})
   check('线上未登录访问预览路由被拦截到登录页', anonPage.url().includes('/admin/login'), anonPage.url())
   await anon.close()
 
