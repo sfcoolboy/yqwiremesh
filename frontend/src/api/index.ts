@@ -338,9 +338,12 @@ export const api = {
     getHomeBlock: (block: string) => request('/admin/page-content/home/' + block),
     saveHomeBlock: (block: string, data: Record<string, string>) =>
       request('/admin/page-content/home/' + block, { method: 'PUT', body: JSON.stringify(data) }),
-    getContact: () => request('/admin/page-content/contact'),
-    saveContact: (data: Record<string, string>) =>
-      request('/admin/page-content/contact', { method: 'PUT', body: JSON.stringify(data) }),
+      getContact: () => request('/admin/page-content/contact'),
+      saveContact: (data: Record<string, string>) =>
+        request('/admin/page-content/contact', { method: 'PUT', body: JSON.stringify(data) }),
+      getAbout: () => request('/admin/page-content/about'),
+      saveAbout: (data: Record<string, string>) =>
+        request('/admin/page-content/about', { method: 'PUT', body: JSON.stringify(data) }),
   },
   emailSettings: {
     get: () => request('/admin/email-settings'),

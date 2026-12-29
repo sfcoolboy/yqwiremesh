@@ -17,22 +17,6 @@
         >{{ tab.label }}</button>
       </div>
 
-      <div v-if="isAboutPage" class="about-links">
-        <div class="about-company">
-          <span class="about-company-title">公司数据（只读）</span>
-          <span class="about-company-item">年产能：{{ form['company.annual.capacity'] || '未填写' }}</span>
-          <span class="about-company-item">工厂面积：{{ form['company.factory.area'] || '未填写' }}</span>
-          <span class="about-company-item">认证：{{ form['company.certifications'] || '未填写' }}</span>
-          <span class="about-company-item">主营产品：{{ form['company.products'] || '未填写' }}</span>
-        </div>
-        <div class="about-link-actions">
-          <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/settings?tab=global">前往公司信息</RouterLink>
-          <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/image-manager?tab=hero">更换主图</RouterLink>
-          <a class="a-btn a-btn-text a-btn-sm" href="/about" target="_blank" rel="noopener">查看前台 About</a>
-        </div>
-      </div>
-
-
       <Panel v-if="activeTabData.seo?.length" title="SEO 标题与描述" meta="搜索结果页展示">
         <p class="panel-hint">搜索引擎结果页显示的标题和描述，留空时使用页面默认值。</p>
         <div class="a-form-grid">
@@ -82,7 +66,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
@@ -391,68 +375,6 @@ const tabs: CopyTab[] = [
     ],
   },
   {
-    key: 'about',
-    label: 'About 页文案',
-    seo: [
-      f('seo.about.title', 'SEO 标题', 'About Us | YQ Wire Mesh - Steel Grating Manufacturer Since 2005'),
-      f('seo.about.description', 'SEO 描述', "Learn about Anping Yuanquan Metals Int'l Co., Ltd. - a professional steel grating and wire mesh manufacturer and exporter based in Anping, China.", 'textarea', '', 3),
-    ],
-    cards: [
-      {
-        title: '公司介绍',
-        fields: [
-          f('about.hero.kicker', '页面徽章', 'Company Profile'),
-          f('about.hero.title', '页面标题', 'About YQ Wire Mesh'),
-          f('about.hero.desc', '页面介绍', 'Your trusted partner for steel grating and wire mesh solutions.', 'textarea'),
-          f('about.who.kicker', 'Who We Are 徽章', 'Company Profile'),
-          f('about.who.title', 'Who We Are 标题', 'Who We Are'),
-          f('about.who.p1', 'Who We Are 第一段', "Anping Yuanquan Metals Int'l Co., Ltd. is a professional manufacturer and exporter based in Anping County, Hebei Province — known as the 'Hometown of Wire Mesh' in China. Since 2005, we have been producing high-quality steel grating and galvanized steel wire products for clients around the world.", 'textarea', '', 4),
-          f('about.who.p2', 'Who We Are 第二段', 'Our factory covers over 20,000 square meters with modern CNC cutting machines, automated welding lines, and hot-dip galvanizing facilities. Every product undergoes strict quality inspection before shipment.', 'textarea', '', 4),
-          f('about.why.title', 'Why Choose Us 标题', 'Why Choose Us'),
-          f('about.why.1.value', '优势 1 数值', '18+ Years'),
-          f('about.why.1.label', '优势 1 说明', 'of manufacturing experience'),
-          f('about.why.2.value', '优势 2 数值', 'ISO Certified'),
-          f('about.why.2.label', '优势 2 说明', 'Quality management system'),
-          f('about.why.3.value', '优势 3 数值', '50+ Countries'),
-          f('about.why.3.label', '优势 3 说明', 'Served worldwide'),
-          f('about.why.4.value', '优势 4 数值', 'OEM/ODM'),
-          f('about.why.4.label', '优势 4 说明', 'Custom sizes and specs welcome'),
-        ],
-      },
-      {
-        title: '能力与联系',
-        fields: [
-          f('about.capabilities.title', 'Capabilities 标题', 'Our Capabilities'),
-          f('about.capabilities.lead', 'Capabilities 引导', 'Quantified capacity, scale, and certifications — designed for buyers who need verifiable numbers.', 'textarea'),
-          f('about.capabilities.capacity.label', '年产能标签', 'Annual Production Capacity'),
-          f('about.capabilities.area.label', '工厂面积标签', 'Factory Area'),
-          f('about.capabilities.cert.label', '认证标签', 'Certifications & Standards'),
-          f('about.capabilities.products.label', '主营产品标签', 'Main Products'),
-          f('about.factory.title', '工厂横带标题', 'A factory built for quality'),
-          f('about.factory.desc', '工厂横带描述', 'CNC cutting, automated welding and hot-dip galvanizing under one roof, with in-house quality control on every batch.', 'textarea'),
-          f('about.factory.cta', '工厂横带按钮', 'View Our Factory'),
-          f('about.contact.title', 'Contact 标题', 'Contact Us'),
-          f('about.contact.desc', 'Contact 引导', 'Send us your inquiry and our team will get back to you within 24 hours.', 'textarea'),
-          f('about.form.name', '表单：姓名', 'Full Name *'),
-          f('about.form.name.placeholder', '占位：姓名', 'Your name'),
-          f('about.form.company', '表单：公司', 'Company'),
-          f('about.form.company.placeholder', '占位：公司', 'Company name'),
-          f('about.form.email', '表单：邮箱', 'Email *'),
-          f('about.form.email.placeholder', '占位：邮箱', 'your@email.com'),
-          f('about.form.country', '表单：国家', 'Country / Region'),
-          f('about.form.country.placeholder', '占位：国家', 'Select a country / region...'),
-          f('about.form.product', '表单：感兴趣产品', 'Interested Product'),
-          f('about.form.product.placeholder', '占位：感兴趣产品', 'e.g. Steel Grating 25x25, Galvanized Wire'),
-          f('about.form.message', '表单：询单内容', 'Inquiry Message *'),
-          f('about.form.message.placeholder', '占位：询单内容', 'Describe your requirements, specifications, quantity...'),
-          f('about.form.submit', '提交按钮', 'Submit Inquiry'),
-          f('about.form.sending', '提交中按钮', 'Sending...'),
-          f('about.form.success', '提交成功提示', 'Thank you! We will contact you shortly.'),
-        ],
-      },
-    ],
-  },
-  {
     key: 'home-optimization',
     label: 'Header 与询单占位',
     cards: [
@@ -478,17 +400,11 @@ const tabs: CopyTab[] = [
   },
 ]
 
-const props = withDefaults(defineProps<{ onlyTab?: string }>(), { onlyTab: '' })
 const route = useRoute()
-const isAboutPage = computed(() => props.onlyTab === 'about')
-const pageTitle = computed(() => (isAboutPage.value ? 'About页配置' : '其他页面文案'))
-const pageDesc = computed(() => (isAboutPage.value
-  ? '维护 About 主页面的标题、介绍、优势、能力与表单文案；公司数据与主图在各自模块维护'
-  : '维护前台各页面的标题、说明与 SEO 文案；留空时使用页面默认值'))
-const visibleTabs = computed(() => (props.onlyTab
-  ? tabs.filter((tab) => tab.key === props.onlyTab)
-  : tabs.filter((tab) => tab.key !== 'about')))
-const activeTab = ref(props.onlyTab || (typeof route.query.tab === 'string' ? route.query.tab : 'global'))
+const pageTitle = '其他页面文案'
+const pageDesc = '维护前台各页面的标题、说明与 SEO 文案；留空时使用页面默认值'
+const visibleTabs = computed(() => tabs)
+const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'global')
 const form = ref<Record<string, string>>({})
 const saving = ref(false)
 const saved = ref(false)
@@ -566,11 +482,7 @@ async function save() {
   saved.value = false
   saveError.value = ''
   try {
-    const payload: Record<string, string> = {}
-    if (props.onlyTab) {
-      for (const field of allFields()) payload[field.key] = form.value[field.key] ?? ''
-    }
-    await api.settings.save(props.onlyTab ? payload : form.value)
+    await api.settings.save(form.value)
     saved.value = true
     setTimeout(loadRebuild, 800)
   } catch (e: any) {
@@ -593,16 +505,12 @@ onMounted(() => { load(); loadRebuild() })
 .copy-columns .a-form-grid { grid-template-columns: 1fr; }
 .reset-field { align-self: flex-start; padding: 0; height: 22px; margin-top: -2px; color: var(--ink-muted); font-size: 11.5px; }
 .reset-field:hover { color: var(--blue); }
-.about-links { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-solid); }
-.about-company { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); }
-.about-company-title { font-weight: 650; color: var(--ink); }
-.about-link-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .rebuild-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--r-sm); font-size: 12.5px; }
 .rebuild-time { color: var(--ink-2); }
 .rebuild-hint { color: var(--ink-muted); }
 @media (max-width: 1000px) {
   .copy-columns { grid-template-columns: 1fr; }
-  .about-links { flex-direction: column; align-items: flex-start; }
 }
 </style>
 

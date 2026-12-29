@@ -39,6 +39,22 @@ public class PageContentController {
             "seo.contact.title", "seo.contact.description",
             "contact.address", "contact.phone", "contact.email",
             "contact.map.image", "contact.map.alt", "contact.map.link");
+    private static final Set<String> ABOUT_KEYS = keys(
+            "about.page.hero.image", "about.page.hero.title", "about.page.breadcrumb.label",
+            "about.page.counter.image", "about.page.counter.title", "about.page.counter.subtitle", "about.page.counter.items",
+            "about.page.vision.image", "about.page.vision.title", "about.page.vision.items",
+            "about.page.brand.image", "about.page.brand.title", "about.page.brand.desc",
+            "about.page.strength.image", "about.page.strength.title", "about.page.strength.desc", "about.page.strength.items",
+            "about.page.capabilities.image", "about.page.capabilities.title", "about.page.capabilities.desc", "about.page.capabilities.items",
+            "about.page.certifications.image", "about.page.certifications.title", "about.page.certifications.items", "about.page.certifications.logos",
+            "about.page.cta.image", "about.page.cta.title", "about.page.cta.desc", "about.page.cta.btnLabel", "about.page.cta.btnHref",
+            "seo.about.title", "seo.about.description");
+    private static final int MAX_ABOUT_COUNTER_ITEMS = 4;
+    private static final int MAX_ABOUT_VISION_ITEMS = 2;
+    private static final int MAX_ABOUT_STRENGTH_ITEMS = 4;
+    private static final int MAX_ABOUT_CAPABILITIES_ITEMS = 12;
+    private static final int MAX_ABOUT_CERT_ITEMS = 8;
+    private static final int MAX_ABOUT_LOGOS = 8;
 
     private static final Map<String, String> BLOCK_LABELS = Map.ofEntries(
             Map.entry("hero", "首屏"),
@@ -166,6 +182,175 @@ public class PageContentController {
             rebuildService.enqueue("SETTING", "更新Contact页配置", getUsername());
         }
         return getContact();
+    }
+
+    @GetMapping("/about")
+    public Map<String, String> getAbout() {
+        return readKeys(ABOUT_KEYS);
+    }
+
+    @PutMapping("/about")
+    @PreAuthorize("hasAuthority('settings.edit')")
+    public Map<String, String> saveAbout(@RequestBody Map<String, String> body,
+                                         HttpServletRequest request) {
+        List<String> unknown = new ArrayList<>();
+        for (String key : body.keySet()) {
+            if (!ABOUT_KEYS.contains(key)) {
+                unknown.add(key);
+            }
+        }
+        if (!unknown.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "不允许修改的字段：" + String.join("、", unknown));
+        }
+
+        Map<String, String> before = settingService.getAll();
+        List<String> changed = new ArrayList<>();
+        body.forEach((key, value) -> {
+            String normalized = value == null ? "" : value.trim();
+            validateAboutValue(key, normalized);
+            if (!Objects.equals(before.get(key), normalized)) {
+                changed.add(key);
+            }
+            settingService.save(key, normalized);
+        });
+
+        String action = changed.isEmpty() ? "更新About页配置（无变化）" : "更新About页配置";
+        String detail = changed.isEmpty()
+                ? "About页配置保存，内容无变化"
+                : "About页配置修改 " + changed.size() + " 项：" + preview(changed);
+        try {
+            auditLogService.record(getUsername(), action, "page-content:about", detail,
+                    AuditLogInterceptor.clientIp(request), request.getHeader("User-Agent"), true);
+        } catch (Exception ignored) {
+        }
+        if (!changed.isEmpty()) {
+            rebuildService.enqueue("SETTING", "更新About页配置", getUsername());
+        }
+        return getAbout();
+    }
+
+    private void validateAboutValue(String key, String value) {
+        if (key.endsWith(".image") || key.endsWith(".btnHref")) {
+            if (value.length() > 500) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片或链接地址过长");
+            }
+            return;
+        }
+        if (value.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "字段内容过长：" + key);
+        }
+        if (value.isEmpty()) {
+            return;
+        }
+        switch (key) {
+            case "about.page.counter.items":
+                validateAboutObjectArray(value, "数据概览条目", MAX_ABOUT_COUNTER_ITEMS, "counter");
+                break;
+            case "about.page.vision.items":
+                validateAboutObjectArray(value, "Vision 卡片", MAX_ABOUT_VISION_ITEMS, "vision");
+                break;
+            case "about.page.strength.items":
+                validateAboutObjectArray(value, "Strength 卡片", MAX_ABOUT_STRENGTH_ITEMS, "strength");
+                break;
+            case "about.page.capabilities.items":
+                validateAboutStringArray(value, "Capabilities 条目", MAX_ABOUT_CAPABILITIES_ITEMS, 160);
+                break;
+            case "about.page.certifications.items":
+                validateAboutStringArray(value, "认证成就条目", MAX_ABOUT_CERT_ITEMS, 200);
+                break;
+            case "about.page.certifications.logos":
+                validateAboutObjectArray(value, "认证 Logo", MAX_ABOUT_LOGOS, "logo");
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void validateAboutObjectArray(String value, String label, int max, String kind) {
+        JsonNode root;
+        try {
+            root = JSON.readTree(value);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "格式无效");
+        }
+        if (root == null || !root.isArray()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "必须是数组");
+        }
+        if (root.size() > max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "最多 " + max + " 条");
+        }
+        for (JsonNode item : root) {
+            if (item == null || !item.isObject()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "格式无效");
+            }
+            if ("logo".equals(kind)) {
+                String image = item.path("image").asText("").trim();
+                if (image.isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "认证 Logo 需上传图片");
+                }
+                if (image.length() > 500) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "认证 Logo 地址过长");
+                }
+                continue;
+            }
+            if ("counter".equals(kind)) {
+                String itemValue = item.path("value").asText("").trim();
+                String suffix = item.path("suffix").asText("").trim();
+                String text = item.path("label").asText("").trim();
+                if (itemValue.isEmpty() || text.isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据概览条目需填写数值和标签");
+                }
+                if (itemValue.length() > 24 || suffix.length() > 12 || text.length() > 80) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据概览条目内容过长");
+                }
+                continue;
+            }
+            String title = item.path("title").asText("").trim();
+            if ("vision".equals(kind)) {
+                String desc = item.path("desc").asText("").trim();
+                if (title.isEmpty() || desc.isEmpty()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vision 卡片需填写标题和正文");
+                }
+                if (title.length() > 80 || desc.length() > 600) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vision 卡片内容过长");
+                }
+                continue;
+            }
+            if (title.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "需填写标题");
+            }
+            if (title.length() > 80) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "标题过长");
+            }
+            String image = item.path("image").asText("").trim();
+            if (image.length() > 500) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "图片地址过长");
+            }
+        }
+    }
+
+    private void validateAboutStringArray(String value, String label, int max, int itemMax) {
+        JsonNode root;
+        try {
+            root = JSON.readTree(value);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "格式无效");
+        }
+        if (root == null || !root.isArray()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "必须是数组");
+        }
+        if (root.size() > max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "最多 " + max + " 条");
+        }
+        for (JsonNode item : root) {
+            if (item == null || !item.isTextual() || item.asText("").trim().isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "不能包含空条目");
+            }
+            if (item.asText("").trim().length() > itemMax) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label + "单条内容过长");
+            }
+        }
     }
 
     private Map<String, String> readKeys(Set<String> allowed) {

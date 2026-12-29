@@ -170,7 +170,16 @@ public class PublicSettingController {
             "contact.banner.image", "contact.banner.primaryLabel", "contact.banner.primaryHref",
             "contact.banner.mailLabel", "contact.direct.subtitle", "contact.direct.title",
             "contact.factory.title", "contact.form.subtitle", "contact.protecting.title",
-            "contact.protecting.items", "company.email", "company.hours"
+            "contact.protecting.items", "company.email", "company.hours",
+            // About 页结构化配置
+            "about.page.hero.image", "about.page.hero.title", "about.page.breadcrumb.label",
+            "about.page.counter.image", "about.page.counter.title", "about.page.counter.subtitle", "about.page.counter.items",
+            "about.page.vision.image", "about.page.vision.title", "about.page.vision.items",
+            "about.page.brand.image", "about.page.brand.title", "about.page.brand.desc",
+            "about.page.strength.image", "about.page.strength.title", "about.page.strength.desc", "about.page.strength.items",
+            "about.page.capabilities.image", "about.page.capabilities.title", "about.page.capabilities.desc", "about.page.capabilities.items",
+            "about.page.certifications.image", "about.page.certifications.title", "about.page.certifications.items", "about.page.certifications.logos",
+            "about.page.cta.image", "about.page.cta.title", "about.page.cta.desc", "about.page.cta.btnLabel", "about.page.cta.btnHref"
     );
 
     private final SettingService settingService;

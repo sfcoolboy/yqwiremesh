@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 700" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#062a4d"/>
+      <stop offset="0.5" stop-color="#0a4f8f"/>
+      <stop offset="1" stop-color="#00a2e9"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.75" cy="0.45" r="0.7">
+      <stop offset="0" stop-color="#7fd1f7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#062a4d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="700" fill="url(#bg)"/>
+  <rect width="1920" height="700" fill="url(#glow)"/>
+  <g stroke="#a9dcf5" stroke-opacity="0.28" stroke-width="1.4" fill="none">
+    <path d="M900 120 L1150 190 L1320 120 L1540 230 L1760 160"/>
+    <path d="M980 300 L1180 330 L1370 270 L1600 360 L1820 300"/>
+    <path d="M920 500 L1120 450 L1300 520 L1520 470 L1780 560"/>
+    <path d="M1150 190 L1180 330 L1120 450"/><path d="M1320 120 L1370 270 L1300 520"/>
+    <path d="M1540 230 L1600 360 L1520 470"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="900" cy="120" r="6" opacity="0.8"/><circle cx="1150" cy="190" r="8" opacity="0.9"/>
+    <circle cx="1320" cy="120" r="5" opacity="0.7"/><circle cx="1540" cy="230" r="9" opacity="0.9"/>
+    <circle cx="1760" cy="160" r="6" opacity="0.8"/><circle cx="980" cy="300" r="5" opacity="0.7"/>
+    <circle cx="1180" cy="330" r="7" opacity="0.85"/><circle cx="1370" cy="270" r="6" opacity="0.8"/>
+    <circle cx="1600" cy="360" r="10" opacity="0.9"/><circle cx="1820" cy="300" r="5" opacity="0.7"/>
+    <circle cx="920" cy="500" r="6" opacity="0.8"/><circle cx="1120" cy="450" r="7" opacity="0.85"/>
+    <circle cx="1300" cy="520" r="6" opacity="0.8"/><circle cx="1520" cy="470" r="8" opacity="0.9"/>
+    <circle cx="1780" cy="560" r="6" opacity="0.8"/>
+  </g>
+  <g opacity="0.14" fill="none" stroke="#ffffff" stroke-width="1">
+    <circle cx="1420" cy="350" r="240"/><circle cx="1420" cy="350" r="340"/><circle cx="1420" cy="350" r="440"/>
+  </g>
+</svg>

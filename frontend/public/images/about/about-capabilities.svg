@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 760" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#041a30"/>
+      <stop offset="0.55" stop-color="#073863"/>
+      <stop offset="1" stop-color="#0a5fa3"/>
+    </linearGradient>
+    <linearGradient id="beat" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00a2e9" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#38bdf8" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="760" fill="url(#bg)"/>
+  <g opacity="0.18" stroke="#7dd3fc" stroke-width="1">
+    <path d="M0 160 L1920 160"/><path d="M0 300 L1920 300"/><path d="M0 440 L1920 440"/><path d="M0 580 L1920 580"/>
+    <path d="M320 0 L160 760"/><path d="M760 0 L600 760"/><path d="M1200 0 L1040 760"/><path d="M1640 0 L1480 760"/>
+  </g>
+  <polygon points="860,760 1320,0 1510,0 1050,760" fill="url(#beat)"/>
+  <polygon points="1180,760 1640,0 1700,0 1240,760" fill="#38bdf8" opacity="0.12"/>
+  <g fill="#8fd7fa" opacity="0.55">
+    <circle cx="1320" cy="170" r="5"/><circle cx="1460" cy="260" r="4"/><circle cx="1540" cy="130" r="6"/>
+    <circle cx="1660" cy="330" r="4"/><circle cx="1760" cy="220" r="5"/><circle cx="1400" cy="420" r="4"/>
+  </g>
+</svg>

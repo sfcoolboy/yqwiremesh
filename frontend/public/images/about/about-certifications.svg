@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 553" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef4f8"/>
+      <stop offset="1" stop-color="#d6e4ee"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f7fafc"/>
+    </linearGradient>
+  </defs>
+  <rect width="576" height="553" fill="url(#bg)"/>
+  <g stroke="#cbd9e4" stroke-width="1" opacity="0.6">
+    <path d="M0 140 L576 140"/><path d="M0 280 L576 280"/><path d="M0 420 L576 420"/>
+    <path d="M192 0 L192 553"/><path d="M384 0 L384 553"/>
+  </g>
+  <g transform="translate(58 64) rotate(-4 160 200)">
+    <rect width="330" height="418" rx="6" fill="url(#card)" stroke="#c9d6e0"/>
+    <rect x="0" y="0" width="330" height="64" rx="6" fill="#0a67c9"/>
+    <text x="165" y="41" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff">ISO 9001</text>
+    <text x="165" y="112" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#16324a">QUALITY MANAGEMENT</text>
+    <g stroke="#b7c9d8" stroke-width="7" stroke-linecap="round">
+      <path d="M52 160 H278"/><path d="M52 192 H278"/><path d="M52 224 H278"/><path d="M52 256 H230"/>
+      <path d="M52 300 H278"/><path d="M52 332 H210"/>
+    </g>
+    <circle cx="165" cy="382" r="26" fill="#ff9055"/>
+    <path d="M152 382 l9 10 l19 -21" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(300 118) rotate(5 110 140)">
+    <rect width="220" height="280" rx="6" fill="url(#card)" stroke="#c9d6e0"/>
+    <rect x="0" y="0" width="220" height="52" rx="6" fill="#00a2e9"/>
+    <text x="110" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff">TEST REPORT</text>
+    <g stroke="#b7c9d8" stroke-width="6" stroke-linecap="round">
+      <path d="M34 94 H186"/><path d="M34 122 H186"/><path d="M34 150 H160"/>
+      <path d="M34 196 H186"/><path d="M34 224 H140"/>
+    </g>
+  </g>
+  <g transform="translate(336 350) rotate(-3 95 90)">
+    <rect width="190" height="160" rx="6" fill="#073863" opacity="0.94"/>
+    <text x="95" y="62" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff">INSPECTION</text>
+    <text x="95" y="90" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#a9dcf5">Batch Records</text>
+    <path d="M62 120 h66" stroke="#ff9055" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

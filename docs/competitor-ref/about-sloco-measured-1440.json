@@ -1,0 +1,2248 @@
+{
+  "banner": {
+    "rect": {
+      "x": 0,
+      "y": 96,
+      "w": 1440,
+      "h": 360
+    },
+    "img": {
+      "x": 0,
+      "y": 96,
+      "w": 1440,
+      "h": 300
+    },
+    "crumbHtml": "<section class=\"sys_sub_head\"> <div class=\"head_bn_item\"><img src=\"https://www.slocable.com.cn/style/global/img/aboutus.jpg\" alt=\"page_banner\"></div> <section class=\"path_bar\"> <ul class=\"layout\"> &lt;<li> <a itemprop=\"breadcrumb\" href=\"https://www.slocable.com.cn/\">Home</a></li><li> <a href=\"#\">About Us</a></li> </ul> </section> </section>",
+    "crumbStyle": {
+      "rect": {
+        "x": 124.7,
+        "y": 415,
+        "w": 55.9,
+        "h": 22
+      },
+      "text": "Home",
+      "style": {
+        "fontFamily": "Montserrat_Regular",
+        "fontSize": "18px",
+        "fontWeight": "400",
+        "lineHeight": "38px",
+        "color": "rgb(32, 32, 32)",
+        "textAlign": "left",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(32, 32, 32)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "inline",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "auto",
+        "maxWidth": "none"
+      }
+    }
+  },
+  "counter": {
+    "box": {
+      "rect": {
+        "x": 0,
+        "y": 456,
+        "w": 1440,
+        "h": 521.4
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "80px 0px 100px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "url(\"https://cdnus.globalso.com/slocable/Slocable-rd-center.jpg\")",
+        "backgroundSize": "cover",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1440px",
+        "height": "521.391px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "layout": {
+      "rect": {
+        "x": 120,
+        "y": 536,
+        "w": 1200,
+        "h": 330.4
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 120px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "330.391px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "leftImg": null,
+    "slide": {
+      "rect": {
+        "x": 600,
+        "y": 536,
+        "w": 720,
+        "h": 330.4
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 0px 0px 480px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "750px",
+        "width": "720px",
+        "height": "330.391px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "title": {
+      "rect": {
+        "x": 600,
+        "y": 536,
+        "w": 720,
+        "h": 50.4
+      },
+      "text": "Slocable R&D center",
+      "style": {
+        "fontFamily": "Montserrat_SemiBold",
+        "fontSize": "42px",
+        "fontWeight": "400",
+        "lineHeight": "50.4px",
+        "color": "rgb(255, 144, 85)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 144, 85)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "720px",
+        "maxWidth": "none"
+      }
+    },
+    "sub": {
+      "rect": {
+        "x": 600,
+        "y": 596.4,
+        "w": 720,
+        "h": 36
+      },
+      "text": "Slocable R&D center",
+      "style": {
+        "fontFamily": "Montserrat_Medium",
+        "fontSize": "24px",
+        "fontWeight": "400",
+        "lineHeight": "36px",
+        "color": "rgb(255, 255, 255)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "10px 0px 0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "720px",
+        "maxWidth": "none"
+      }
+    },
+    "statHtml": "<ul class=\"counter_items\"> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"1200\" data-speed=\"100\">1200</span><em>+</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">Employees</h4> </div> </li> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"100\" data-speed=\"100\">100</span><em>+</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">R&amp;D People</h4> </div> </li> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"200000\" data-speed=\"100\">200000</span><em>㎡</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">Factory Building</h4> </div> </li> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"10000\" data-speed=\"100\">10000</span><em>㎡</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">R&amp;D Center</h4> </div> </li> </ul>",
+    "statItems": [
+      {
+        "rect": {
+          "x": 600,
+          "y": 657.4,
+          "w": 720,
+          "h": 44
+        },
+        "cls": "counter_item",
+        "text": "1200+ Employees",
+        "html": "<li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"1200\" data-speed=\"100\">1200</span><em>+</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">Employees</h4> </div> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 0px 11px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "720px",
+          "height": "44px",
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 600,
+          "y": 712.4,
+          "w": 720,
+          "h": 44
+        },
+        "cls": "counter_item",
+        "text": "100+ R&D People",
+        "html": "<li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"100\" data-speed=\"100\">100</span><em>+</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">R&amp;D People</h4> </div> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 0px 11px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "720px",
+          "height": "44px",
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 600,
+          "y": 767.4,
+          "w": 720,
+          "h": 44
+        },
+        "cls": "counter_item",
+        "text": "200000㎡ Factory Building",
+        "html": "<li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"200000\" data-speed=\"100\">200000</span><em>㎡</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">Factory Building</h4> </div> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 0px 11px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "720px",
+          "height": "44px",
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 600,
+          "y": 822.4,
+          "w": 720,
+          "h": 44
+        },
+        "cls": "counter_item",
+        "text": "10000㎡ R&D Center",
+        "html": "<li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"10000\" data-speed=\"100\">10000</span><em>㎡</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">R&amp;D Center</h4> </div> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 0px 11px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "720px",
+          "height": "44px",
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      }
+    ],
+    "raw": "<section class=\"about_counter_warp\" style=\"background-image: url(//cdnus.globalso.com/slocable/Slocable-rd-center.jpg);\"> <div class=\"layout\"> <div class=\"about_counter_slide\"> <h2 class=\"about_title\">Slocable R&amp;D center</h2> <p>Slocable R&amp;D center</p> <ul class=\"counter_items\"> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"1200\" data-speed=\"100\">1200</span><em>+</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">Employees</h4> </div> </li> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"100\" data-speed=\"100\">100</span><em>+</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">R&amp;D People</h4> </div> </li> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"200000\" data-speed=\"100\">200000</span><em>㎡</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">Factory Building</h4> </div> </li> <li class=\"counter_item\"> <div class=\"couner_num\"> <span class=\"count-title\" data-to=\"10000\" data-speed=\"100\">10000</span><em>㎡</em> </div> <div class=\"couner_bd\"> <h4 class=\"counter_title\">R&amp;D Center</h4> </div> </li> </ul> </div> </div> </section>"
+  },
+  "vision": {
+    "box": {
+      "rect": {
+        "x": 0,
+        "y": 977.4,
+        "w": 1440,
+        "h": 772.4
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "200px 0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "url(\"https://cdnus.globalso.com/slocable/bff242f4e1af929725218e67df08f1f1.jpg\")",
+        "backgroundSize": "cover",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1440px",
+        "height": "772.391px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "layout": {
+      "rect": {
+        "x": 120,
+        "y": 1177.4,
+        "w": 1200,
+        "h": 372.4
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 120px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "372.391px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "main": {
+      "rect": {
+        "x": 120,
+        "y": 1177.4,
+        "w": 1200,
+        "h": 372.4
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "372.391px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "title": {
+      "rect": {
+        "x": 120,
+        "y": 1177.4,
+        "w": 1200,
+        "h": 50.4
+      },
+      "text": "Vision & Mission",
+      "style": {
+        "fontFamily": "Montserrat_SemiBold",
+        "fontSize": "42px",
+        "fontWeight": "400",
+        "lineHeight": "50.4px",
+        "color": "rgb(255, 144, 85)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 144, 85)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "1200px",
+        "maxWidth": "none"
+      }
+    },
+    "cards": [
+      {
+        "rect": {
+          "x": 120,
+          "y": 1277.8,
+          "w": 1200,
+          "h": 272
+        },
+        "cls": "about_vision_list d_flex",
+        "text": "Vision Powering the world with cleaner and more resilient energy connections. Mission Our mission is to build a global green energy enterprise and con",
+        "html": "<ul class=\"about_vision_list d_flex\"> <li class=\"about_vision_slide\"> <h3>Vision</h3> <p>Powering the world with cleaner and more resilient energy connections.</p> </li> <li class=\"about_vision_slide\"> <h3>Mission</h3> <p>Our mission is to build a global green energy enterprise and contribute to sustainable development for future generations.</p> </li> </ul>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "50px 0px 0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "1200px",
+          "height": "272px",
+          "display": "flex",
+          "alignItems": "normal",
+          "justifyContent": "flow-start",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 120,
+          "y": 1277.8,
+          "w": 300,
+          "h": 272
+        },
+        "cls": "about_vision_slide",
+        "text": "Vision Powering the world with cleaner and more resilient energy connections.",
+        "html": "<li class=\"about_vision_slide\"> <h3>Vision</h3> <p>Powering the world with cleaner and more resilient energy connections.</p> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "300px",
+          "height": "272px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 420,
+          "y": 1277.8,
+          "w": 300,
+          "h": 272
+        },
+        "cls": "about_vision_slide",
+        "text": "Mission Our mission is to build a global green energy enterprise and contribute to sustainable development for future generations.",
+        "html": "<li class=\"about_vision_slide\"> <h3>Mission</h3> <p>Our mission is to build a global green energy enterprise and contribute to sustainable development for future generations.</p> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "300px",
+          "height": "272px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      }
+    ],
+    "raw": "<div class=\"about_vision_main\"> <h2 class=\"about_title\">Vision &amp; Mission</h2> <ul class=\"about_vision_list d_flex\"> <li class=\"about_vision_slide\"> <h3>Vision</h3> <p>Powering the world with cleaner and more resilient energy connections.</p> </li> <li class=\"about_vision_slide\"> <h3>Mission</h3> <p>Our mission is to build a global green energy enterprise and contribute to sustainable development for future generations.</p> </li> </ul> </div>"
+  },
+  "brand": {
+    "box": {
+      "rect": {
+        "x": 0,
+        "y": 1749.8,
+        "w": 1440,
+        "h": 687.9
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "220px 0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "url(\"https://cdnus.globalso.com/slocable/Global-Leading-Brand.jpg\")",
+        "backgroundSize": "cover",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1440px",
+        "height": "687.891px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "layout": {
+      "rect": {
+        "x": 120,
+        "y": 1969.8,
+        "w": 1200,
+        "h": 247.9
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 120px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "247.891px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "slide": {
+      "rect": {
+        "x": 740,
+        "y": 1969.8,
+        "w": 580,
+        "h": 247.9
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 0px 0px 620px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "580px",
+        "width": "580px",
+        "height": "247.891px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "title": {
+      "rect": {
+        "x": 740,
+        "y": 1969.8,
+        "w": 580,
+        "h": 50.4
+      },
+      "text": "Global Leading Brand",
+      "style": {
+        "fontFamily": "Montserrat_SemiBold",
+        "fontSize": "42px",
+        "fontWeight": "400",
+        "lineHeight": "50.4px",
+        "color": "rgb(255, 144, 85)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 144, 85)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "580px",
+        "maxWidth": "none"
+      }
+    },
+    "desc": {
+      "rect": {
+        "x": 740,
+        "y": 2060.2,
+        "w": 580,
+        "h": 157.5
+      },
+      "text": "Slocable has supported solar power plant projects and national grid construction in more than 150 countries, with a total installed capacity of over 50 GW. Today, Slocable is recognized as one of the ",
+      "style": {
+        "fontFamily": "Montserrat_Medium",
+        "fontSize": "21px",
+        "fontWeight": "400",
+        "lineHeight": "31.5px",
+        "color": "rgb(255, 255, 255)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "40px 0px 0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "580px",
+        "maxWidth": "none"
+      }
+    },
+    "raw": "<section class=\"about_brand_warp\" style=\"background-image: url(//cdnus.globalso.com/slocable/Global-Leading-Brand.jpg);\"> <div class=\"layout\"> <div class=\"about_brand_slide\"> <h2 class=\"about_title\">Global Leading Brand</h2> <p>Slocable has supported solar power plant projects and national grid construction in more than 150 countries, with a total installed capacity of over 50 GW. Today, Slocable is recognized as one of the world’s most reputable manufacturers of solar and power cables.</p> </div> </div> </section>"
+  },
+  "strength": {
+    "box": {
+      "rect": {
+        "x": 0,
+        "y": 2437.7,
+        "w": 1440,
+        "h": 651.2
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "80px 0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "url(\"https://cdnus.globalso.com/slocable/Manufacturing-Strength.jpg\")",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1440px",
+        "height": "651.219px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "layout": {
+      "rect": {
+        "x": 120,
+        "y": 2517.7,
+        "w": 1200,
+        "h": 491.2
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 120px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "491.219px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "title": {
+      "rect": {
+        "x": 120,
+        "y": 2517.7,
+        "w": 1200,
+        "h": 50.4
+      },
+      "text": "Manufacturing Strength",
+      "style": {
+        "fontFamily": "Montserrat_SemiBold",
+        "fontSize": "42px",
+        "fontWeight": "400",
+        "lineHeight": "50.4px",
+        "color": "rgb(255, 144, 85)",
+        "textAlign": "center",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 144, 85)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "1200px",
+        "maxWidth": "none"
+      }
+    },
+    "desc": {
+      "rect": {
+        "x": 120,
+        "y": 2578.1,
+        "w": 1200,
+        "h": 31.5
+      },
+      "text": "Ensure high performance and reliability through large-scale manufacturing and lean management.",
+      "style": {
+        "fontFamily": "Montserrat_Medium",
+        "fontSize": "21px",
+        "fontWeight": "400",
+        "lineHeight": "31.5px",
+        "color": "rgb(255, 255, 255)",
+        "textAlign": "center",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "10px 0px 0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "1200px",
+        "maxWidth": "none"
+      }
+    },
+    "swiper": {
+      "rect": {
+        "x": 120,
+        "y": 2659.6,
+        "w": 1200,
+        "h": 349.3
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "349.328px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "hidden",
+        "flexDirection": "row"
+      }
+    },
+    "items": [
+      {
+        "rect": {
+          "x": 120,
+          "y": 2659.6,
+          "w": 277.5,
+          "h": 349.3
+        },
+        "cls": "swiper-slide about_strength_slide swiper-slide-active",
+        "text": "Combustion test laboratory",
+        "html": "<li class=\"swiper-slide about_strength_slide swiper-slide-active\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Combustion-test-laboratory.jpg\" alt=\"Combustion test laboratory\"></div> <h3>Combustion test laboratory</h3> </a> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 30px 0px 0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "277.5px",
+          "height": "349.328px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 427.5,
+          "y": 2659.6,
+          "w": 277.5,
+          "h": 349.3
+        },
+        "cls": "swiper-slide about_strength_slide swiper-slide-next",
+        "text": "Artificial aging climate laboratory",
+        "html": "<li class=\"swiper-slide about_strength_slide swiper-slide-next\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Artificial-aging-climate-laboratory.jpg\" alt=\"Artificial aging climate laboratory\"></div> <h3>Artificial aging climate laboratory</h3> </a> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 30px 0px 0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "277.5px",
+          "height": "349.328px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 735,
+          "y": 2659.6,
+          "w": 277.5,
+          "h": 349.3
+        },
+        "cls": "swiper-slide about_strength_slide",
+        "text": "Environmental Reliability Lab",
+        "html": "<li class=\"swiper-slide about_strength_slide\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Environmental-Reliability-Lab.jpg\" alt=\"Environmental Reliability Lab\"></div> <h3>Environmental Reliability Lab</h3> </a> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 30px 0px 0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "277.5px",
+          "height": "349.328px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 1042.5,
+          "y": 2659.6,
+          "w": 277.5,
+          "h": 349.3
+        },
+        "cls": "swiper-slide about_strength_slide",
+        "text": "Natural exposure to the sun",
+        "html": "<li class=\"swiper-slide about_strength_slide\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Natural-exposure-to-the-sun.jpg\" alt=\"Natural exposure to the sun\"></div> <h3>Natural exposure to the sun</h3> </a> </li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px 30px 0px 0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "277.5px",
+          "height": "349.328px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      }
+    ],
+    "raw": "<section class=\"about_strength_warp\" style=\"background-image: url(//cdnus.globalso.com/slocable/Manufacturing-Strength.jpg);\"> <div class=\"layout\"> <div class=\"about_hd\"> <h2 class=\"about_title\">Manufacturing Strength</h2> <p>Ensure high performance and reliability through large-scale manufacturing and lean management.</p> </div> <div class=\"about_strength_swiper swiper-container-horizontal\"> <ul class=\"swiper-wrapper\" style=\"transform: translate3d(0px, 0px, 0px);\"> <li class=\"swiper-slide about_strength_slide swiper-slide-active\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Combustion-test-laboratory.jpg\" alt=\"Combustion test laboratory\"></div> <h3>Combustion test laboratory</h3> </a> </li> <li class=\"swiper-slide about_strength_slide swiper-slide-next\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Artificial-aging-climate-laboratory.jpg\" alt=\"Artificial aging climate laboratory\"></div> <h3>Artificial aging climate laboratory</h3> </a> </li> <li class=\"swiper-slide about_strength_slide\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Environmental-Reliability-Lab.jpg\" alt=\"Environmental Reliability Lab\"></div> <h3>Environmental Reliability Lab</h3> </a> </li> <li class=\"swiper-slide about_strength_slide\" style=\"width: 277.5px; margin-right: 30px;\"> <a href=\"\"> <div class=\"item_img\"><img src=\"//cdnus.globalso.com/slocable/Natural-exposure-to-the-sun.jpg\" alt=\"Natural exposure to the sun\"></div> <h3>Natural exposure to the sun</h3> </a> </li> </ul> <span class=\"swiper-notification\" aria-live=\"assertive\" aria-atomic=\"true\"></span></div> </div> </section>"
+  },
+  "cap": {
+    "box": {
+      "rect": {
+        "x": 0,
+        "y": 3088.9,
+        "w": 1440,
+        "h": 722.8
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "100px 0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "url(\"https://cdnus.globalso.com/slocable/Comprehensive-Testing.jpg\")",
+        "backgroundSize": "cover",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1440px",
+        "height": "722.781px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "layout": {
+      "rect": {
+        "x": 120,
+        "y": 3188.9,
+        "w": 1200,
+        "h": 522.8
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 120px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "522.781px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "slide": {
+      "rect": {
+        "x": 120,
+        "y": 3188.9,
+        "w": 760,
+        "h": 522.8
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "760px",
+        "width": "760px",
+        "height": "522.781px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "title": {
+      "rect": {
+        "x": 120,
+        "y": 3188.9,
+        "w": 760,
+        "h": 100.8
+      },
+      "text": "Comprehensive Testing Capabilities",
+      "style": {
+        "fontFamily": "Montserrat_SemiBold",
+        "fontSize": "42px",
+        "fontWeight": "400",
+        "lineHeight": "50.4px",
+        "color": "rgb(255, 144, 85)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 144, 85)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "760px",
+        "maxWidth": "none"
+      }
+    },
+    "desc": {
+      "rect": {
+        "x": 120,
+        "y": 3648.7,
+        "w": 760,
+        "h": 63
+      },
+      "text": "Equipped with advanced testing instruments and high standard labs, to ensure meeting the highest standards of the global market.",
+      "style": {
+        "fontFamily": "Montserrat_Medium",
+        "fontSize": "21px",
+        "fontWeight": "400",
+        "lineHeight": "31.5px",
+        "color": "rgb(255, 255, 255)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "50px 0px 0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "760px",
+        "maxWidth": "none"
+      }
+    },
+    "items": [
+      {
+        "rect": {
+          "x": 120,
+          "y": 3339.7,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Tension Testing",
+        "html": "<li>&gt; Tension Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 515.2,
+          "y": 3339.7,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Water-Proof Testing",
+        "html": "<li>&gt; Water-Proof Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 120,
+          "y": 3385.2,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Burn-Inaging Testing",
+        "html": "<li>&gt; Burn-Inaging Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 515.2,
+          "y": 3385.2,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Automatic Plug Testing",
+        "html": "<li>&gt; Automatic Plug Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 120,
+          "y": 3430.7,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Temperature Rise Testing",
+        "html": "<li>&gt; Temperature Rise Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 515.2,
+          "y": 3430.7,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Combustion Testing",
+        "html": "<li>&gt; Combustion Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 120,
+          "y": 3491.9,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Comprehensive Testing",
+        "html": "<li>&gt; Comprehensive Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 515.2,
+          "y": 3476.2,
+          "w": 364.8,
+          "h": 77
+        },
+        "cls": "",
+        "text": "> Environmental Reliability Testing",
+        "html": "<li>&gt; Environmental Reliability Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "77px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 120,
+          "y": 3553.2,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Cable Smoke Density Testing",
+        "html": "<li>&gt; Cable Smoke Density Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 515.2,
+          "y": 3553.2,
+          "w": 364.8,
+          "h": 45.5
+        },
+        "cls": "",
+        "text": "> Artificial Aging Climate Testing",
+        "html": "<li>&gt; Artificial Aging Climate Testing</li>",
+        "style": {
+          "fontFamily": "Montserrat_SemiBold",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "7px 0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(255, 255, 255)",
+          "width": "364.797px",
+          "height": "45.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      }
+    ],
+    "raw": "<div class=\"about_capabilitie_slide\"> <h2 class=\"about_title\">Comprehensive Testing Capabilities</h2> <ul class=\"item_list\"> <li>&gt; Tension Testing</li> <li>&gt; Water-Proof Testing</li> <li>&gt; Burn-Inaging Testing</li> <li>&gt; Automatic Plug Testing</li> <li>&gt; Temperature Rise Testing</li> <li>&gt; Combustion Testing</li> <li>&gt; Comprehensive Testing</li> <li>&gt; Environmental Reliability Testing</li> <li>&gt; Cable Smoke Density Testing</li> <li>&gt; Artificial Aging Climate Testing</li> </ul> <p>Equipped with advanced testing instruments and high standard labs, to ensure meeting the highest standards of the global market.</p> </div>"
+  },
+  "cert": {
+    "box": {
+      "rect": {
+        "x": 0,
+        "y": 3811.7,
+        "w": 1440,
+        "h": 753
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "100px 0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "url(\"https://www.slocable.com.cn/style/global/img/about18.png\")",
+        "backgroundSize": "cover",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1440px",
+        "height": "752.953px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "layout": {
+      "rect": {
+        "x": 120,
+        "y": 3911.7,
+        "w": 1200,
+        "h": 553
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 120px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "552.953px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "main": {
+      "rect": {
+        "x": 120,
+        "y": 3911.7,
+        "w": 1200,
+        "h": 553
+      },
+      "style": {
+        "display": "flex",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "552.953px",
+        "alignItems": "center",
+        "justifyContent": "space-between",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "title": {
+      "rect": {
+        "x": 744,
+        "y": 3938.3,
+        "w": 576,
+        "h": 50.4
+      },
+      "text": "certifications",
+      "style": {
+        "fontFamily": "Montserrat_SemiBold",
+        "fontSize": "42px",
+        "fontWeight": "400",
+        "lineHeight": "50.4px",
+        "color": "rgb(255, 144, 85)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 144, 85)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "576px",
+        "maxWidth": "none"
+      }
+    },
+    "items": [
+      {
+        "rect": {
+          "x": 744,
+          "y": 4003.7,
+          "w": 576,
+          "h": 31.5
+        },
+        "cls": "",
+        "text": "> National High-Tech Enterprise",
+        "html": "<li>&gt; National High-Tech Enterprise</li>",
+        "style": {
+          "fontFamily": "Montserrat_Medium",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(0, 0, 0)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(0, 0, 0)",
+          "width": "576px",
+          "height": "31.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 744,
+          "y": 4035.2,
+          "w": 576,
+          "h": 31.5
+        },
+        "cls": "",
+        "text": "> Global Photovoltaic Technology Innovation Award",
+        "html": "<li>&gt; Global Photovoltaic Technology Innovation Award</li>",
+        "style": {
+          "fontFamily": "Montserrat_Medium",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(0, 0, 0)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(0, 0, 0)",
+          "width": "576px",
+          "height": "31.5px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 744,
+          "y": 4066.7,
+          "w": 576,
+          "h": 63
+        },
+        "cls": "",
+        "text": "> Energy Storage Industry Outstanding Contribution Award",
+        "html": "<li>&gt; Energy Storage Industry Outstanding Contribution Award</li>",
+        "style": {
+          "fontFamily": "Montserrat_Medium",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(0, 0, 0)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(0, 0, 0)",
+          "width": "576px",
+          "height": "63px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 744,
+          "y": 4129.7,
+          "w": 576,
+          "h": 63
+        },
+        "cls": "",
+        "text": "> Electric Vehicle Charging Technology Pioneer Award",
+        "html": "<li>&gt; Electric Vehicle Charging Technology Pioneer Award</li>",
+        "style": {
+          "fontFamily": "Montserrat_Medium",
+          "fontSize": "21px",
+          "fontWeight": "400",
+          "lineHeight": "31.5px",
+          "color": "rgb(0, 0, 0)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(0, 0, 0)",
+          "width": "576px",
+          "height": "63px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 744,
+          "y": 4207.7,
+          "w": 115.2,
+          "h": 115.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<li><img src=\"//cdnus.globalso.com/slocable/IEC.png\" alt=\"IEC\"></li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "115.188px",
+          "height": "115.188px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 859.2,
+          "y": 4207.7,
+          "w": 115.2,
+          "h": 115.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<li><img src=\"//cdnus.globalso.com/slocable/TUV2.png\" alt=\"TUV\"></li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "115.188px",
+          "height": "115.188px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 974.4,
+          "y": 4207.7,
+          "w": 115.2,
+          "h": 115.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<li><img src=\"//cdnus.globalso.com/slocable/CE.png\" alt=\"CE\"></li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "115.188px",
+          "height": "115.188px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 1089.6,
+          "y": 4207.7,
+          "w": 115.2,
+          "h": 115.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<li><img src=\"//cdnus.globalso.com/slocable/CSA.png\" alt=\"CSA\"></li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "115.188px",
+          "height": "115.188px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 1204.8,
+          "y": 4213.3,
+          "w": 115.2,
+          "h": 103.9
+        },
+        "cls": "",
+        "text": "",
+        "html": "<li><img src=\"//cdnus.globalso.com/slocable/TUV1.png\" alt=\"TUV1\"></li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "115.188px",
+          "height": "103.938px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 744,
+          "y": 4331,
+          "w": 115.2,
+          "h": 98.8
+        },
+        "cls": "",
+        "text": "",
+        "html": "<li><img src=\"//cdnus.globalso.com/slocable/ISO.png\" alt=\"ISO\"></li>",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "10px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "115.188px",
+          "height": "98.7812px",
+          "display": "list-item",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      }
+    ],
+    "imgs": [
+      {
+        "rect": {
+          "x": 120,
+          "y": 3911.7,
+          "w": 576,
+          "h": 553
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/b8757dc326218daba588757e4f9bf377.png\" alt=\"certifications\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "576px",
+          "height": "552.953px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 754,
+          "y": 4217.7,
+          "w": 95.2,
+          "h": 95.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/IEC.png\" alt=\"IEC\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "95.1875px",
+          "height": "95.1875px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 869.2,
+          "y": 4217.7,
+          "w": 95.2,
+          "h": 95.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/TUV2.png\" alt=\"TUV\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "95.1875px",
+          "height": "95.1875px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 984.4,
+          "y": 4217.7,
+          "w": 95.2,
+          "h": 95.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/CE.png\" alt=\"CE\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "95.1875px",
+          "height": "95.1875px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 1099.6,
+          "y": 4217.7,
+          "w": 95.2,
+          "h": 95.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/CSA.png\" alt=\"CSA\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "95.1875px",
+          "height": "95.1875px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 1214.8,
+          "y": 4223.3,
+          "w": 95.2,
+          "h": 83.9
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/TUV1.png\" alt=\"TUV1\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "95.1719px",
+          "height": "83.9375px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 754,
+          "y": 4341,
+          "w": 95.2,
+          "h": 78.8
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/ISO.png\" alt=\"ISO\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "95.1719px",
+          "height": "78.7812px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      },
+      {
+        "rect": {
+          "x": 869.2,
+          "y": 4332.8,
+          "w": 95.2,
+          "h": 95.2
+        },
+        "cls": "",
+        "text": "",
+        "html": "<img src=\"//cdnus.globalso.com/slocable/RoHS.png\" alt=\"RoHS\">",
+        "style": {
+          "fontFamily": "Montserrat_Regular",
+          "fontSize": "18px",
+          "fontWeight": "400",
+          "lineHeight": "27px",
+          "color": "rgb(33, 33, 33)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "border": "0px none rgb(33, 33, 33)",
+          "width": "95.1875px",
+          "height": "95.1875px",
+          "display": "inline",
+          "alignItems": "normal",
+          "justifyContent": "normal",
+          "gap": "normal"
+        }
+      }
+    ],
+    "raw": "<div class=\"about_certification_main d_flex align_items_center\"> <div class=\"about_certification_img\"><img src=\"//cdnus.globalso.com/slocable/b8757dc326218daba588757e4f9bf377.png\" alt=\"certifications\"></div> <div class=\"about_certification_slide\"> <h2 class=\"about_title\">certifications</h2> <ul class=\"item_list\"> <li>&gt; National High-Tech Enterprise</li> <li>&gt; Global Photovoltaic Technology Innovation Award</li> <li>&gt; Energy Storage Industry Outstanding Contribution Award</li> <li>&gt; Electric Vehicle Charging Technology Pioneer Award</li> </ul> <ul class=\"item_ico\"> <li><img src=\"//cdnus.globalso.com/slocable/IEC.png\" alt=\"IEC\"></li> <li><img src=\"//cdnus.globalso.com/slocable/TUV2.png\" alt=\"TUV\"></li> <li><img src=\"//cdnus.globalso.com/slocable/CE.png\" alt=\"CE\"></li> <li><img src=\"//cdnus.globalso.com/slocable/CSA.png\" alt=\"CSA\"></li> <li><img src=\"//cdnus.globalso.com/slocable/TUV1.png\" alt=\"TUV1\"></li> <li><img src=\"//cdnus.globalso.com/slocable/ISO.png\" alt=\"ISO\"></li> <li><img src=\"//cdnus.globalso.com/slocable/RoHS.png\" alt=\"RoHS\"></li> </ul> </div> </div>"
+  },
+  "inquiry": {
+    "box": {
+      "rect": {
+        "x": 0,
+        "y": 4564.6,
+        "w": 1440,
+        "h": 277.5
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "50px 0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "url(\"https://cdnus.globalso.com/slocable/Subscribe-to-Our-Newsletter.png\")",
+        "backgroundSize": "cover",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1440px",
+        "height": "277.5px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "layout": {
+      "rect": {
+        "x": 120,
+        "y": 4614.6,
+        "w": 1200,
+        "h": 177.5
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px 120px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "1200px",
+        "height": "177.5px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "relative",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "slide": {
+      "rect": {
+        "x": 720,
+        "y": 4614.6,
+        "w": 600,
+        "h": 177.5
+      },
+      "style": {
+        "display": "block",
+        "gridTemplateColumns": "none",
+        "gap": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "border": "0px none rgb(33, 33, 33)",
+        "maxWidth": "none",
+        "width": "600px",
+        "height": "177.5px",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "position": "static",
+        "overflow": "visible",
+        "flexDirection": "row"
+      }
+    },
+    "title": {
+      "rect": {
+        "x": 720,
+        "y": 4614.6,
+        "w": 600,
+        "h": 55.5
+      },
+      "text": "Subscribe to Our Newsletter",
+      "style": {
+        "fontFamily": "Montserrat_Medium",
+        "fontSize": "37px",
+        "fontWeight": "400",
+        "lineHeight": "55.5px",
+        "color": "rgb(255, 255, 255)",
+        "textAlign": "start",
+        "textTransform": "none",
+        "letterSpacing": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "backgroundImage": "none",
+        "backgroundSize": "auto",
+        "backgroundPosition": "0% 0%",
+        "display": "block",
+        "alignItems": "normal",
+        "justifyContent": "normal",
+        "gap": "normal",
+        "width": "600px",
+        "maxWidth": "none"
+      }
+    },
+    "raw": "<section class=\"index_inquiry_warp\" id=\"footerinquiry\" style=\"background-image: url(//cdnus.globalso.com/slocable/Subscribe-to-Our-Newsletter.png);\"> <div class=\"layout\"> <div class=\"index_inquiry_main d_flex align_items_center wow fadeInUpA\" data-wow-delay=\".8s\" data-wow-duration=\".8s\" style=\"visibility: visible; animation-duration: 0.8s; animation-delay: 0.8s; animation-name: fadeInUpA;\"> <ul class=\"index_inquiry_sns\"> <li><a target=\"_blank\" href=\"https://x.com/Slocable_group\"><img src=\"//cdnus.globalso.com/slocable/insns01.png\" alt=\"insns01\"></a></li> <li><a target=\"_blank\" href=\"https://www.instagram.com/slocable/\"><img src=\"//cdnus.globalso.com/slocable/insns02.png\" alt=\"instagram\"></a></li> <li><a target=\"_blank\" href=\"https://www.facebook.com/slocable.group\"><img src=\"//cdnus.globalso.com/slocable/insns03.png\" alt=\"facebook\"></a></li> <li><a target=\"_blank\" href=\"https://www.youtube.com/channel/UCYLcZhurJhnMeLfq3ZP3aBA?view_as=subscriber\"><img src=\"//cdnus.globalso.com/slocable/insns04.png\" alt=\"youtube\"></a></li> <li><a target=\"_blank\" href=\"https://www.linkedin.com/company/slocable-solar-technology-co-ltd/\"><img src=\"//cdnus.globalso.com/slocable/linked.png\" alt=\"linked\"></a></li> </ul> <div class=\"index_inquiry_slide\"> <h2>Subscribe to Our Newsletter</h2> <p> Get Expert PV Station &amp; Power Cable Solutions !!!</p> <a class=\"contact_btn\" href=\"/contact-us/\">Contact Us</a> </div> </div> </div> </section>"
+  }
+}
