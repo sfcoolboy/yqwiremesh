@@ -422,12 +422,13 @@
 - 前台渲染：`.yq-prose` 表格 16px；背景/行高/列宽沿用内联样式；≤600 视口表格 `display:block; overflow-x:auto`，页面不横向溢出。
 - 净化：`sanitize.ts` 内联样式仅保留 `color/background-color/font-size/text-align/width/height`，宽度/高度钳制 8–4000px，拒绝 `url()`、`expression`、引号与反斜杠。
 
-## 17.3 About 页面配置（2026-12-25）
+## 17.3 About 页面配置（2026-12-29 改版）
 
 - 侧栏移除顶级「页面管理」；「页面配置」子项顺序：导航管理 → 首页内容 → **About 页面** → 其他页面文案 → FAQ 页配置。
-- `About 页面`（`/admin/page-config/about`）：复用 `Settings.vue` 的 `onlyTab="about"` 模式，只展示 About 页签（SEO 2 条 + 文案 30 条），无页签栏；标题「About 页面」。
-- 保存只提交 `about.*` / `seo.about.*`，不会写入其他页签字段；「恢复默认」按字段回落默认值。
-- 顶部公司数据卡只读展示 年产能/工厂面积/认证/主营产品；按钮「前往公司信息」→ `/admin/settings?tab=global`；「更换主图」→ `/admin/image-manager?tab=hero`；「查看前台 About」新窗口打开。
+- `About 页面`（`/admin/page-config/about`）：独立 `AboutConfig.vue`，无页签栏；8 个分组（首屏 Banner 与 SEO、数据概览 Counter、Vision & Mission、公司介绍 Brand、Manufacturing Strength、Capabilities、Certifications & Standards、底部 CTA）；所有文案/图片可编辑上传，4 类数组支持增删/上下移（counter≤4、vision≤2、strength≤4、capabilities≤12、cert items≤8、logos≤8）；底部吸底操作条；只读账号禁用保存/上传。
+- 接口：`GET/PUT /api/admin/page-content/about`，仅接受 `ABOUT_KEYS`（`about.page.*` + `seo.about.*`），未知键 400，数组/长度/必填校验，审计 `更新About页配置`，有变更时入队重建；公开白名单 `PUBLIC_KEYS` 增加全部 `about.page.*`，旧 `about.*` 键保留不删。
+- 前台 `/about`：8 区块（Banner+面包屑、Counter、Vision、Brand、Strength、Capabilities、Certifications、CTA），SSR key `about.page.settings` + onMounted 重拉；字体统一 `MontserratDetail`（600/500/400）；三视口 1920/1440/390 无溢出、H1=1；移动端 Strength 原生横向 scroll-snap；底部 CTA 默认跳 `/contact`，旧联系表单移除；SEO/localBusiness/breadcrumb JSON-LD 保留。
+- 顶部公司数据卡只读展示 年产能/工厂面积/认证/主营产品；按钮「前往公司信息」→ `/admin/settings?tab=global`；「查看前台 About」新窗口打开。
 - 「其他页面文案」保留 7 个页签（全局文案/公司信息/产品/新闻/FAQ/工厂/Contact），不再出现 About。
 - 自定义页：后台入口与 `/admin/pages*` 路由删除，`custom_page` 表、`/api/admin/pages`、公开 `/about/:slug`、sitemap 与预渲染保留（历史兼容）。
 - 权限：`page.view`/`page.manage` 保留在接口层；角色权限弹窗隐藏「页面管理」分组，`settings.view` 展示名改为「首页/About/其他页面文案」。
