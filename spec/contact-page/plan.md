@@ -84,3 +84,13 @@
 4. 服务器执行：`cd /opt/yqmetals && git pull && docker compose pull app && docker compose up -d --force-recreate --no-deps app && git rev-parse HEAD > deploy-state/deployed_sha`，确认 `deployed_sha` 为新提交。
 5. 线上复跑 `scripts/online-test/contact-page-online-test.mjs`（更新版）及相关只读检查，核对 1920/1440/390 数值、竖线、6 字段/44 选项、电话显示；若 admin 凭据可用，走一次后台保存→前台可见→恢复。
 6. 回写 `spec/contact-page/plan.md`、对照文档与项目记忆，记录提交号、测试汇总、截图路径与未执行项原因。
+
+## 13. 执行记录（2026-12-29）
+- 提交：`a916fbb`（代码/测试/文档）、`1b79e90`（修复前端 smoke 断言，最终部署提交）。
+- Actions：`build.yml @ 1b79e90` run#342 `completed/success`。
+- 部署：服务器 `/opt/yqmetals` 已拉取并重建 app，`deploy-state/deployed_sha=1b79e9069d80d9d77cf2caca8a612f8154e62b17`。
+- 本地验收：`vue-tsc --noEmit` 通过；Maven package 通过；`req37-contact-page-test.mjs` 77/77；`contact-page-fixes-test.mjs` 8/8；`contact-page-config-test.mjs` 23/23；菜单专项 35/35；前端 smoke `public-layout.spec.ts` Contact 用例 1/1。
+- 线上验收：`contact-page-online-test.mjs` 51/51 通过（含三视口结构/竖线/电话、后台 Contact配置页 5 分组/4 条目、写入 marker 200、公开接口与前台回显、finally 恢复）；线上 `contact.direct.title` 已恢复为 `We're ready when you are.`，`company.phone=+86 13722816508` 保持。
+- 线上管理员登录：由用户写入临时密码文件后接口 `/api/auth/login` 200；未修改管理员密码；脚本支持 `ADMIN_PASSWORD`/临时文件。
+- 截图：`docs/ours-ref/contact-online-{1440-top,1440-full,390-full}.png`、`contact-online-admin-1440.png`。
+- 已知差异：`global.inquiry.contact.ph` 线上未保存空值，前台使用默认 `Phone / WhatsApp / WeChat (Very important)`；本地测试库保留测试询单（无删除接口）。

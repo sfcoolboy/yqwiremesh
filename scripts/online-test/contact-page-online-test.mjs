@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
@@ -15,14 +15,25 @@ const check = (name, ok, extra = '') => {
   else { fail++; failures.push(name + (extra ? ' ' + extra : '')); console.log(`FAIL ${name}${extra ? ' ' + extra : ''}`) }
 }
 
+const PASS_FILE = 'C:/Users/Administrator/AppData/Local/Temp/deveco/online_admin_pass.txt'
+function resolveCreds() {
+  if (process.env.ADMIN_PASSWORD) return { username: process.env.ADMIN_USERNAME || 'admin', password: process.env.ADMIN_PASSWORD }
+  if (existsSync(PASS_FILE)) {
+    const lines = readFileSync(PASS_FILE, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+    if (lines.length > 1) return { username: lines[0], password: lines[1] }
+    if (lines.length === 1) return { username: 'admin', password: lines[0] }
+  }
+  return { username: 'admin', password: 'admin123' }
+}
+const creds = resolveCreds()
 const loginRes = await fetch(BASE + '/api/auth/login', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ username: 'admin', password: 'admin123' }),
+  body: JSON.stringify(creds),
 })
 const login = await loginRes.json().catch(() => ({}))
 const hasAdmin = loginRes.ok && typeof login.token === 'string' && login.token.length > 0
-if (!hasAdmin) console.log('SKIP 线上管理员登录（admin/admin123 不可用，跳过后台写入与恢复）')
+if (!hasAdmin) console.log('SKIP 线上管理员登录（凭据不可用，跳过后台写入与恢复）')
 const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + login.token }
 const getContact = async () => await (await fetch(BASE + '/api/admin/page-content/contact', { headers })).json()
 const putContact = async (body) => await fetch(BASE + '/api/admin/page-content/contact', { method: 'PUT', headers, body: JSON.stringify(body) })
@@ -105,8 +116,8 @@ try {
   if (hasAdmin) {
   const admin = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   await admin.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded', timeout: 60000 })
-  await admin.fill('input[autocomplete="username"]', 'admin')
-  await admin.fill('input[autocomplete="current-password"]', 'admin123')
+  await admin.fill('input[autocomplete="username"]', creds.username)
+  await admin.fill('input[autocomplete="current-password"]', creds.password)
   await admin.click('.a-login-form .a-btn-primary')
   await admin.waitForURL('**/admin/dashboard', { timeout: 30000 })
   const navText = await admin.locator('.a-rail-nav').evaluate((el) => el.textContent || '')

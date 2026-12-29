@@ -25,5 +25,10 @@
 - 表单：Phone / WhatsApp / WeChat 合并为 1 个「Phone / WhatsApp / WeChat」字段，提交写入现有 `phone`（whatsapp/wechat 置空）；Country / Region 改为与 Leave Your Message 同源的 `COUNTRY_OPTIONS` 下拉（1 占位 + 43 项 = 44 option）；表单字段 8→6。
 - 统计区：1920/1440 前 3 项 `border-right:1px solid rgba(255,255,255,.29)`、末项无、非首项居中；390/窄屏按竞品移除竖线并左对齐。
 
+## 上线验收（2026-12-29）
+- 部署提交 `1b79e90`，`deployed_sha=1b79e9069d80d9d77cf2caca8a612f8154e62b17`。
+- 线上 `contact-page-online-test.mjs` 51/51 通过：三视口 6 字段/4 input/1 select/44 option、统计前 3 竖线、390 无竖线、左侧显示公司电话、后台 Contact页配置与写入回显、恢复完成。
+- 线上截图：`docs/ours-ref/contact-online-1440-top.png`、`contact-online-1440-full.png`、`contact-online-390-full.png`、`contact-online-admin-1440.png`。
+
 ## 后台一致性
 - 新增「Contact页配置」一级菜单；Banner/Direct/Project/Protecting/SEO 分组字段与提示已同步；Protecting 4 条默认值与图标、首图默认值均落盘；后台截图 `docs/admin-ref/contact-page-config-1440.png`、`contact-page-config-390.png`。
