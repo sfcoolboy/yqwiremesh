@@ -160,7 +160,7 @@ public class PublicSettingController {
             "home.social.x.enabled", "home.social.x.url",
             "home.social.instagram.enabled", "home.social.instagram.url",
             "home.social.linkedin.enabled", "home.social.linkedin.url",
-            "global.inquiry.phone.ph", "global.inquiry.whatsapp.ph",
+            "global.inquiry.contact.ph", "global.inquiry.phone.ph", "global.inquiry.whatsapp.ph",
             "global.inquiry.wechat.ph", "global.inquiry.country.ph",
             "contact.hero.title", "contact.hero.desc", "contact.intro",
             "contact.address", "contact.phone", "contact.email",

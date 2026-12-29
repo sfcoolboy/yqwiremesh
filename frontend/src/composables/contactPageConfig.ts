@@ -135,7 +135,7 @@ export const CONTACT_GROUPS: ContactFieldGroup[] = [
   },
   {
     title: 'Project Inquiry 右栏',
-    desc: '表单字段、校验与提交入库逻辑保持现有不变；页面样式按竞品两列下划线输入框呈现。',
+    desc: '表单字段、校验与提交入库逻辑保持现有不变；页面样式按竞品两列下划线输入框呈现；联系渠道合并为一个字段（Phone / WhatsApp / WeChat），国家/地区为与 Leave Your Message 同源的下拉。',
     fields: [
       {
         key: 'contact.form.subtitle',

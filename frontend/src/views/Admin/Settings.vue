@@ -463,8 +463,9 @@ const tabs: CopyTab[] = [
       },
       {
         title: '询单表单占位',
-        desc: 'Contact 页的标题、图片、按钮与 Protecting 区块已移至「页面 › Contact页配置」。',
+        desc: 'Contact 页的标题、图片、按钮与 Protecting 区块已移至「页面 › Contact页配置」；Contact 表单固定为 6 个字段，其中 Phone / WhatsApp / WeChat 合并为一个字段，国家/地区为与 Leave Your Message 同源的下拉。',
         fields: [
+          f('global.inquiry.contact.ph', '占位：Phone / WhatsApp / WeChat', 'Phone / WhatsApp / WeChat (Very important)'),
           f('global.inquiry.phone.ph', '占位：Phone', 'Phone'),
           f('global.inquiry.whatsapp.ph', '占位：WhatsApp', 'WhatsApp'),
           f('global.inquiry.wechat.ph', '占位：WeChat', 'WeChat'),

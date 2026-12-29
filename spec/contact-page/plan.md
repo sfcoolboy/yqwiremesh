@@ -1,42 +1,86 @@
-# Contact 页对标竞品改版方案与执行记录
+# Contact 页问题修复方案（2026-12-29，待确认）
 
-## 1. 目标
-- 按 SLOCABLE Contact 页结构重做 YQ Contact 页：首屏 Banner、面包屑、居中「Contact Us」标题、左侧 Direct Contact 蓝色信息卡、右侧 Project Inquiry 两列表单、底部 Protecting Every Energy Connection 四列渐变卡片。
-- 文案、图片、链接、保障条目全部后台可配；字号/间距/颜色/布局按竞品固定；表单字段与提交逻辑不变。
+## 1. 一句话结论
+修复 Contact 页三项问题：左侧联系方式在后台修改后立即显示最新电话；右侧表单把 Phone / WhatsApp / WeChat 合并为一个联系字段并把 Country / Region 改为与 Leave Your Message 一致的國家下拉；头图数据统计四项之间补上竞品同款竖线分割。涉及 Contact 页前台、后台提示与测试脚本，需要提交并上线。
 
-## 2. 竞品基准（实测）
-- 参考 URL：`https://www.slocable.com.cn/contact-us/`（真实 Chrome UA + Referer，无需 VPN；旧 UA 会被 CDN 403）。
-- 基准截图：`docs/competitor-ref/contact-sloco-{1440,390}-{top,full}.png`；实测数据：`Temp/deveco/contact-measure.json`、`sloco-style02.css`。
-- 关键数值：Banner 540px、标题 66px/78px、描述 16px/20px、主按钮 53px `#ff9055`；`contact-form` padding 80/110px；`contact-title` 54px/78px 居中；`contact-wrap` 1200px、阴影 `0 5px 37px rgba(0,0,0,.18)`、左卡 36.35% 渐变 `90deg #00a2e9→#0580ef`；Protecting 4 列、图标 67px、hover `rotateY(180deg)` `all .35s linear`。
+## 2. 现状核查（证据）
+- **电话不显示**：`Settings.vue:222` 保存 `company.phone`；`PublicSettingController.java:23` 已输出 `company.phone`；线上 `/api/settings/public` 实测返回 `company.phone=+86 13722816508`；`/contact` 预渲染 HTML 也包含该值，实时 DOM 已有 3 项（EMAil / PHONE / Business Hours）。根因是 `ContactUs.vue:183` 使用 `useSsrData`，而 `useSsrData.ts:40-41` 在命中旧 `__INITIAL_STATE__` 时直接 `return`，客户端不再刷新设置：用户保存后到自动重建完成前，页面仍显示旧 SSR 数据，电话项因此为空。证据：上线初期线上截图为 2 项（无 Phone），重建后为 3 项。
+- **表单字段**：`ContactUs.vue:110/114/118` 分别为 Phone / WhatsApp / WeChat 三个独立输入；`:122` Country / Region 是普通文本框。`PublicFloating.vue:28-31` 的 Leave Your Message 使用 `<select>` + `COUNTRY_OPTIONS`（`PublicFloating.vue:52/61`，`constants/countries.ts` 共 43 项含 Other）；后端 `InquiryController.java:291-293` 仍接收 phone / whatsapp / wechat 三个字段；后台 `Inquiries.vue:287` 已把三者合并展示为「电话 / WhatsApp / WeChat」。
+- **统计区竖线**：`ContactUs.vue:347-348` 的 `.number-items` 只有 `border-top`，`.number-item` 无 `border-right` 与居中规则。竞品 `sloco-style02.css:2915-2929` 明确有：非首项 `justify-content:center`、非末项 `border-right:1px solid rgba(255,255,255,.29)`；窄屏（约 ≤1366/950 断点）改为 `width:50%`、`justify-content:flex-start`、`border-right:none`。
 
-## 3. 范围与默认值
-- 新增一级菜单「Contact页配置」（`/admin/page-config/contact`，`settings.view`）。
-- 字段分组：首屏 Banner（6）、Direct Contact 左栏（4）、Project Inquiry 右栏（3）、Protecting 保障区（标题 + 条目增删/排序/图标上传，最多 8 条）、Contact SEO（2）。
-- 默认 4 条保障条目与 4 个本地 SVG 图标；默认首图 `frontend/public/images/contact-banner.png`。
-- 联系方式复用 `company.email/phone/hours/address`；`company.hours` 新 key，默认 `Mon-Sun 9:00-18:00`。
-- 表单保留现有 8 字段、校验、提交与 `interestedProduct` 逻辑。
-- 旧 Contact settings key 保留不删；Settings「其他页面文案」不再编辑 Contact，原页签改名「Header 与询单占位」。
+## 3. 目标与非目标
+- **目标**：① Contact 页在后台更新电话后刷新即可看到（不等待整站重建）；② 右侧表单合并为一个联系字段，国家/地区改为与 Leave Your Message 相同的国家下拉；③ 统计区 1920/1440 四项之间有 1px 半透明竖线，非首项居中对齐；窄屏按竞品去掉竖线；④ 同步测试、后台说明与对照文档。
+- **非目标**：不改首页/页脚/About 表单；不改 Protecting 区块；不新增数据库表/字段/迁移；不删除历史询单的 whatsapp/wechat 数据；不改询单接口字段契约；不调整 Contact 左栏布局与字号。
 
-## 4. 文件清单
-- 后端：`PageContentController.java`（CONTACT_KEYS、GET/PUT `/api/admin/page-content/contact`、条目校验、审计、重建入队）、`PublicSettingController.java`（PUBLIC_KEYS 追加 Contact/company 键）。
-- 前端：`ContactUs.vue`、`composables/contactPageConfig.ts`、`views/Admin/ContactConfig.vue`、`Settings.vue`、`api/index.ts`、`utils/auth.ts`、`router/index.ts`、`layouts/AdminLayout.vue`、`Roles.vue`、4 个 SVG、`contact-banner.png`。
-- 测试/文档：`scripts/local-test/contact-page-config-test.mjs`、`scripts/online-test/contact-page-online-test.mjs`、更新 `req37`/菜单/About/online 菜单测试；`docs/req-contact-page-comparison.md`。
+## 4. 备选方案对比
+| 方案 | 做法 | 好处 | 代价 | 推荐 |
+|---|---|---|---|---|
+| 电话即时显示 A | 仅 ContactUs.vue 客户端挂载后重新拉取公开设置并覆盖 SSR 数据 | 改动最小、只影响 Contact、不破坏全站 SSR 水合 | 多一次 `/api/settings/public` 请求 | **推荐** |
+| 电话即时显示 B | 改 `useSsrData` 全局强制刷新 | 全站文案即时 | 影响所有页面水合与性能，回归面大 | 不采用 |
+| 电话即时显示 C | 只等待自动重建 | 无代码改动 | 用户保存后数分钟看不到，已被反馈为问题 | 不采用 |
+| 表单合并 A | 单个 `Phone / WhatsApp / WeChat` 输入，提交到现有 `phone` 字段，whatsapp/wechat 置空 | 无迁移、后台列表合并列直接显示、历史数据兼容 | 后台详情会把该值显示在「电话」行 | **推荐** |
+| 表单合并 B | 新增 `contact` 数据库字段与接口字段 | 语义最清晰 | 需迁移、改实体/接口/后台多处 | 不采用 |
+| 国家下拉 A | 复用 `COUNTRY_OPTIONS`（与 Leave Your Message 同源） | 选项完全一致、后续一处维护 | 无 | **推荐** |
+| 国家下拉 B | 复用 About 的分组国家表 | 分组更细 | 与用户指定 Leave Your Message 不一致、维护两份 | 不采用 |
+| 竖线样式 A | 完全照竞品 CSS 补 `border-right`、`justify-content:center`、窄屏移除 | 与竞品一致 | 无 | **推荐** |
 
-## 5. 接口与数据
-- `GET/PUT /api/admin/page-content/contact`：仅白名单键（`settings.edit` 可写），`contact.protecting.items` 校验 JSON 数组/≤8 条/标题必填/长度限制；有变化时记录审计并 `rebuildService.enqueue("SETTING",...)`。
-- `GET /api/settings/public`：补充输出 Contact 可配键与 `company.email/hours`。
+## 5. 用户操作路径
+- **改前**：后台「公司信息」保存电话 → Contact 页刷新可能仍无电话直到自动重建完成；Contact 表单需分别填 Phone / WhatsApp / WeChat，国家需手输。
+- **改后**：后台「公司信息」修改联系电话并保存 → 刷新 Contact 页立即显示 Phone（无需等重建）；Contact 表单只填一个「Phone / WhatsApp / WeChat」字段，国家/地区从下拉选择（与 Leave Your Message 同一套选项）；后台询单列表「电话 / WhatsApp / WeChat」列显示该字段，询单详情显示在电话行。统计区 1920/1440 四项之间显示竖线，390 折叠为单列不显示竖线。
+- **生效方式**：Contact 页客户端刷新即时生效；整站自动重建仍按原机制运行。
 
-## 6. 本地验收结果（2026-12-28）
-- `vue-tsc --noEmit` 通过；Maven package 通过；本地 8086+5190。
-- `req37-contact-page-test.mjs` 40/40 通过；`contact-page-config-test.mjs` 23/23 通过；`admin-menu-page-config-test.mjs` 33/35（剩余 2 项为测试内旧 16 项抽屉断言，已更新为 17 并复跑）。
-- 三视口截图 `docs/ours-ref/contact-{1920,1440,390}-{top,full}.png`；overflow=0、H1=1；1440 `contact-wrap` y=904/宽 1200/左卡 436.2px 与竞品一致；hover 后 transform=`matrix3d(-1,0,0,0,0,1,0,0,0,0,-1,0,0,0,0,1)`。
+## 6. 文件级改动清单
+- `frontend/src/views/Public/ContactUs.vue`：引入 `onMounted`、`COUNTRY_OPTIONS`；挂载后 `api.settings.publicGet()` 刷新 `settings`；三个输入合并为一个 `contact` 字段（label `Phone / WhatsApp / WeChat`，placeholder 复用 `global.inquiry.contact.ph` 默认 `Phone / WhatsApp / WeChat (Very important)`）；Country / Region 改 `<select>`（空选项 placeholder 用 `global.inquiry.country.ph`，选项 `COUNTRY_OPTIONS`）；reactive form 改为 name/company/email/contact/country/interestedProduct/message，提交时映射 `phone: form.contact`、`whatsapp: ''`、`wechat: ''`；重置同步；CSS 增加 select 下划线样式/箭头，并补充 `.number-item:not(:first-of-type){justify-content:center}`、`.number-item:not(:last-of-type){border-right:1px solid rgba(255,255,255,.29)}`，≤950 断点改左对齐且 `border-right:none`，≤480 保持 100% 宽。
+- `backend/src/main/java/com/yqmetals/controller/PublicSettingController.java`：`PUBLIC_KEYS` 增加 `global.inquiry.contact.ph`，使新占位文案可由后台配置并公开。
+- `frontend/src/views/Admin/Settings.vue`：「其他页面文案 › Header 与询单占位 › 询单表单占位」增加 `global.inquiry.contact.ph`（默认 `Phone / WhatsApp / WeChat (Very important)`），保留旧 `phone.ph/whatsapp.ph/wechat.ph` 键兼容；更新分组说明注明 Contact 表单字段与布局固定。
+- `frontend/src/views/Admin/ContactConfig.vue`：仅更新 Project Inquiry 分组说明文案（表单字段/校验/提交入库固定，联系字段合并、国家为下拉），不新增可配置字段。
+- `scripts/local-test/req37-contact-page-test.mjs`：字段数 8→6、断言单联系字段与 1 个 select（44 个 option：1 占位 + 43 国家）、提交填单字段并选国家、补统计竖线断言。
+- `scripts/local-test/contact-page-config-test.mjs`：保持既有配置校验（必要时补 Contact 页刷新即时显示断言）。
+- `scripts/local-test/contact-page-fixes-test.mjs`（新增）：注入旧 `__INITIAL_STATE__`/拦截公开设置接口，验证旧电话 SSR + 新接口时页面显示新电话；并测负向/空国家提交。
+- `scripts/online-test/contact-page-online-test.mjs`：补统计区竖线、6 字段、联系字段、国家下拉 44 项、线上电话显示断言。
+- `docs/req-contact-page-comparison.md`：补充本轮差异说明（表单合并、国家下拉、统计竖线、电话即时刷新）。
+- `spec/contact-page/plan.md`：本方案落盘与执行后回写。
 
-## 7. 上线步骤
-1. 提交当前 Contact 改动并 SSH 推送 `ssh://git@github.com/sfcoolboy/yqwiremesh.git main`。
-2. 轮询 Actions 构建成功。
-3. 服务器执行固定发布命令并写 `deploy-state/deployed_sha`。
-4. 线上复跑 `contact-page-online-test.mjs`、`about-page-online-test.mjs`、`req45-menu-online-test.mjs`，核对线上菜单/权限/配置保存与恢复。
+## 7. 数据与权限影响
+- 数据库：**无迁移、无备份、无字段变更**；历史询单 `phone/whatsapp/wechat` 保持原样。新增询单把合并字段写入 `phone`，`whatsapp/wechat` 为空串/null；后台合并展示列与详情仍兼容历史三字段数据。
+- 设置：新增默认键 `global.inquiry.contact.ph`（默认 `Phone / WhatsApp / WeChat (Very important)`），保存走现有 settings 保存逻辑与自动重建队列；不删除旧键。
+- 权限/审计：无新增权限点，仍沿用 `settings.edit` 与现有设置保存审计；无需额外数据库操作。
 
-## 8. 风险与回滚
-- 风险：公开设置白名单遗漏、测试写入不恢复、菜单计数旧断言、移动端字号断点。
-- 回滚：线上回退 `deployed_sha` 到上一稳定提交并重建；测试数据快照恢复。
+## 8. 测试方案（用例矩阵）
+| 用例 | 数据量/步骤 | 断言 | 脚本 | 清理 |
+|---|---|---|---|---|
+| T1 表单结构 | 打开 `/contact` 1920/1440/390；数 `.contact-form .field`、`input`、`select`、`textarea`、label、option | fields=6；inputs=4；select=1；option=44；label 含 `Phone / WhatsApp / WeChat`；无独立 WhatsApp/WeChat 字段；overflow=0；H1=1 | `req37-contact-page-test.mjs` | 无数据写入 |
+| T2 提交 | 填 name/company/email/合并联系电话/select `United States`/message；点提交 | success 可见；表单清空；询单总数 +1；最新询单 `phone` 等于合并值、`whatsapp/wechat` 为空；console/requests 干净 | `req37-contact-page-test.mjs` | 本地测试库记录测试询单（无删除接口），线上不提交询单 |
+| T3 国家下拉 | 打开 select；检查首项空、含 Other、选 United States | 44 个 option；首项 value 空；选中后值保持；空国家可提交作为负向用例 | `req37-contact-page-test.mjs` / `contact-page-fixes-test.mjs` | 清理测试询单 |
+| T4 统计竖线 | 1920/1440 读取前 3 项 `border-right` 与第 4 项，读非首项 `justify-content`；950/390 复查 | 前 3 项 `1px solid rgba(255,255,255,.29)`；末项 `0px`；非首项 `center`；≤950/390 `border-right-width=0`；截图留痕 | `req37-contact-page-test.mjs` / 线上脚本 | 无 |
+| T5 电话即时刷新 | 预置旧 SSR `company.phone` 旧值，接口返回新值，打开 Contact | 刷新后左侧显示新电话（3 项含 PHONE），不依赖重建 | `contact-page-fixes-test.mjs` | 恢复测试设置/拦截恢复 |
+| T6 配置回归 | Contact 配置页读写、Protecting、菜单权限 | `contact-page-config-test.mjs` 23/23、菜单专项 35/35、无 JS 错 | 既有脚本 | 快照恢复 settings |
+| T7 线上复跑 | 部署后跑公开页与后台可用项 | 线上 1920/1440/390：overflow=0、H1=1、Banner=540、6 字段、44 option、前 3 竖线正确、电话显示；写测试仅在可用凭据下执行并恢复 | `contact-page-online-test.mjs` | 快照恢复/只读 |
+
+## 9. 风险评估与回滚
+| 类别 | 概率 | 影响 | 应对 |
+|---|---|---|---|
+| 旧 SSR 覆盖导致电话仍不更新 | 中 | 用户看不到电话 | 挂载后强制拉取公开设置覆盖；T5 专项验证 |
+| 合并字段导致后台详情语义变化 | 低 | 详情 WhatsApp/WeChat 行为空、电话行显示合并值 | 保留三字段接口与历史数据；列表仍合并显示；文档说明 |
+| 新增公开设置键遗漏/空串 | 低 | 占位文案回退默认 | `PUBLIC_KEYS` 白名单 + 前台默认值兜底 |
+| 移动端竖线/对齐错位 | 低 | 390 视觉差异 | 按竞品断点移除竖线；三视口截图与 DOM 断言 |
+| 线上管理员登录 401 | 中 | 线上后台写入走查不可执行 | 本地完整后台走查与恢复；线上只读+公开页复跑，不修改管理员密码 |
+| 测试污染询单/设置 | 低 | 真实数据受影响 | 专用测试前缀、快照恢复、finally 清理并断言无残留 |
+
+- **回滚**：代码回退本轮提交即可（纯前端 + 一个公开键白名单）；数据无迁移无需回滚；设置键保留空值回退默认，不破坏历史询单。线上如阻断，按上一 `deployed_sha` 回滚重建。
+
+## 10. 耗时与消耗预估
+约 1.5–2 小时，约 30k–50k tokens；执行中发现超预估或需求扩展时停下重新对齐。
+
+## 11. 验收标准（可量化）
+- 本地：`vue-tsc --noEmit` 通过；`req37-contact-page-test.mjs` 全过（6 字段、4 input、1 select、44 option、竖线断言、提交入库），`contact-page-fixes-test.mjs` 全过，`contact-page-config-test.mjs` 23/23，菜单专项 35/35；三视口 overflow=0、H1=1、无 JS 错误。
+- 视觉：1920/1440 前 3 项 `border-right: 1px solid rgba(255,255,255,.29)`、末项 0，非首项 `justify-content:center`；390 无竖线；截图保存 `docs/ours-ref/contact-*`。
+- 线上：Actions success、容器 healthy、`deployed_sha` 更新；线上复跑公开断言全过，Contact 左侧显示 `company.phone` 最新值，表单结构与竖线符合上述数值；线上后台写入仅在凭据有效时执行并恢复。
+
+## 12. 上线步骤与线上验证清单
+1. 本地执行 `npm.cmd run typecheck`、Maven `package`、更新后的本地测试与截图；停本地 8086/5190。
+2. `git add` 仅本轮文件 → `git commit` → `git push ssh://git@github.com/sfcoolboy/yqwiremesh.git main`，确认输出 `main -> main`。
+3. `node scripts/check-actions.mjs sfcoolboy/yqwiremesh build.yml <新sha>` 直至 `completed/success`（退出码 0）。
+4. 服务器执行：`cd /opt/yqmetals && git pull && docker compose pull app && docker compose up -d --force-recreate --no-deps app && git rev-parse HEAD > deploy-state/deployed_sha`，确认 `deployed_sha` 为新提交。
+5. 线上复跑 `scripts/online-test/contact-page-online-test.mjs`（更新版）及相关只读检查，核对 1920/1440/390 数值、竖线、6 字段/44 选项、电话显示；若 admin 凭据可用，走一次后台保存→前台可见→恢复。
+6. 回写 `spec/contact-page/plan.md`、对照文档与项目记忆，记录提交号、测试汇总、截图路径与未执行项原因。

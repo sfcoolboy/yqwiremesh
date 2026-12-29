@@ -106,20 +106,15 @@
                 <input v-model="form.email" type="email" required placeholder="your@email.com" />
               </div>
               <div class="field">
-                <label>Phone</label>
-                <input v-model="form.phone" type="text" placeholder="+86 000 0000 0000" />
-              </div>
-              <div class="field">
-                <label>WhatsApp</label>
-                <input v-model="form.whatsapp" type="text" placeholder="WhatsApp number" />
-              </div>
-              <div class="field">
-                <label>WeChat</label>
-                <input v-model="form.wechat" type="text" placeholder="WeChat ID" />
+                <label>Phone / WhatsApp / WeChat</label>
+                <input v-model="form.contact" type="text" :placeholder="contactPlaceholder" />
               </div>
               <div class="field">
                 <label>Country / Region</label>
-                <input v-model="form.country" type="text" placeholder="Country / Region" />
+                <select v-model="form.country">
+                  <option value="">{{ countryPlaceholder }}</option>
+                  <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
+                </select>
               </div>
               <div class="field span-2">
                 <label>Inquiry Message *</label>
@@ -163,7 +158,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import PublicHeader from '../../components/PublicHeader.vue'
@@ -176,6 +171,7 @@ import {
   parseProtectingItems,
 } from '../../composables/contactPageConfig'
 import { api } from '../../api'
+import { COUNTRY_OPTIONS } from '../../constants/countries'
 import { getDeviceSource } from '../../utils/device'
 
 const DEFAULT_BANNER_IMAGE = '/images/contact-banner.png'
@@ -201,6 +197,17 @@ const pick = (...keys: string[]): string => {
   }
   return ''
 }
+const countries = COUNTRY_OPTIONS
+const contactPlaceholder = computed(() => s('global.inquiry.contact.ph', 'Phone / WhatsApp / WeChat (Very important)'))
+const countryPlaceholder = computed(() => s('global.inquiry.country.ph', 'Country (optional)'))
+
+onMounted(async () => {
+  try {
+    settings.value = await api.settings.publicGet()
+  } catch {
+    return
+  }
+})
 
 const title = computed(() => s('contact.hero.title', 'Contact Us'))
 const desc = computed(() => s('contact.hero.desc', 'Contact our global team for sales, samples and technical support.'))
@@ -251,9 +258,7 @@ const form = reactive({
   name: '',
   company: '',
   email: '',
-  phone: '',
-  whatsapp: '',
-  wechat: '',
+  contact: '',
   country: '',
   interestedProduct: '',
   message: '',
@@ -274,14 +279,23 @@ async function submit() {
   success.value = false
   error.value = ''
   try {
-    await api.inquiries.publicSubmit({ ...form, source: getDeviceSource() })
+    await api.inquiries.publicSubmit({
+      name: form.name,
+      company: form.company,
+      email: form.email,
+      phone: form.contact,
+      whatsapp: '',
+      wechat: '',
+      country: form.country,
+      interestedProduct: form.interestedProduct,
+      message: form.message,
+      source: getDeviceSource(),
+    })
     success.value = true
     form.name = ''
     form.company = ''
     form.email = ''
-    form.phone = ''
-    form.whatsapp = ''
-    form.wechat = ''
+    form.contact = ''
     form.country = ''
     form.message = ''
   } catch (e: unknown) {
@@ -346,6 +360,8 @@ useHead({
 
 .number-items { position: absolute; left: 11.575%; bottom: 0; width: 76.85%; display: flex; flex-wrap: wrap; justify-content: space-between; list-style: none; margin: 0; padding: 0; color: #fff; border-top: 1px solid rgba(255, 255, 255, .29); }
 .number-item { display: flex; align-items: flex-end; gap: 22px; width: 25%; padding: 35px 0 31px; box-sizing: border-box; }
+.number-item:not(:first-of-type) { justify-content: center; }
+.number-item:not(:last-of-type) { border-right: 1px solid rgba(255, 255, 255, .29); }
 .item-left { font-family: var(--font-display); font-size: 40px; line-height: 1; font-weight: 700; color: #fff; white-space: nowrap; }
 .item-right { padding-bottom: 2px; font-family: var(--font-sans); font-size: 14px; line-height: 1.35; font-weight: 400; color: rgba(255, 255, 255, .68); text-transform: uppercase; }
 
@@ -390,9 +406,10 @@ useHead({
 .contact-form .field { display: flex; flex-direction: column; min-width: 0; }
 .contact-form .span-2 { grid-column: 1 / -1; }
 .contact-form label { display: block; padding-bottom: 12px; font-family: var(--font-display); font-size: 14px; line-height: 1.5; font-weight: 600; color: #0e273d; text-transform: uppercase; }
-.contact-form input, .contact-form textarea { width: 100%; height: 56px; padding: 14px 0; border: 0; border-bottom: 2px solid #e1e7ea; border-radius: 0; background: transparent; font-family: var(--font-display); font-size: 16px; font-weight: 500; line-height: 1.5; color: #0e273d; outline: none; box-sizing: border-box; transition: border-color .2s ease; }
+.contact-form input, .contact-form textarea, .contact-form select { width: 100%; height: 56px; padding: 14px 0; border: 0; border-bottom: 2px solid #e1e7ea; border-radius: 0; background: transparent; font-family: var(--font-display); font-size: 16px; font-weight: 500; line-height: 1.5; color: #0e273d; outline: none; box-sizing: border-box; transition: border-color .2s ease; }
 .contact-form input::placeholder, .contact-form textarea::placeholder { color: rgba(14, 39, 61, .64); }
-.contact-form input:focus, .contact-form textarea:focus { border-bottom-color: #00a2e9; }
+.contact-form select { appearance: none; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, rgba(14, 39, 61, .64) 50%), linear-gradient(135deg, rgba(14, 39, 61, .64) 50%, transparent 50%); background-position: calc(100% - 14px) 24px, calc(100% - 9px) 24px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+.contact-form input:focus, .contact-form textarea:focus, .contact-form select:focus { border-bottom-color: #00a2e9; }
 .contact-form textarea { min-height: 145px; padding-top: 12px; resize: vertical; }
 .submit-btn { justify-self: end; min-width: 220px; padding: 15px 24px; border: 1px solid #ff9055; background: #ff9055; color: #fff; font-family: var(--font-display); font-size: 16px; font-weight: 600; line-height: 24px; text-transform: uppercase; cursor: pointer; transition: all .25s ease; }
 .submit-btn:hover { background: #fff; border-color: #ff9055; color: #ff9055; }
@@ -439,7 +456,9 @@ useHead({
   .banner-copy .item-title { font-size: 28px; }
   .banner-copy .item-desc, .banner-copy .item-btn a { font-size: 12px; }
   .banner-copy .item-btn { margin-top: 25px; }
-  .number-item { width: 50%; }
+  .number-item { width: 50%; justify-content: flex-start; }
+  .number-item:not(:first-of-type) { justify-content: flex-start; }
+  .number-item:not(:last-of-type) { border-right: none; }
   .item-left { font-size: 24px; }
   .project-title { font-size: 26px; }
   .project-items { padding: 35px 0; }

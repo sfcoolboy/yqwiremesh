@@ -15,17 +15,22 @@ const check = (name, ok, extra = '') => {
   else { fail++; failures.push(name + (extra ? ' ' + extra : '')); console.log(`FAIL ${name}${extra ? ' ' + extra : ''}`) }
 }
 
-const login = await (await fetch(BASE + '/api/auth/login', {
+const loginRes = await fetch(BASE + '/api/auth/login', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ username: 'admin', password: 'admin123' }),
-})).json()
+})
+const login = await loginRes.json().catch(() => ({}))
+const hasAdmin = loginRes.ok && typeof login.token === 'string' && login.token.length > 0
+if (!hasAdmin) console.log('SKIP 线上管理员登录（admin/admin123 不可用，跳过后台写入与恢复）')
 const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + login.token }
 const getContact = async () => await (await fetch(BASE + '/api/admin/page-content/contact', { headers })).json()
 const putContact = async (body) => await fetch(BASE + '/api/admin/page-content/contact', { method: 'PUT', headers, body: JSON.stringify(body) })
-const before = await getContact()
+const before = hasAdmin ? await getContact() : {}
 const editKeys = ['contact.hero.title', 'contact.hero.desc', 'contact.banner.image', 'contact.banner.primaryLabel', 'contact.banner.primaryHref', 'contact.banner.mailLabel', 'contact.direct.subtitle', 'contact.direct.title', 'contact.intro', 'contact.factory.title', 'contact.form.subtitle', 'contact.form.title', 'contact.form.desc', 'contact.protecting.title', 'contact.protecting.items', 'seo.contact.title', 'seo.contact.description']
 
+const onlinePublic = await (await fetch(BASE + '/api/settings/public')).json()
+const expectedPhone = onlinePublic['company.phone'] || onlinePublic['contact.phone'] || ''
 const browser = await chromium.launch({
   executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe',
   args: ['--proxy-server=direct://', '--proxy-bypass-list=*'],
@@ -49,6 +54,16 @@ try {
         right: q('.contact-right'),
         projectItems: document.querySelectorAll('.project-item').length,
         imgLoaded: Array.from(document.querySelectorAll('.contact-banner img, .project-item .item-icon img')).every((img) => img.complete && img.naturalWidth > 0),
+        fields: document.querySelectorAll('.contact-form .field').length,
+        inputs: document.querySelectorAll('.contact-form input').length,
+        selects: document.querySelectorAll('.contact-form select').length,
+        options: document.querySelectorAll('.contact-form select option').length,
+        labels: Array.from(document.querySelectorAll('.contact-form label')).map((node) => node.textContent.trim()).join('|'),
+        contactListText: document.querySelector('.contact-lists')?.textContent || '',
+        statBorders: Array.from(document.querySelectorAll('.contact-banner .number-item')).map((node) => {
+          const style = getComputedStyle(node)
+          return { width: style.borderRightWidth, style: style.borderRightStyle, color: style.borderRightColor, justify: style.justifyContent }
+        }),
       }
     })
     check(`${w} 无横向溢出`, info.overflow <= 1, String(info.overflow))
@@ -57,6 +72,17 @@ try {
     check(`${w} 页面标题存在`, !!info.title && info.title.h > 0)
     check(`${w} 4 条保障条目`, info.projectItems === 4, String(info.projectItems))
     check(`${w} 图片加载完成`, info.imgLoaded)
+    check(`${w} 表单 6 字段`, info.fields === 6, String(info.fields))
+    check(`${w} 4 输入框 1 下拉 44 选项`, info.inputs === 4 && info.selects === 1 && info.options === 44, `${info.inputs}/${info.selects}/${info.options}`)
+    check(`${w} 单联系字段标签`, info.labels.includes('Phone / WhatsApp / WeChat'), info.labels)
+    if (expectedPhone) check(`${w} 左侧显示公司电话`, info.contactListText.includes(expectedPhone), info.contactListText.replace(/\s+/g, ' ').slice(0, 120))
+    if (w === 390) {
+      check('390 统计无竖线', info.statBorders.every((item) => item.width === '0px'), JSON.stringify(info.statBorders))
+    } else {
+      check(`${w} 统计前 3 项有竖线`, info.statBorders.slice(0, 3).every((item) => item.width === '1px' && item.style === 'solid' && item.color === 'rgba(255, 255, 255, 0.29)'), JSON.stringify(info.statBorders))
+      check(`${w} 统计末项无竖线`, info.statBorders[3]?.width === '0px', JSON.stringify(info.statBorders[3]))
+      check(`${w} 统计非首项居中`, info.statBorders.slice(1).every((item) => item.justify === 'center'), JSON.stringify(info.statBorders))
+    }
     check(`${w} 无 JS 错误`, errors.length === 0, errors.join('|'))
     if (w === 1440) {
       check('1440 卡片宽 1200', Math.abs(info.wrap.w - 1200) <= 1, String(info.wrap.w))
@@ -71,6 +97,12 @@ try {
     await page.close()
   }
 
+  if (!hasAdmin) {
+    const bundle = await (await fetch(BASE + '/contact', { headers: { Accept: 'text/html' } })).text()
+    check('线上 Contact 页面可访问', bundle.includes('Contact') && bundle.length > 1000, String(bundle.length))
+  }
+
+  if (hasAdmin) {
   const admin = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   await admin.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded', timeout: 60000 })
   await admin.fill('input[autocomplete="username"]', 'admin')
@@ -100,10 +132,13 @@ try {
   await front.waitForTimeout(800)
   check('线上前台显示写入值', (await front.locator('.contact-info .title').innerText()).trim() === marker)
   await front.close()
+  }
 } finally {
-  const restorePayload = {}
-  for (const key of editKeys) restorePayload[key] = before[key] ?? ''
-  await putContact(restorePayload)
+  if (hasAdmin) {
+    const restorePayload = {}
+    for (const key of editKeys) restorePayload[key] = before[key] ?? ''
+    await putContact(restorePayload)
+  }
   await browser.close()
 }
 

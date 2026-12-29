@@ -48,7 +48,7 @@ const browser = await chromium.launch({
 })
 
 try {
-  for (const width of [1440, 390]) {
+  for (const width of [1920, 1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
     page.setDefaultTimeout(20000)
     const errors = []
@@ -72,7 +72,14 @@ try {
       title: document.querySelector('h1')?.textContent?.trim() || '',
       overflow: document.documentElement.scrollWidth - window.innerWidth,
       fields: document.querySelectorAll('.contact-form .field').length,
+      inputs: document.querySelectorAll('.contact-form input').length,
+      selects: document.querySelectorAll('.contact-form select').length,
+      options: document.querySelectorAll('.contact-form select option').length,
       labels: Array.from(document.querySelectorAll('.contact-form label')).map((node) => node.textContent.trim()).join('|'),
+      statBorders: Array.from(document.querySelectorAll('.contact-banner .number-item')).map((node) => {
+        const style = getComputedStyle(node)
+        return { width: style.borderRightWidth, style: style.borderRightStyle, color: style.borderRightColor, justify: style.justifyContent }
+      }),
       mapBlock: document.querySelectorAll('.map-block').length,
       subscribe: document.querySelectorAll('.subscribe-band').length,
       footerCols: document.querySelectorAll('.footer-col').length,
@@ -84,11 +91,21 @@ try {
     check(`${width} contact single h1`, metrics.h1 === 1, 'h1=' + metrics.h1)
     check(`${width} contact h1 text`, metrics.title === 'Contact Us', metrics.title)
     check(`${width} contact no horizontal overflow`, metrics.overflow <= 1, 'overflow=' + metrics.overflow)
-    check(`${width} contact has 8 form fields`, metrics.fields === 8, 'fields=' + metrics.fields)
-    check(`${width} contact form has phone`, metrics.labels.includes('Phone'))
-    check(`${width} contact form has whatsapp`, metrics.labels.includes('WhatsApp'))
-    check(`${width} contact form has wechat`, metrics.labels.includes('WeChat'))
+    check(`${width} contact has 6 form fields`, metrics.fields === 6, 'fields=' + metrics.fields)
+    check(`${width} contact has 4 inputs`, metrics.inputs === 4, 'inputs=' + metrics.inputs)
+    check(`${width} contact has 1 country select`, metrics.selects === 1, 'selects=' + metrics.selects)
+    check(`${width} contact country select 44 options`, metrics.options === 44, 'options=' + metrics.options)
+    check(`${width} contact merged contact field`, metrics.labels.includes('Phone / WhatsApp / WeChat'), metrics.labels)
+    check(`${width} contact no separate channel labels`, !metrics.labels.split('|').includes('WhatsApp') && !metrics.labels.split('|').includes('WeChat'), metrics.labels)
     check(`${width} contact form has no product field`, !metrics.labels.toLowerCase().includes('product'), metrics.labels)
+    if (width === 390) {
+      check(`${width} contact stats no dividers`, metrics.statBorders.every((item) => item.width === '0px'), JSON.stringify(metrics.statBorders))
+      check(`${width} contact stats left aligned`, metrics.statBorders.slice(1).every((item) => item.justify === 'flex-start' || item.justify === 'flow-start' || item.justify === 'normal'), JSON.stringify(metrics.statBorders))
+    } else {
+      check(`${width} contact stats 3 dividers`, metrics.statBorders.slice(0, 3).every((item) => item.width === '1px' && item.style === 'solid' && item.color === 'rgba(255, 255, 255, 0.29)'), JSON.stringify(metrics.statBorders))
+      check(`${width} contact stats last no divider`, metrics.statBorders[3]?.width === '0px', JSON.stringify(metrics.statBorders[3]))
+      check(`${width} contact stats centered except first`, metrics.statBorders.slice(1).every((item) => item.justify === 'center'), JSON.stringify(metrics.statBorders))
+    }
     check(`${width} contact map block present`, metrics.mapBlock === 1)
     check(`${width} contact subscribe band present`, metrics.subscribe === 1)
     check(`${width} contact footer 4 columns`, metrics.footerCols === 4, 'cols=' + metrics.footerCols)
@@ -110,15 +127,15 @@ try {
   await page.locator('.contact-form input').nth(0).fill(visitorName)
   await page.locator('.contact-form input').nth(1).fill('YQ Test Co')
   await page.locator('.contact-form input').nth(2).fill('req37@example.com')
-  await page.locator('.contact-form input').nth(3).fill('+86 138 0000 0000')
-  await page.locator('.contact-form input').nth(4).fill('+86 138 0000 0001')
-  await page.locator('.contact-form input').nth(5).fill('req37_wechat')
-  await page.locator('.contact-form input').nth(6).fill('China')
-  await page.locator('.contact-form textarea').fill('REQ37 local verification inquiry with phone, whatsapp and wechat.')
+  await page.locator('.contact-form input').nth(3).fill('+86 138 0000 0000 / wechat: req37_wechat')
+  await page.locator('.contact-form select').selectOption('United States')
+  await page.locator('.contact-form textarea').fill('REQ37 local verification inquiry with merged contact field and country select.')
   await page.locator('.contact-form button[type="submit"]').click()
   await page.waitForTimeout(1800)
   check('contact submit shows success', await page.locator('.success-msg').count() === 1)
   check('contact submit clears name', (await page.locator('.contact-form input').nth(0).inputValue()) === '')
+  check('contact submit clears contact', (await page.locator('.contact-form input').nth(3).inputValue()) === '')
+  check('contact submit clears country', (await page.locator('.contact-form select').inputValue()) === '')
 
   await page.goto(UI + '/contact-us', { waitUntil: 'networkidle' })
   await page.waitForTimeout(600)
@@ -130,6 +147,12 @@ try {
 
 const after = await inquiryCount()
 check('inquiry saved with new channels', after === before + 1, `${before} -> ${after}`)
+const inquiryList = await apiJson('/api/inquiries?page=1&size=5&keyword=' + encodeURIComponent(visitorName), {}, token)
+const inquiryRecords = Array.isArray(inquiryList) ? inquiryList : (inquiryList.records || inquiryList.content || [])
+const savedInquiry = inquiryRecords.find((item) => item.name === visitorName)
+check('inquiry saved merged contact in phone', savedInquiry?.phone === '+86 138 0000 0000 / wechat: req37_wechat', String(savedInquiry?.phone))
+check('inquiry saved selected country', savedInquiry?.country === 'United States', String(savedInquiry?.country))
+check('inquiry saved whatsapp/wechat empty', !savedInquiry?.whatsapp && !savedInquiry?.wechat, `${savedInquiry?.whatsapp}|${savedInquiry?.wechat}`)
 
 console.log(`\n==== 汇总: ${passed}/${passed + failed} 通过 ====`)
 if (failed > 0) process.exit(1)

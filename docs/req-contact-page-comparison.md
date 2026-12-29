@@ -20,5 +20,10 @@
 - 竞品电话/邮箱/营业时间为竞品信息；本站按 YQ 配置显示（本地 `company.phone` 未填，左栏电话项按条件隐藏，配置后在后台「公司信息」填写即可显示）。
 - 默认保障条目文案与图标使用 YQ 自有内容，不复用竞品版权素材。
 
+## 2026-12-29 修复轮
+- 联系电话：Contact 页挂载后重新拉取公开设置覆盖旧 SSR 数据，后台「公司信息」保存电话后刷新即可显示，不再依赖自动重建完成；旧 SSR 数据测试 `contact-page-fixes-test.mjs` 8/8 通过。
+- 表单：Phone / WhatsApp / WeChat 合并为 1 个「Phone / WhatsApp / WeChat」字段，提交写入现有 `phone`（whatsapp/wechat 置空）；Country / Region 改为与 Leave Your Message 同源的 `COUNTRY_OPTIONS` 下拉（1 占位 + 43 项 = 44 option）；表单字段 8→6。
+- 统计区：1920/1440 前 3 项 `border-right:1px solid rgba(255,255,255,.29)`、末项无、非首项居中；390/窄屏按竞品移除竖线并左对齐。
+
 ## 后台一致性
 - 新增「Contact页配置」一级菜单；Banner/Direct/Project/Protecting/SEO 分组字段与提示已同步；Protecting 4 条默认值与图标、首图默认值均落盘；后台截图 `docs/admin-ref/contact-page-config-1440.png`、`contact-page-config-390.png`。
