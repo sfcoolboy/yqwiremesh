@@ -384,6 +384,8 @@ test('contact page renders channels, map block and inquiry form', async ({ page 
     h1Count: document.querySelectorAll('h1').length,
     h1: document.querySelector('h1')!.textContent!.trim(),
     fields: document.querySelectorAll('.contact-form .field').length,
+    selects: document.querySelectorAll('.contact-form select').length,
+    options: document.querySelectorAll('.contact-form select option').length,
     labels: Array.from(document.querySelectorAll('.contact-form label')).map((node) => node.textContent!.trim()),
     mapBlock: document.querySelectorAll('.map-block').length,
     subscribe: document.querySelectorAll('.subscribe-band').length,
@@ -393,10 +395,12 @@ test('contact page renders channels, map block and inquiry form', async ({ page 
 
   expect(result.h1Count).toBe(1)
   expect(result.h1).toBe('Contact Us')
-  expect(result.fields).toBe(8)
-  expect(result.labels).toContain('Phone')
-  expect(result.labels).toContain('WhatsApp')
-  expect(result.labels).toContain('WeChat')
+  expect(result.fields).toBe(6)
+  expect(result.selects).toBe(1)
+  expect(result.options).toBe(44)
+  expect(result.labels).toContain('Phone / WhatsApp / WeChat')
+  expect(result.labels).not.toContain('WhatsApp')
+  expect(result.labels).not.toContain('WeChat')
   expect(result.labels.join('|')).not.toContain('Interested Product')
   expect(result.mapBlock).toBe(1)
   expect(result.subscribe).toBe(1)
