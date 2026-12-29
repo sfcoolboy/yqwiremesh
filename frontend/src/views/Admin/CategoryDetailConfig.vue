@@ -11,11 +11,8 @@
 
       <template v-else>
         <Panel title="Technological Process" :meta="`${processSteps.length}/6 项`">
-          <template #tools>
-            <button type="button" class="a-btn a-btn-secondary a-btn-sm" :disabled="processSteps.length >= PROCESS_MAX" @click="addProcess">添加工艺步骤</button>
-          </template>
           <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
-          <EmptyState v-if="!processSteps.length" title="暂无工艺步骤" desc="点击右上角「添加工艺步骤」。" />
+          <EmptyState v-if="!processSteps.length" title="暂无工艺步骤" desc="点击右下角「添加工艺步骤」。" />
           <div v-else class="cfg-grid">
             <article v-for="(item, index) in processSteps" :key="'process-' + index" class="cfg-card">
               <div class="cfg-index">{{ String(index + 1).padStart(2, '0') }}</div>
@@ -47,11 +44,8 @@
         </Panel>
 
         <Panel title="Packing Transportation" :meta="`${packingItems.length}/6 项`">
-          <template #tools>
-            <button type="button" class="a-btn a-btn-secondary a-btn-sm" :disabled="packingItems.length >= PACKING_MAX" @click="addPacking">添加包装项</button>
-          </template>
           <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
-          <EmptyState v-if="!packingItems.length" title="暂无包装项" desc="点击右上角「添加包装项」。" />
+          <EmptyState v-if="!packingItems.length" title="暂无包装项" desc="点击右下角「添加包装项」。" />
           <div v-else class="cfg-grid is-two">
             <article v-for="(item, index) in packingItems" :key="'pack-' + index" class="cfg-card">
               <div class="cfg-index">{{ String(index + 1).padStart(2, '0') }}</div>
@@ -83,11 +77,8 @@
         </Panel>
 
         <Panel title="Installation Keynotes" :meta="`${faqs.length}/10 条`">
-          <template #tools>
-            <button type="button" class="a-btn a-btn-secondary a-btn-sm" :disabled="faqs.length >= INSTALLATION_MAX" @click="addFaq">添加问答</button>
-          </template>
           <p class="a-field-hint">以 Q/A 形式展示安装要点；问题与答案均必填，答案支持多行纯文本。</p>
-          <EmptyState v-if="!faqs.length" title="暂无安装问答" desc="点击右上角「添加问答」。" />
+          <EmptyState v-if="!faqs.length" title="暂无安装问答" desc="点击右下角「添加问答」。" />
           <div v-else class="cfg-faqs">
             <article v-for="(item, index) in faqs" :key="'faq-' + index" class="cfg-faq">
               <div class="cfg-index">{{ index + 1 }}</div>
@@ -120,7 +111,10 @@
       @cancel="cancelLeave"
       @confirm="confirmLeave"
     />
-    <AdminActionBar>
+    <AdminActionBar v-if="!loading">
+      <button type="button" class="a-btn a-btn-secondary" :disabled="processSteps.length >= PROCESS_MAX" @click="addProcess">添加工艺步骤</button>
+      <button type="button" class="a-btn a-btn-secondary" :disabled="packingItems.length >= PACKING_MAX" @click="addPacking">添加包装项</button>
+      <button type="button" class="a-btn a-btn-secondary" :disabled="faqs.length >= INSTALLATION_MAX" @click="addFaq">添加问答</button>
       <button type="button" class="a-btn a-btn-primary" :disabled="saving || loading || !!uploadingKey" @click="save">
         {{ saving ? '保存中…' : '保存配置' }}
       </button>

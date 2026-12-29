@@ -135,4 +135,4 @@
 - 本地验收：`vue-tsc --noEmit` 通过；Playwright 全量 smoke 14/14；`admin-sticky-actions-test.mjs` 153/153（覆盖 21 个路由 + 4 页 ×2 视口滚动几何 left/right/width/bottom 漂移 ≤1px、底部不遮挡）；`admin-inquiries-cells-test.mjs` 32/32（mock 4 条含 8 行长消息，1920/1440/390，单行/3行省略/分配列单行/详情全文）；`req41-home-content-admin-test.mjs` 21/21；`admin-p3b-functional-test.mjs` 21/21；`admin-p3c-merge-test.mjs` 24/24；`contact-page-config-test.mjs` 23/23；`admin-menu-page-config-test.mjs` 35/35。
 - 截图：`docs/admin-ref/sticky-actions-{1440,390}.png`、`docs/admin-ref/inquiries-cells-{1440,390}.png`。
 - 线上：`contact-page-online-test.mjs` 公开页 44/44 通过；线上管理员临时密码文件已不存在，后台在线吸底/FAQ/询单表格走查未执行（记录为 SKIP，非前端阻断）；本地后台与 CI smoke 全部通过。
-- 遗留：页面级操作条已覆盖当前路由页面；`Pages.vue`/`PageEdit.vue`/`FactoryImages.vue` 为当前无路由的旧页面（前两者已顺手改齐，FactoryImages 未改）；`CategoryDetailConfig.vue` 内 Panel 级「添加工艺步骤/添加包装项/添加问答」按钮保留在各自 Panel 内，未迁入页面操作条。
+- 遗留：页面级操作条已覆盖当前路由页面；`Pages.vue`/`PageEdit.vue`/`FactoryImages.vue` 为当前无路由的旧页面（前两者已顺手改齐，FactoryImages 未改）；`CategoryDetailConfig.vue` 内 Panel 级「添加工艺步骤/添加包装项/添加问答」按钮已补迁入吸底操作条（与保存配置同条）。
