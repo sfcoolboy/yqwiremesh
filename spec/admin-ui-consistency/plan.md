@@ -130,9 +130,9 @@
 6. 回写 `spec/admin-ui-consistency/plan.md`、`ADMIN-DESIGN-SPEC.md`、执行/对照文档与项目记忆，记录提交号、测试汇总、截图路径。
 
 ## 13. 执行记录（2026-12-29）
-- 提交：`3ad8836`；部署：服务器已拉取并重建 app，`deploy-state/deployed_sha=3ad88368f637efc9921f27386d1046d33c3afa2c`；Actions run#344 success。
+- 提交：`3ad8836`（主体）+ `8509252`（CategoryDetailConfig 面板按钮补迁入吸底条）；部署：服务器已拉取并重建 app，`deploy-state/deployed_sha=8509252aa03ffedb622ca3aa9d1b08d15cc4cccb`；Actions run#344/run#345 success。
 - 实现：新增 `AdminActionBar.vue` 与 `.a-page.has-action-bar`/`.a-sticky-actions` 共享吸底样式（直接挂 `.a-page`，`position:sticky; bottom:0`，无负 bottom/负纵向 margin）；20 个后台页操作按钮迁入吸底条；编辑页旧 `.footer-actions` 已移除；FAQ 标签改「FAQ页配置」；询单表格普通 td 单行省略、`.message-text` 3 行 clamp、分配列横向单行；用户提示「右上角」改为「右下角」。
 - 本地验收：`vue-tsc --noEmit` 通过；Playwright 全量 smoke 14/14；`admin-sticky-actions-test.mjs` 153/153（覆盖 21 个路由 + 4 页 ×2 视口滚动几何 left/right/width/bottom 漂移 ≤1px、底部不遮挡）；`admin-inquiries-cells-test.mjs` 32/32（mock 4 条含 8 行长消息，1920/1440/390，单行/3行省略/分配列单行/详情全文）；`req41-home-content-admin-test.mjs` 21/21；`admin-p3b-functional-test.mjs` 21/21；`admin-p3c-merge-test.mjs` 24/24；`contact-page-config-test.mjs` 23/23；`admin-menu-page-config-test.mjs` 35/35。
 - 截图：`docs/admin-ref/sticky-actions-{1440,390}.png`、`docs/admin-ref/inquiries-cells-{1440,390}.png`。
-- 线上：`contact-page-online-test.mjs` 公开页 44/44 通过；线上管理员临时密码文件已不存在，后台在线吸底/FAQ/询单表格走查未执行（记录为 SKIP，非前端阻断）；本地后台与 CI smoke 全部通过。
+- 线上：`contact-page-online-test.mjs` 公开页 44/44 通过；线上入口 bundle 已包含 `FAQ页配置` 且无 `FAQ 页配置` 旧串；线上管理员临时密码文件已不存在，后台在线吸底/询单表格写入走查未执行（记录为 SKIP，非前端阻断）；本地后台与 CI smoke 全部通过。
 - 遗留：页面级操作条已覆盖当前路由页面；`Pages.vue`/`PageEdit.vue`/`FactoryImages.vue` 为当前无路由的旧页面（前两者已顺手改齐，FactoryImages 未改）；`CategoryDetailConfig.vue` 内 Panel 级「添加工艺步骤/添加包装项/添加问答」按钮已补迁入吸底操作条（与保存配置同条）。
