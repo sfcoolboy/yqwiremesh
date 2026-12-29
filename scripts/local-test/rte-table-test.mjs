@@ -241,7 +241,7 @@ try {
     await page.locator('.rte-source textarea').fill(source.replace('</tbody>', '<tr><td><p>X</p></td><td><p style="background-color: url(javascript:alert(1))">Y</p></td><td><p>Z</p></td></tr></tbody>'))
     await page.locator('.rte-source-actions button', { hasText: '应用源码' }).click()
     await page.waitForTimeout(200)
-    await page.locator('.footer-actions button.a-btn-primary').click()
+    await page.locator('.a-sticky-actions button.a-btn-primary').click()
     await page.waitForTimeout(2500)
 
     const published = { body: ((await api('/products/admin/list')).body || []).find((item) => item.id === productId) }

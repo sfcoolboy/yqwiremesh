@@ -139,7 +139,7 @@ try {
     await checks.nth(0).check()
     await checks.nth(1).check()
 
-    await page.locator('.footer-actions button:has-text("预览")').click()
+    await page.locator('.a-sticky-actions button:has-text("预览")').click()
     await page.waitForSelector('.preview-dialog')
     check('生产预览标注管理员可见', (await page.locator('.preview-head').innerText()).includes('不进入公开页面'))
     check('生产预览显示核心卖点', (await page.locator('.preview-features li').count()) === 3)

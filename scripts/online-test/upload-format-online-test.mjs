@@ -23,7 +23,7 @@ try{
   await page.waitForTimeout(3000)
   check('线上 WebP 转 JPG 上传 200',upStatus===200,String(upStatus))
   check('线上返回 .jpg',/\.jpg$/.test(upUrl),upUrl)
-  await page.locator('.footer-actions button.a-btn-primary').click(); await page.waitForTimeout(2500)
+  await page.locator('.a-sticky-actions button.a-btn-primary').click(); await page.waitForTimeout(2500)
   const saved=((await api('/products/admin/list')).b||[]).find(p=>p.id===id)
   check('线上附图保存',(saved?.galleryImages||'').includes('.jpg'),saved?.galleryImages)
 }finally{

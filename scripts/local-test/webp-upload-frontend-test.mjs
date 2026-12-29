@@ -24,7 +24,7 @@ try{
   check('WebP 前端转 JPG 上传 200',uploadStatus===200,String(uploadStatus))
   check('返回文件扩展名 .jpg',/\.jpg$/.test(uploadUrl),uploadUrl)
   check('附图已出现在编辑页',(await page.locator('.gallery-admin-item').count())===1,String(await page.locator('.gallery-admin-item').count()))
-  await page.locator('.footer-actions button.a-btn-primary').click(); await page.waitForTimeout(2000)
+  await page.locator('.a-sticky-actions button.a-btn-primary').click(); await page.waitForTimeout(2000)
   const saved=(await api('/products/admin/list')).find(p=>p.id===id)
   check('附图已保存',(saved?.galleryImages||'').includes('.jpg'),saved?.galleryImages)
 }finally{

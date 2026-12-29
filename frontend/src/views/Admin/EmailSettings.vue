@@ -1,10 +1,6 @@
 <template>
-  <div class="a-page">
-    <PageHeader title="邮件通知" desc="配置询盘通知的发件与收件信息；修改后点保存生效">
-      <button v-if="canEdit" type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
-        {{ saving ? '保存中…' : '保存设置' }}
-      </button>
-    </PageHeader>
+  <div class="a-page has-action-bar">
+    <PageHeader title="邮件通知" desc="配置询盘通知的发件与收件信息；修改后点保存生效" />
 
     <div class="a-stack">
       <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
@@ -53,6 +49,11 @@
         </div>
       </Panel>
     </div>
+    <AdminActionBar v-if="canEdit">
+      <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
+        {{ saving ? '保存中…' : '保存设置' }}
+      </button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -61,6 +62,7 @@ import { computed, ref, onMounted } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 
 const form = ref<Record<string, any>>({

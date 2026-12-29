@@ -1,11 +1,6 @@
 ﻿<template>
-  <div class="a-page image-page">
-    <PageHeader title="图片管理" desc="统一维护工厂图片、导航 Logo、页面单图与图片库；上传后按引用位置展示。">
-      <button v-if="canWatermark" type="button" class="a-btn a-btn-secondary" @click="openWatermark">水印设置</button>
-      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="tab === 'all' ? allFileInput?.click() : openModal(tab)">
-        {{ tab === 'factory' ? '添加工厂图片' : tab === 'logo' ? '上传 Logo' : tab === 'page-hero' ? '添加页面单图' : '上传图片' }}
-      </button>
-    </PageHeader>
+  <div class="a-page image-page has-action-bar">
+    <PageHeader title="图片管理" desc="统一维护工厂图片、导航 Logo、页面单图与图片库；上传后按引用位置展示。" />
 
     <div class="tabs a-groove">
       <button type="button" class="block-tab" :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
@@ -18,7 +13,7 @@
 
     <Panel v-if="tab === 'factory'" title="工厂图片" :meta="`${factoryImages.length} 张`">
       <p class="media-hint">比例建议 4:3（560×420），点击缩略图放大；「首页/工厂页」标记决定前台展示位置。</p>
-      <EmptyState v-if="!factoryImages.length" title="暂无工厂图片" desc="点击右上角「添加工厂图片」开始。" />
+      <EmptyState v-if="!factoryImages.length" title="暂无工厂图片" desc="点击右下角「添加工厂图片」开始。" />
       <div v-else class="media-grid">
         <article v-for="img in pagedFactory" :key="img.id" class="media-card">
           <button type="button" class="media-thumb" @click="img.imageUrl && preview(img.imageUrl)">
@@ -44,7 +39,7 @@
 
     <Panel v-if="tab === 'logo'" title="导航 Logo" :meta="`${logoImages.length} 张`">
       <p class="media-hint">透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放，宽度自适应。</p>
-      <EmptyState v-if="!logoImages.length" title="暂无 Logo" desc="点击右上角「上传 Logo」开始。" />
+      <EmptyState v-if="!logoImages.length" title="暂无 Logo" desc="点击右下角「上传 Logo」开始。" />
       <div v-else class="media-grid is-logo">
         <article v-for="img in pagedLogo" :key="img.id" class="media-card">
           <button type="button" class="media-thumb is-round" @click="img.imageUrl && preview(img.imageUrl)">
@@ -65,7 +60,7 @@
 
     <Panel v-if="tab === 'page-hero'" title="页面单图" :meta="`${pageHeroImages.length + contactMapImages.length} 张`">
       <p class="media-hint">一个页面一张：各页顶部大图、首页兜底图；Contact 地图单独分组。</p>
-      <EmptyState v-if="!pageHeroImages.length" title="暂无页面单图" desc="点击右上角「添加页面单图」开始。" />
+      <EmptyState v-if="!pageHeroImages.length" title="暂无页面单图" desc="点击右下角「添加页面单图」开始。" />
       <div v-else class="media-grid">
         <article v-for="img in pageHeroImages" :key="img.id" class="media-card">
           <button type="button" class="media-thumb" @click="img.imageUrl && preview(img.imageUrl)">
@@ -89,7 +84,7 @@
           <p class="media-hint">建议 1200×900（4:3），用于 Contact 页右侧地图区域，铺满裁切。</p>
         </div>
       </div>
-      <EmptyState v-if="!contactMapImages.length" title="暂无地图图" desc="点击右上角「添加页面单图」后选择地图类型。" />
+      <EmptyState v-if="!contactMapImages.length" title="暂无地图图" desc="点击右下角「添加页面单图」后选择地图类型。" />
       <div v-else class="media-grid">
         <article v-for="img in contactMapImages" :key="img.id" class="media-card">
           <button type="button" class="media-thumb" @click="img.imageUrl && preview(img.imageUrl)">
@@ -125,7 +120,7 @@
         >{{ f.label }}</button>
       </div>
       <input type="file" accept="image/*" ref="allFileInput" @change="onAllFileSelect" style="display:none" />
-      <EmptyState v-if="!pagedAllImages.length" title="暂无图片" desc="点击右上角「上传图片」或切换筛选条件。" />
+      <EmptyState v-if="!pagedAllImages.length" title="暂无图片" desc="点击右下角「上传图片」或切换筛选条件。" />
       <div v-else class="media-grid">
         <article v-for="img in pagedAllImages" :key="img.url" class="media-card">
           <button type="button" class="media-thumb" @click="img.url && preview(img.url)">
@@ -415,6 +410,13 @@
     </div>
 
     <ImagePicker :visible="pickerVisible" @select="onPickImage" @cancel="pickerVisible = false" />
+
+    <AdminActionBar v-if="canWatermark || canCreate">
+      <button v-if="canWatermark" type="button" class="a-btn a-btn-secondary" @click="openWatermark">水印设置</button>
+      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="tab === 'all' ? allFileInput?.click() : openModal(tab)">
+        {{ tab === 'factory' ? '添加工厂图片' : tab === 'logo' ? '上传 Logo' : tab === 'page-hero' ? '添加页面单图' : '上传图片' }}
+      </button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -424,6 +426,7 @@ import { api, IMAGE_SIZE_LIMIT_MESSAGE, MAX_IMAGE_UPLOAD_SIZE } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 import Pagination from '../../components/Admin/Pagination.vue'

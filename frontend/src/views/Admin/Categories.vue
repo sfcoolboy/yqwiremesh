@@ -1,5 +1,5 @@
 <template>
-  <div class="a-page">
+  <div class="a-page has-action-bar">
     <PageHeader title="类目管理" desc="维护产品与新闻类目、导航分组和分类图片">
       <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
         <option value="ALL">全部状态</option>
@@ -7,8 +7,6 @@
         <option value="OFFLINE">已下线</option>
         <option value="DRAFT">草稿</option>
       </select>
-      <button v-if="canParams" type="button" class="a-btn a-btn-secondary" @click="goParams">产品参数设置</button>
-      <button v-if="canCreateCategory" type="button" class="a-btn a-btn-primary" @click="openTypeSelect">添加类目</button>
     </PageHeader>
 
     <div class="a-stack">
@@ -54,7 +52,7 @@
                 </td>
               </tr>
               <tr v-if="!categories.length">
-                <td colspan="6"><EmptyState title="暂无类目" desc="点右上角「添加类目」开始" /></td>
+                <td colspan="6"><EmptyState title="暂无类目" desc="点右下角「添加类目」开始" /></td>
               </tr>
             </tbody>
           </table>
@@ -166,6 +164,10 @@
       @cancel="cancelOffline"
       @confirm="confirmOffline"
     />
+    <AdminActionBar v-if="canParams || canCreateCategory">
+      <button v-if="canParams" type="button" class="a-btn a-btn-secondary" @click="goParams">产品参数设置</button>
+      <button v-if="canCreateCategory" type="button" class="a-btn a-btn-primary" @click="openTypeSelect">添加类目</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -179,6 +181,7 @@ import GeoContentEditor from '../../components/GeoContentEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'

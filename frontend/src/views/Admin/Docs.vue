@@ -1,11 +1,8 @@
 ﻿<template>
-  <div class="a-page docs-page">
-    <PageHeader title="资料库" desc="上传 Markdown 文件夹，图片自动归入「所有图片 → 资料库」；点击卡片阅读。">
-      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" :disabled="uploading" @click="pickFolder">
-        {{ uploading ? `上传中 ${uploadDone}/${uploadTotal}` : '上传文件夹' }}
-      </button>
-    </PageHeader>
+  <div class="a-page docs-page has-action-bar">
+    <PageHeader title="资料库" desc="上传 Markdown 文件夹，图片自动归入「所有图片 → 资料库」；点击卡片阅读。" />
 
+    <div class="a-stack">
     <div v-if="errorMsg" class="a-error-text">{{ errorMsg }}</div>
     <div v-if="successMsg" class="a-success-text">{{ successMsg }}</div>
 
@@ -26,7 +23,7 @@
       <EmptyState
         v-if="!records.length"
         title="暂无资料"
-        desc="点击右上角「上传文件夹」，根目录放一个 Markdown 文件即可。"
+        desc="点击右下角「上传文件夹」，根目录放一个 Markdown 文件即可。"
       />
 
       <div v-else class="book-grid">
@@ -71,6 +68,13 @@
 
       <Pagination :page="page" :pages="pages" :total="total" @prev="prevPage" @next="nextPage" />
     </Panel>
+    </div>
+
+    <AdminActionBar v-if="canCreate">
+      <button type="button" class="a-btn a-btn-primary" :disabled="uploading" @click="pickFolder">
+        {{ uploading ? `上传中 ${uploadDone}/${uploadTotal}` : '上传文件夹' }}
+      </button>
+    </AdminActionBar>
 
     <input
       ref="folderInput"
@@ -101,6 +105,7 @@ import { api } from '../../api'
 import { saveBlob } from '../../utils/download'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 import Pagination from '../../components/Admin/Pagination.vue'

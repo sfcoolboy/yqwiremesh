@@ -1,8 +1,6 @@
 ﻿<template>
-  <div class="a-page">
-    <PageHeader title="角色权限设置" desc="按角色配置功能权限、数据范围与负责人能力">
-      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="openCreate()">新建角色</button>
-    </PageHeader>
+  <div class="a-page has-action-bar">
+    <PageHeader title="角色权限设置" desc="按角色配置功能权限、数据范围与负责人能力" />
 
     <div class="a-stack">
       <Panel flush title="角色列表" :meta="'共 ' + roles.length + ' 条'">
@@ -44,7 +42,7 @@
               </tr>
               <tr v-if="!roles.length">
                 <td colspan="8">
-                  <EmptyState title="暂无角色" desc="点右上角「新建角色」开始" />
+                  <EmptyState title="暂无角色" desc="点右下角「新建角色」开始" />
                 </td>
               </tr>
             </tbody>
@@ -200,6 +198,9 @@
       @cancel="deleteTarget = null"
       @confirm="doDelete"
     />
+    <AdminActionBar v-if="canCreate">
+      <button type="button" class="a-btn a-btn-primary" @click="openCreate()">新建角色</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -210,6 +211,7 @@ import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
@@ -390,7 +392,7 @@ const PAGE_CONFIG_ORDER = ['settings.view', 'faq.view', 'navigation.view', 'home
 const PAGE_CONFIG_LABELS: Record<string, string> = {
   'navigation.view': '导航管理',
   'settings.view': '首页/About/Contact/其他页面文案',
-  'faq.view': 'FAQ 页配置',
+  'faq.view': 'FAQ页配置',
   'home.news.view': '首页展会配置',
 }
 

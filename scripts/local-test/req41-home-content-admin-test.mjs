@@ -138,8 +138,8 @@ try {
     const value = `${MARK}-${key}`
     await page.locator('.fields .field', { hasText: label }).first().locator('input, textarea').first().fill(value)
     usedSettingKeys[key] = value
-    await page.locator('.save-row .btn-save').click()
-    const ok = await waitFor(async () => (await page.locator('.save-row .ok').count()) > 0)
+    await page.locator('.a-sticky-actions .btn-save').click()
+    const ok = await waitFor(async () => (await page.locator('.a-stack .ok').count()) > 0)
     if (ok) a3++
     await page.reload({ waitUntil: 'load' })
     await page.waitForTimeout(1200)
@@ -156,8 +156,8 @@ try {
   const exValue = `${MARK}-home.exhibitions.title`
   await page.locator('.fields .field', { hasText: '展会区标题' }).first().locator('input, textarea').first().fill(exValue)
   usedSettingKeys['home.exhibitions.title'] = exValue
-  await page.locator('.save-row .btn-save').click()
-  await waitFor(async () => (await page.locator('.save-row .ok').count()) > 0)
+  await page.locator('.a-sticky-actions .btn-save').click()
+  await waitFor(async () => (await page.locator('.a-stack .ok').count()) > 0)
   const exSaved = (await api('/api/admin/page-content/home/news', {}, token)).data?.['home.exhibitions.title']
   check('A3.b 展会区标题保存生效', exSaved === exValue, String(exSaved || ''))
 
@@ -277,9 +277,9 @@ try {
   }
   await boxes.nth(firstChecked).uncheck()
   await page.waitForTimeout(400)
-  check('A10.2 取消 1 张 → 3 张且保存可用', ((await page.locator('.factory-count').textContent()) || '').includes('3') && !(await page.locator('.save-row .btn-save').isDisabled()))
-  await page.locator('.save-row .btn-save').click()
-  await waitFor(async () => (await page.locator('.save-row .ok').count()) > 0)
+  check('A10.2 取消 1 张 → 3 张且保存可用', ((await page.locator('.factory-count').textContent()) || '').includes('3') && !(await page.locator('.a-sticky-actions .btn-save').isDisabled()))
+  await page.locator('.a-sticky-actions .btn-save').click()
+  await waitFor(async () => (await page.locator('.a-stack .ok').count()) > 0)
   const forHome = await api('/api/factory-images/for-home')
   check('A10.3 保存后首页接口 3 张', forHome.data?.length === 3, String(forHome.data?.length))
 
@@ -306,7 +306,7 @@ try {
   await roPage.goto(UI + '/admin/content/home', { waitUntil: 'load' })
   await roPage.waitForTimeout(1200)
   check('A12.4 只读提示可见', (await roPage.locator('.readonly').count()) === 1)
-  check('A12.5 保存按钮禁用', await roPage.locator('.save-row .btn-save').first().isDisabled())
+  check('A12.5 保存按钮禁用', await roPage.locator('.a-sticky-actions .btn-save').first().isDisabled())
   check('A13 无 image.create 时无上传按钮', (await roPage.locator('.block-images .btn-add').count()) === 0)
   await roPage.close()
 

@@ -1,9 +1,6 @@
 <template>
-  <div class="a-page">
-    <PageHeader title="导航管理" desc="维护前台主导航、下拉子项与产品分组落地页">
-      <button v-if="canManage" type="button" class="a-btn a-btn-secondary" @click="openGroupForm()">新增导航分组</button>
-      <button v-if="canManage" type="button" class="a-btn a-btn-primary" @click="openMenuForm()">新增一级导航</button>
-    </PageHeader>
+  <div class="a-page has-action-bar">
+    <PageHeader title="导航管理" desc="维护前台主导航、下拉子项与产品分组落地页" />
 
     <div class="a-stack">
       <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
@@ -61,7 +58,7 @@
                 </tr>
               </template>
               <tr v-if="!menus.length">
-                <td colspan="6"><EmptyState title="暂无导航" desc="点右上角「新增一级导航」开始" /></td>
+                <td colspan="6"><EmptyState title="暂无导航" desc="点右下角「新增一级导航」开始" /></td>
               </tr>
             </tbody>
           </table>
@@ -99,7 +96,7 @@
                 </td>
               </tr>
               <tr v-if="!groups.length">
-                <td colspan="6"><EmptyState title="暂无导航分组" desc="点右上角「新增导航分组」开始" /></td>
+                <td colspan="6"><EmptyState title="暂无导航分组" desc="点右下角「新增导航分组」开始" /></td>
               </tr>
             </tbody>
           </table>
@@ -250,6 +247,10 @@
       @confirm="confirmOffline"
     />
     <ImagePicker :visible="pickerVisible" @select="onPickImage" @cancel="pickerVisible = false" />
+    <AdminActionBar v-if="canManage">
+      <button type="button" class="a-btn a-btn-secondary" @click="openGroupForm()">新增导航分组</button>
+      <button type="button" class="a-btn a-btn-primary" @click="openMenuForm()">新增一级导航</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -261,6 +262,7 @@ import { contentStateLabel, contentStateTone, isOfflineTransition } from '../../
 import ImagePicker from '../../components/ImagePicker.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'

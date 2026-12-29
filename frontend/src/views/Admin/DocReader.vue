@@ -1,20 +1,10 @@
 <template>
-  <div class="a-page reader-page">
+  <div class="a-page reader-page has-action-bar">
     <button type="button" class="a-btn a-btn-text reader-back" @click="goBack">← 返回资料库</button>
     <PageHeader
       :title="doc?.fileName || '资料阅读'"
       :desc="doc ? `No.${padNo(doc.seqNo)} · ${formatSize(doc.fileSize)} · ${formatDateTime(doc.createTime)}` : ''"
-    >
-      <button
-        v-if="canDownload && doc"
-        type="button"
-        class="a-btn a-btn-primary"
-        :disabled="downloading"
-        @click="downloadDoc"
-      >
-        {{ downloading ? '下载中…' : '下载当前资料' }}
-      </button>
-    </PageHeader>
+    />
 
     <div class="reader-body">
       <aside class="toc a-surface" :class="{ 'is-open': tocOpen }">
@@ -55,6 +45,12 @@
     <div v-if="previewImg" class="preview-overlay" @click="previewImg = null">
       <img :src="previewImg" class="preview-full" />
     </div>
+
+    <AdminActionBar v-if="canDownload && doc">
+      <button type="button" class="a-btn a-btn-primary" :disabled="downloading" @click="downloadDoc">
+        {{ downloading ? '下载中…' : '下载当前资料' }}
+      </button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -67,6 +63,7 @@ import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import { saveBlob } from '../../utils/download'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 
 interface DocumentItem {
   id: number

@@ -1,5 +1,5 @@
 <template>
-  <div class="a-page">
+  <div class="a-page has-action-bar">
     <PageHeader :title="isEdit ? '编辑页面' : '新增页面'" desc="页面发布后自动出现在 About Us 下拉；可设置图标、摘要、正文与 SEO">
       <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回列表</button>
     </PageHeader>
@@ -74,12 +74,6 @@
         </Panel>
 
         <div v-if="saveError" class="save-error" role="alert">{{ saveError }}</div>
-
-        <div class="footer-actions">
-          <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
-          <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
-          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
-        </div>
       </template>
     </div>
 
@@ -101,6 +95,12 @@
       @cancel="offlineConfirmVisible = false"
       @confirm="confirmOffline"
     />
+
+    <AdminActionBar v-if="!loading">
+      <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
+      <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>
+      <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save('PUBLISHED')">{{ saving ? '保存中…' : (form.status === 'PUBLISHED' ? '保存并更新' : '保存并发布') }}</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -114,6 +114,7 @@ import ImagePicker from '../../components/ImagePicker.vue'
 import ImageActions from '../../components/Admin/ImageActions.vue'
 import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 
@@ -300,7 +301,7 @@ onBeforeUnmount(() => {
 .hint { font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }
 .preview { width: 120px; height: 120px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
 .cover-preview { width: 260px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
-.footer-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px; display: flex; justify-content: flex-end; gap: 8px; background: rgba(247,247,245,.94); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
+
 .save-error { color: var(--red); background: var(--red-soft); border: 1px solid #f0c8c6; border-radius: var(--r-sm); padding: 10px 12px; font-size: 12.5px; }
 .a-form-grid .is-wide { grid-column: 1 / -1; }
 .spec-table { width: 100%; border-collapse: collapse; }
@@ -312,7 +313,7 @@ onBeforeUnmount(() => {
 .row-actions button { width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: #fff; cursor: pointer; font-size: 12px; color: var(--ink); }
 .row-actions button:disabled { opacity: .4; cursor: not-allowed; }
 .row-actions button.danger { color: var(--red); border-color: #f0c8c6; }
-@media (max-width: 700px) { .footer-actions { bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px; } }
+
 
 .a-check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding-top: 22px; font-size: 12.5px; color: var(--ink-2); }
 .a-check input { width: 16px; height: 16px; accent-color: var(--blue); }

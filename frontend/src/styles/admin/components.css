@@ -237,6 +237,24 @@
 
 .admin-shell .a-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .admin-shell .a-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.admin-shell .a-page.has-action-bar { display: flex; flex-direction: column; min-height: 100%; padding-bottom: 0; }
+.admin-shell .a-page.has-action-bar > .a-sticky-actions { margin-top: auto; }
+.admin-shell .a-page.has-action-bar > .a-stack { flex: 1 0 auto; padding-bottom: 20px; }
+.admin-shell .a-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px -28px 0;
+  padding: 12px 28px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(247, 247, 245, .96);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .06);
+}
 .admin-shell .a-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .admin-shell .a-error-text { font-size: 12.5px; color: var(--red-text); }
 .admin-shell .a-success-text { font-size: 12.5px; color: var(--leaf-text); }

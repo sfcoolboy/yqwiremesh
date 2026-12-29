@@ -102,7 +102,7 @@ try {
     text: document.querySelector('.factory-count')?.textContent?.trim(),
     checked: document.querySelectorAll('.factory-item input:checked').length,
     uncheckedDisabled: [...document.querySelectorAll('.factory-item input:not(:checked)')].every((i) => i.disabled),
-    save: document.querySelector('.save-row .btn-save')?.disabled,
+    save: document.querySelector('.a-sticky-actions .btn-save')?.disabled,
   }))
   check('O7 线上工厂 4/4、第 5 张禁用、保存禁用', (factory.text || '').includes('4 / 4') && factory.checked === 4 && factory.uncheckedDisabled && factory.save === true, JSON.stringify(factory))
 
@@ -123,7 +123,7 @@ try {
     await page.waitForTimeout(150)
     const ok = await page.evaluate(() => {
       const p = document.querySelector('.page')
-      const btn = document.querySelector('.save-row .btn-save')
+      const btn = document.querySelector('.a-sticky-actions .btn-save')
       const r = btn?.getBoundingClientRect()
       return getComputedStyle(p).overflowY === 'auto' && Boolean(r) && r.bottom <= window.innerHeight + 1 && r.top >= 0
     })

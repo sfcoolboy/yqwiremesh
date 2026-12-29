@@ -78,10 +78,10 @@ try {
   await input.fill(MARK)
   const inputEx = page.locator('.fields .field', { hasText: '展会区标题' }).first().locator('input, textarea').first()
   await inputEx.fill(MARK_EX)
-  await page.locator('.save-row .btn-save').click()
+  await page.locator('.a-sticky-actions .btn-save').click()
   const saved = await (async () => {
     for (let i = 0; i < 40; i++) {
-      if ((await page.locator('.save-row .ok').count()) > 0) return true
+      if ((await page.locator('.a-stack .ok').count()) > 0) return true
       await page.waitForTimeout(300)
     }
     return false
@@ -102,7 +102,7 @@ try {
   await page.waitForTimeout(400)
   await page.locator('.fields .field', { hasText: '新闻区标题' }).first().locator('input, textarea').first().fill(original)
   await page.locator('.fields .field', { hasText: '展会区标题' }).first().locator('input, textarea').first().fill(originalEx)
-  await page.locator('.save-row .btn-save').click()
+  await page.locator('.a-sticky-actions .btn-save').click()
   await page.waitForTimeout(2500)
   const pubRestored = (await api('/api/settings/public')).data || {}
   check('L1.7 已恢复原值', (pubRestored[KEY] ?? '') === original && (pubRestored[KEY_EX] ?? '') === originalEx, `${pubRestored[KEY] || ''} / ${pubRestored[KEY_EX] || ''}`)

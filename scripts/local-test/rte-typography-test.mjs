@@ -127,7 +127,7 @@ try {
     await page.locator('.rte-source textarea').fill(sourceText.replace('</p>', '') + '<p><span style="font-size: 999px">BIG TEXT</span></p>')
     await page.locator('.rte-source-actions button', { hasText: '应用源码' }).click()
     await page.waitForTimeout(200)
-    await page.locator('.footer-actions button', { hasText: '保存并更新' }).click()
+    await page.locator('.a-sticky-actions button', { hasText: '保存并更新' }).click()
     await page.waitForTimeout(2500)
 
     const views = [

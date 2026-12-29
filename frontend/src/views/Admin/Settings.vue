@@ -1,10 +1,6 @@
 ﻿<template>
-  <div class="a-page">
-    <PageHeader :title="pageTitle" :desc="pageDesc">
-      <button v-if="canEdit" type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
-        {{ saving ? '保存中…' : '保存文案' }}
-      </button>
-    </PageHeader>
+  <div class="a-page has-action-bar">
+    <PageHeader :title="pageTitle" :desc="pageDesc" />
 
     <div class="a-stack">
       <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
@@ -75,6 +71,12 @@
         <button v-if="rebuild.status === 'FAILED' && canEdit" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="retryRebuild">重试</button>
       </div>
     </div>
+
+    <AdminActionBar v-if="canEdit">
+      <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="save">
+        {{ saving ? '保存中…' : '保存文案' }}
+      </button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -83,6 +85,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { api } from '../../api'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import { hasPermission } from '../../utils/auth'

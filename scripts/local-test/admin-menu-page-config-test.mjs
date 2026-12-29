@@ -17,12 +17,12 @@ mkdirSync(OUT, { recursive: true })
 
 const EXPECTED_GROUPS = ['概览', '运营', '页面', '资源', '系统']
 const OPERATION_ORDER = ['询单管理', '类目管理', '产品管理', '新闻管理']
-const PAGE_ORDER = ['首页配置', 'About页配置', 'Contact页配置', 'FAQ 页配置', '其他页面文案', '导航管理']
+const PAGE_ORDER = ['首页配置', 'About页配置', 'Contact页配置', 'FAQ页配置', '其他页面文案', '导航管理']
 const PAGE_PATHS = [
   ['/admin/content/home', '首页配置'],
   ['/admin/page-config/about', 'About页配置'],
   ['/admin/page-config/contact', 'Contact页配置'],
-  ['/admin/faq', 'FAQ 页配置'],
+  ['/admin/faq', 'FAQ页配置'],
   ['/admin/settings', '其他页面文案'],
   ['/admin/navigation', '导航管理']
 ]
@@ -118,8 +118,8 @@ try {
   check('权限分组名 页面', subtitles.includes('页面'), subtitles.join('|'))
   check('权限无页面配置/页面管理', !dialogText.includes('页面配置') && !dialogText.includes('页面管理'), dialogText.slice(0, 60).replace(/\n/g, ' '))
   const permOrder = (await page.locator('.perm-group .perm-menu strong').allTextContents()).map((item) => item.trim())
-  const pageModules = permOrder.filter((label) => ['首页/About/Contact/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置'].includes(label))
-  check('权限模块顺序 settings→faq→导航→展会', JSON.stringify(pageModules) === JSON.stringify(['首页/About/Contact/其他页面文案', 'FAQ 页配置', '导航管理', '首页展会配置']), pageModules.join('|'))
+  const pageModules = permOrder.filter((label) => ['首页/About/Contact/其他页面文案', 'FAQ页配置', '导航管理', '首页展会配置'].includes(label))
+  check('权限模块顺序 settings→faq→导航→展会', JSON.stringify(pageModules) === JSON.stringify(['首页/About/Contact/其他页面文案', 'FAQ页配置', '导航管理', '首页展会配置']), pageModules.join('|'))
 
   const adminUser = await page.evaluate(() => JSON.parse(localStorage.getItem('yqmetals_user') || '{}'))
   const withPermissions = async (permissions) => {
@@ -132,11 +132,11 @@ try {
   }
   const settingsLabels = await withPermissions(['settings.view', 'dashboard.view'])
   check('仅 settings 权限：页面 4 项', PAGE_ORDER.filter((label) => settingsLabels.includes(label)).join('|') === '首页配置|About页配置|Contact页配置|其他页面文案', settingsLabels.join('|'))
-  check('仅 settings 权限：无导航/FAQ', !settingsLabels.includes('导航管理') && !settingsLabels.includes('FAQ 页配置'))
+  check('仅 settings 权限：无导航/FAQ', !settingsLabels.includes('导航管理') && !settingsLabels.includes('FAQ页配置'))
   const navLabels = await withPermissions(['navigation.view', 'dashboard.view'])
   check('仅导航权限：只显示导航管理', navLabels.includes('导航管理') && !navLabels.includes('首页配置'), navLabels.join('|'))
   const faqLabels = await withPermissions(['faq.view', 'dashboard.view'])
-  check('仅 FAQ 权限：只显示 FAQ 页配置', faqLabels.includes('FAQ 页配置') && !faqLabels.includes('首页配置'), faqLabels.join('|'))
+  check('仅 FAQ 权限：只显示 FAQ页配置', faqLabels.includes('FAQ页配置') && !faqLabels.includes('首页配置'), faqLabels.join('|'))
   const catLabels = await withPermissions(['category.view', 'dashboard.view'])
   check('仅类目权限：类目管理在运营', catLabels.includes('类目管理'), catLabels.join('|'))
 

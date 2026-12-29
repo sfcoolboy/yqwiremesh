@@ -1,8 +1,7 @@
 <template>
-  <div class="a-page">
+  <div class="a-page has-action-bar">
     <PageHeader title="产品参数设置" desc="维护产品规格参数，并分配到对应产品类目">
       <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回类目列表</button>
-      <button type="button" class="a-btn a-btn-primary" @click="openEditor()">新增参数</button>
     </PageHeader>
 
     <div class="a-stack">
@@ -73,7 +72,7 @@
               </tr>
               <tr v-if="!loading && !filteredParams.length">
                 <td colspan="5">
-                  <EmptyState :title="params.length ? '没有匹配的参数' : '暂无参数'" :desc="params.length ? '调整关键词或状态筛选' : '点右上角「新增参数」开始'" />
+                  <EmptyState :title="params.length ? '没有匹配的参数' : '暂无参数'" :desc="params.length ? '调整关键词或状态筛选' : '点右下角「新增参数」开始'" />
                 </td>
               </tr>
               <tr v-if="loading">
@@ -172,6 +171,9 @@
       @cancel="deleteTarget = null"
       @confirm="doDelete"
     />
+    <AdminActionBar>
+      <button type="button" class="a-btn a-btn-primary" @click="openEditor()">新增参数</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -181,6 +183,7 @@ import { useRouter } from 'vue-router'
 import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 import Pagination from '../../components/Admin/Pagination.vue'

@@ -82,15 +82,15 @@
               <tr v-for="(q, idx) in inquiries" :key="q.id">
                 <td class="a-num">{{ (page - 1) * size + idx + 1 }}</td>
                 <td class="mono">{{ formatDateTime(q.createTime) }}</td>
-                <td>{{ q.name }}</td>
-                <td>{{ q.company || '—' }}</td>
-                <td><a :href="'mailto:' + q.email" class="a-link">{{ q.email }}</a></td>
-                <td>{{ q.country || '—' }}</td>
-                <td>{{ q.interestedProduct || '—' }}</td>
-                <td>{{ contactChannels(q) }}</td>
-                <td class="message-cell" :title="q.message" @click="openDetail(q)">{{ q.message || '—' }}</td>
+                <td :title="q.name">{{ q.name }}</td>
+                <td :title="q.company || ''">{{ q.company || '—' }}</td>
+                <td><a :href="'mailto:' + q.email" class="a-link" :title="q.email">{{ q.email }}</a></td>
+                <td :title="q.country || ''">{{ q.country || '—' }}</td>
+                <td :title="q.interestedProduct || ''">{{ q.interestedProduct || '—' }}</td>
+                <td :title="contactChannels(q)">{{ contactChannels(q) }}</td>
+                <td class="message-cell" :title="q.message" @click="openDetail(q)"><span class="message-text">{{ q.message || '—' }}</span></td>
                 <td><StatusTag :tone="q.source === 'mobile' ? 'info' : q.source === 'desktop' ? 'ok' : 'neutral'">{{ sourceLabel(q.source) }}</StatusTag></td>
-                <td class="mono ip-cell">{{ q.ip || '—' }}</td>
+                <td class="mono ip-cell" :title="q.ip || ''">{{ q.ip || '—' }}</td>
                 <td class="sticky-col col-status" :style="{ right: canAssign ? '192px' : '96px' }">
                   <StatusTag :tone="statusTone(q.status)">{{ statusLabel(q.status) }}</StatusTag>
                 </td>
@@ -426,19 +426,21 @@ onBeforeUnmount(() => {
 .a-table-wrap::-webkit-scrollbar { width: 0; height: 0; }
 .a-table.a-table-fixed { width: 1684px; min-width: 1684px; table-layout: fixed; border-spacing: 0; }
 .a-table-fixed th { white-space: normal; overflow: hidden; text-wrap: balance; }
-.a-table-fixed td { white-space: normal; overflow: hidden; text-wrap: balance; }
+.a-table-fixed td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
 .a-table-fixed td.mono { white-space: nowrap; }
+.a-table-fixed td .a-link { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .a-num { text-align: center; color: var(--ink-faint); font-size: 12px; }
-.message-cell { cursor: pointer; }
+.message-cell { cursor: pointer; white-space: normal; }
 .message-cell:hover { color: var(--blue); }
-.ip-cell { word-break: break-all; color: var(--ink-muted); }
+.message-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-word; line-height: 1.5; max-height: 4.5em; }
+.ip-cell { color: var(--ink-muted); }
 .sticky-col { position: sticky; z-index: 2; background: var(--surface-solid); box-shadow: -8px 0 8px -8px rgba(0, 0, 0, .18); white-space: nowrap; }
 .a-table thead .sticky-col { z-index: 3; background: var(--surface-solid); }
 .col-detail { right: 0; }
-.col-assign { white-space: normal; }
-.assign-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
-.assign-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: 12px; line-height: 1.35; }
-.assign-btn { height: auto; padding: 0; font-size: 12px; line-height: 1.35; }
+.col-assign { white-space: nowrap; }
+.assign-cell { display: flex; flex-direction: row; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.assign-name { flex: 1; min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: 12px; line-height: 1.35; }
+.assign-btn { flex: none; height: auto; padding: 0; font-size: 12px; line-height: 1.35; }
 
 .hscroll-dock { position: fixed; left: var(--rail-w); right: 0; bottom: 0; height: 18px; z-index: 60; background: var(--canvas); border-top: 1px solid var(--line); display: flex; align-items: center; padding: 0 12px; box-sizing: border-box; }
 .hscroll-track { position: relative; width: 100%; height: 10px; border-radius: 5px; background: rgba(var(--shade), .1); cursor: pointer; }

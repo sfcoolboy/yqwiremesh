@@ -142,7 +142,7 @@ try {
   }
   await page.waitForTimeout(200)
 
-  await page.locator('.footer-actions button:has-text("预览")').click()
+  await page.locator('.a-sticky-actions button:has-text("预览")').click()
   await page.waitForSelector('.preview-frame', { timeout: 15000 })
   const frame = page.frameLocator('.preview-frame')
   await frame.locator('.product-detail-page').waitFor({ timeout: 30000 })

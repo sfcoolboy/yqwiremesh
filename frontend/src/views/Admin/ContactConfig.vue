@@ -1,16 +1,16 @@
 <template>
-  <div class="a-page">
+  <div class="a-page has-action-bar">
     <PageHeader
       title="Contact页配置"
       desc="维护 Contact 页首屏、左右栏、Protecting 保障区与 SEO；样式与排版按竞品固定，保存后前台自动重建"
     >
       <StatusTag v-if="!canEdit" tone="neutral">只读账号，无保存权限</StatusTag>
-      <RouterLink class="a-btn a-btn-secondary" to="/contact" target="_blank" rel="noopener">查看前台 Contact</RouterLink>
-      <button type="button" class="a-btn a-btn-secondary" @click="reload">重新加载</button>
     </PageHeader>
 
     <div class="a-stack">
       <p v-if="loadError" class="a-error-text" role="alert">{{ loadError }}</p>
+      <p v-if="saveSuccess" class="a-success-text ok" role="status">已保存，前台将在约 2-10 分钟内自动更新</p>
+      <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
 
       <div class="contact-company a-surface">
         <div class="contact-company-info">
@@ -148,13 +148,6 @@
         </div>
       </section>
 
-      <div class="save-row">
-        <button class="a-btn a-btn-primary btn-save" :disabled="!canEdit || saving || !dirty" @click="save">
-          {{ saving ? '保存中…' : '保存 Contact 页配置' }}
-        </button>
-        <span v-if="saveSuccess" class="ok">已保存，前台将在约 2-10 分钟内自动更新</span>
-        <span v-if="saveError" class="a-error-text">{{ saveError }}</span>
-      </div>
     </div>
 
     <ConfirmDialog
@@ -165,6 +158,14 @@
       @cancel="cancelLeave"
       @confirm="confirmLeave"
     />
+
+    <AdminActionBar>
+      <RouterLink class="a-btn a-btn-secondary" to="/contact" target="_blank" rel="noopener">查看前台 Contact</RouterLink>
+      <button type="button" class="a-btn a-btn-secondary" @click="reload">重新加载</button>
+      <button type="button" class="a-btn a-btn-primary btn-save" :disabled="!canEdit || saving || !dirty" @click="save">
+        {{ saving ? '保存中…' : '保存 Contact 页配置' }}
+      </button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -186,6 +187,7 @@ import {
 import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 
 const DEFAULT_BANNER_IMAGE = '/images/contact-banner.png'
@@ -443,8 +445,7 @@ onBeforeUnmount(() => {
 .protect-order { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .danger { color: var(--red-text); }
 .protect-item-fields { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
-.save-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 0; }
-.save-row .ok { color: var(--leaf-text); font-size: 12.5px; }
+
 @media (max-width: 800px) {
   .image-field-row { flex-direction: column; }
   .image-preview { width: 100%; flex-basis: auto; }

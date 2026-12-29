@@ -234,7 +234,7 @@ try {
   const f1 = await page.evaluate(() => ({
     text: document.querySelector('.factory-count')?.textContent?.trim(),
     warn: Boolean(document.querySelector('.factory-count.warn')),
-    save: document.querySelector('.save-row .btn-save')?.disabled,
+    save: document.querySelector('.a-sticky-actions .btn-save')?.disabled,
   }))
   check('D1 存量 5 张显示超限提示且保存禁用', (f1.text || '').includes('5 / 4') && f1.warn && f1.save === true, JSON.stringify(f1))
   const boxes = page.locator('.factory-item input[type=checkbox]')
@@ -244,11 +244,11 @@ try {
   await page.waitForTimeout(300)
   const f2 = await page.evaluate(() => ({
     text: document.querySelector('.factory-count')?.textContent?.trim(),
-    save: document.querySelector('.save-row .btn-save')?.disabled,
+    save: document.querySelector('.a-sticky-actions .btn-save')?.disabled,
   }))
   check('D2 取消到 4 张后保存可用', (f2.text || '').includes('4 / 4') && f2.save === false, JSON.stringify(f2))
-  await page.locator('.save-row .btn-save').click()
-  await waitFor(async () => (await page.locator('.save-row .ok').count()) > 0)
+  await page.locator('.a-sticky-actions .btn-save').click()
+  await waitFor(async () => (await page.locator('.a-stack .ok').count()) > 0)
   await page.reload({ waitUntil: 'load' })
   await page.waitForTimeout(1400)
   await page.locator('.block-tab', { hasText: '工厂展示' }).first().click()
@@ -284,7 +284,7 @@ try {
     await page.waitForTimeout(200)
     const ok = await page.evaluate(() => {
       const p = document.querySelector('.a-content')
-      const btn = document.querySelector('.save-row .btn-save')
+      const btn = document.querySelector('.a-sticky-actions .btn-save')
       const r = btn?.getBoundingClientRect()
       return getComputedStyle(p).overflowY === 'auto' && Boolean(r) && r.bottom <= window.innerHeight + 1 && r.top >= 0
     })

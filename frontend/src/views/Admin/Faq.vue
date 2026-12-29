@@ -1,9 +1,6 @@
 <template>
-  <div class="a-page">
-    <PageHeader title="FAQ 页配置" desc="维护 FAQ 类别与问答内容">
-      <button v-if="canManage && tab === 'categories'" type="button" class="a-btn a-btn-primary" @click="openCategoryForm()">新增类别</button>
-      <button v-if="canManage && tab === 'items'" type="button" class="a-btn a-btn-primary" @click="openItemForm()">新增问答</button>
-    </PageHeader>
+  <div class="a-page has-action-bar">
+    <PageHeader title="FAQ页配置" desc="维护 FAQ 类别与问答内容" />
 
     <div class="a-stack">
       <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
@@ -41,7 +38,7 @@
                   </td>
                 </tr>
                 <tr v-if="!categories.length">
-                  <td colspan="5"><EmptyState title="暂无 FAQ 类别" desc="点右上角「新增类别」开始" /></td>
+                  <td colspan="5"><EmptyState title="暂无 FAQ 类别" desc="点右下角「新增类别」开始" /></td>
                 </tr>
               </tbody>
             </table>
@@ -182,6 +179,11 @@
       @cancel="cancelOffline"
       @confirm="confirmOffline"
     />
+
+    <AdminActionBar v-if="canManage">
+      <button v-if="tab === 'categories'" type="button" class="a-btn a-btn-primary" @click="openCategoryForm()">新增类别</button>
+      <button v-if="tab === 'items'" type="button" class="a-btn a-btn-primary" @click="openItemForm()">新增问答</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -193,6 +195,7 @@ import { contentState, contentStateLabel, contentStateTone, isOfflineTransition 
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import RichTextEditor from '../../components/Admin/RichTextEditor.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'

@@ -111,7 +111,7 @@ try {
       await page.mouse.up()
       await page.waitForTimeout(300)
     }
-    await page.locator('.footer-actions button.a-btn-primary').click()
+    await page.locator('.a-sticky-actions button.a-btn-primary').click()
     await page.waitForTimeout(3500)
 
     const savedProduct = ((await api('/products/admin/list')).body || []).find((item) => item.id === target.id)
@@ -133,7 +133,7 @@ try {
     await page.locator('.rte-source textarea').fill(originalContent)
     await page.locator('.rte-source-actions button', { hasText: '应用源码' }).click()
     await page.waitForTimeout(400)
-    await page.locator('.footer-actions button.a-btn-primary').click()
+    await page.locator('.a-sticky-actions button.a-btn-primary').click()
     await page.waitForTimeout(3500)
     await api('/products/' + target.id, { method: 'PUT', body: JSON.stringify({ contentHtml: originalContent }) })
     const restoredProduct = ((await api('/products/admin/list')).body || []).find((item) => item.id === target.id)

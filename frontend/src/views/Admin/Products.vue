@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="a-page">
+  <div class="a-page has-action-bar">
     <PageHeader title="产品管理" desc="维护产品资料、发布状态与排序">
       <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
         <option value="ALL">全部状态</option>
@@ -7,7 +7,6 @@
         <option value="OFFLINE">已下线</option>
         <option value="DRAFT">草稿</option>
       </select>
-      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="createProduct">添加产品</button>
     </PageHeader>
 
     <div class="a-stack">
@@ -52,7 +51,7 @@
                 </td>
               </tr>
               <tr v-if="!products.length">
-                <td colspan="6"><EmptyState title="暂无产品" desc="点右上角「添加产品」开始" /></td>
+                <td colspan="6"><EmptyState title="暂无产品" desc="点右下角「添加产品」开始" /></td>
               </tr>
             </tbody>
           </table>
@@ -85,6 +84,10 @@
       @cancel="cancelOffline"
       @confirm="confirmOffline"
     />
+
+    <AdminActionBar v-if="canCreate">
+      <button type="button" class="a-btn a-btn-primary" @click="createProduct">添加产品</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -96,6 +99,7 @@ import { hasPermission } from '../../utils/auth'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'

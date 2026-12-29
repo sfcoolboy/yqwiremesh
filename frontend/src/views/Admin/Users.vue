@@ -1,8 +1,6 @@
 <template>
-  <div class="a-page">
-    <PageHeader title="用户管理" desc="维护后台账号、角色与启用状态">
-      <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="openModal()">新增用户</button>
-    </PageHeader>
+  <div class="a-page has-action-bar">
+    <PageHeader title="用户管理" desc="维护后台账号、角色与启用状态" />
 
     <div class="a-stack">
       <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
@@ -49,7 +47,7 @@
               </tr>
               <tr v-if="!users.length">
                 <td colspan="7">
-                  <EmptyState title="还没有用户" desc="点右上角「新增用户」开始" />
+                  <EmptyState title="还没有用户" desc="点右下角「新增用户」开始" />
                 </td>
               </tr>
             </tbody>
@@ -150,6 +148,9 @@
       @cancel="deleteTarget = null"
       @confirm="doDelete"
     />
+    <AdminActionBar v-if="canCreate">
+      <button type="button" class="a-btn a-btn-primary" @click="openModal()">新增用户</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -159,6 +160,7 @@ import { api } from '../../api'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'

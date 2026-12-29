@@ -13,7 +13,7 @@ const check = (name, ok, extra = '') => {
 
 const GROUP_ORDER = ['概览', '运营', '页面', '资源', '系统']
 const OPERATION = ['询单管理', '类目管理', '产品管理', '新闻管理']
-const PAGES = ['首页配置', 'About页配置', 'Contact页配置', 'FAQ 页配置', '其他页面文案', '导航管理']
+const PAGES = ['首页配置', 'About页配置', 'Contact页配置', 'FAQ页配置', '其他页面文案', '导航管理']
 
 const browser = await chromium.launch({
   executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe',
@@ -68,7 +68,7 @@ try {
   check('线上选中蓝字', activeStyle.color === 'rgb(35, 109, 233)', activeStyle.color)
   check('线上选中左条', activeStyle.bar === '3px', activeStyle.bar)
 
-  for (const [path, title] of [['/admin/content/home', '首页配置'], ['/admin/page-config/about', 'About页配置'], ['/admin/faq', 'FAQ 页配置'], ['/admin/settings', '其他页面文案'], ['/admin/navigation', '导航管理']]) {
+  for (const [path, title] of [['/admin/content/home', '首页配置'], ['/admin/page-config/about', 'About页配置'], ['/admin/faq', 'FAQ页配置'], ['/admin/settings', '其他页面文案'], ['/admin/navigation', '导航管理']]) {
     await page.goto(BASE + path, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.a-page', { timeout: 30000 }).catch(() => {})
     await page.waitForFunction((expected) => {

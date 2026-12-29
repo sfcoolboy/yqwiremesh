@@ -1,8 +1,6 @@
 <template>
-  <div class="a-page">
-    <PageHeader title="页面管理" desc="维护 About 下的自定义页面与导航显示">
-      <button v-if="canManage" type="button" class="a-btn a-btn-primary" @click="goCreate">新增页面</button>
-    </PageHeader>
+  <div class="a-page has-action-bar">
+    <PageHeader title="页面管理" desc="维护 About 下的自定义页面与导航显示" />
 
     <div class="a-stack">
       <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
@@ -45,7 +43,7 @@
               </tr>
               <tr v-if="!pages.length">
                 <td colspan="6">
-                  <EmptyState title="暂无自定义页面" desc="点右上角「新增页面」创建" />
+                  <EmptyState title="暂无自定义页面" desc="点右下角「新增页面」创建" />
                 </td>
               </tr>
             </tbody>
@@ -62,6 +60,9 @@
       @cancel="deleteTarget = null"
       @confirm="doDelete"
     />
+    <AdminActionBar v-if="canManage">
+      <button type="button" class="a-btn a-btn-primary" @click="goCreate">新增页面</button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -74,6 +75,7 @@ import { hasPermission } from '../../utils/auth'
 import NavIcon from '../../components/NavIcon.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'

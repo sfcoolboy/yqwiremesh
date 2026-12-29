@@ -114,7 +114,7 @@ try {
   await checks.nth(0).check()
   await checks.nth(1).check()
 
-  await page.locator('.footer-actions button:has-text("预览")').click()
+  await page.locator('.a-sticky-actions button:has-text("预览")').click()
   await page.waitForSelector('.preview-frame', { timeout: 15000 })
   const pvFrame = page.frameLocator('.preview-frame')
   await pvFrame.locator('.product-detail-page').waitFor({ timeout: 20000 })

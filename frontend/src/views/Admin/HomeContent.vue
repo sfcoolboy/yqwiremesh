@@ -1,12 +1,13 @@
 ﻿<template>
-  <div class="a-page">
-    <PageHeader title="首页配置" desc="按前台区块维护文案与图片；改完点「保存本区块」，前台刷新即可看到">
+  <div class="a-page has-action-bar">
+    <PageHeader title="首页配置" desc="按前台区块维护文案与图片；改完点右下角「保存本区块」，前台刷新即可看到">
       <StatusTag v-if="!canEdit" tone="neutral">只读账号，无保存权限</StatusTag>
-      <button type="button" class="a-btn a-btn-secondary" @click="reload">重新加载</button>
     </PageHeader>
 
     <div class="a-stack">
       <p v-if="loadError" class="a-error-text" role="alert">{{ loadError }}</p>
+      <p v-if="saveSuccess" class="a-success-text ok" role="status">已保存，前台刷新即可看到</p>
+      <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
 
       <div class="block-tabs a-groove">
         <button
@@ -107,7 +108,7 @@
 
             <section v-if="activeBlock.factoryPick" class="field-group a-surface">
               <h3>选择首页展示的工厂图片（最多 4 张）</h3>
-              <p class="group-desc">图片本身在「图片管理 → 工厂图片」维护；这里只控制哪几张出现在首页，勾选后点下方「保存本区块」生效。</p>
+              <p class="group-desc">图片本身在「图片管理 → 工厂图片」维护；这里只控制哪几张出现在首页，勾选后点右下角「保存本区块」生效。</p>
               <div class="factory-list">
                 <label v-for="img in factoryImages" :key="img.id" class="factory-item">
                   <input
@@ -157,17 +158,6 @@
           <ExhibitionSlotsEditor />
         </section>
 
-        <div class="save-row">
-          <button
-            class="a-btn a-btn-primary btn-save"
-            :disabled="!canEdit || saving || !isDirty(activeBlock.key) || factoryOverLimit"
-            @click="saveBlock"
-          >
-            {{ saving ? '保存中…' : '保存本区块' }}
-          </button>
-          <span v-if="saveSuccess" class="ok">已保存，前台刷新即可看到</span>
-          <span v-if="saveError" class="a-error-text">{{ saveError }}</span>
-        </div>
       </template>
     </div>
 
@@ -179,6 +169,17 @@
       @cancel="cancelLeave"
       @confirm="confirmLeave"
     />
+
+    <AdminActionBar>
+      <button type="button" class="a-btn a-btn-secondary" @click="reload">重新加载</button>
+      <button
+        class="a-btn a-btn-primary btn-save"
+        :disabled="!canEdit || saving || !isDirty(activeBlock.key) || factoryOverLimit"
+        @click="saveBlock"
+      >
+        {{ saving ? '保存中…' : '保存本区块' }}
+      </button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -192,6 +193,7 @@ import BlockImageList from '../../components/Admin/BlockImageList.vue'
 import ExhibitionSlotsEditor from '../../components/Admin/ExhibitionSlotsEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 
 const blocks = HOME_BLOCKS
@@ -438,8 +440,7 @@ onBeforeUnmount(() => {
 .factory-count { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-muted); }
 .factory-count.warn { color: var(--red-text); }
 .a-empty-inline { grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--ink-muted); font-size: 12.5px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
-.save-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0 0; }
-.save-row .ok { color: var(--leaf-text); font-size: 12.5px; }
+
 .exhibition-embed { min-width: 0; }
 .images { min-width: 0; position: sticky; top: 0; }
 .image-placeholder { padding: 22px; color: var(--ink-muted); font-size: 12.5px; }

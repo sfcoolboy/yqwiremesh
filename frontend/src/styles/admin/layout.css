@@ -241,6 +241,9 @@
   .admin-shell .a-crumbs { display: none; }
   .admin-shell .a-user-meta { display: none; }
   .admin-shell .a-page { padding: 18px 16px 32px; }
+  .admin-shell .a-page.has-action-bar { padding-bottom: 0; }
+  .admin-shell .a-page.has-action-bar > .a-stack { padding-bottom: 16px; }
+  .admin-shell .a-sticky-actions { margin: 16px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .admin-shell .a-page-title { font-size: 22px; }
   .admin-shell .a-page-head { align-items: flex-start; }
   .admin-shell .a-search-form { padding: 14px 16px; }

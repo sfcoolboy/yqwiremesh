@@ -1,10 +1,7 @@
 ﻿<template>
-  <div class="a-page">
+  <div class="a-page has-action-bar">
     <PageHeader :title="`产品详情配置${categoryName ? ' · ' + categoryName : ''}`" desc="按分类配置产品详情页的工艺流程、包装运输与安装问答；该分类下所有产品共用。">
       <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回产品管理</button>
-      <button type="button" class="a-btn a-btn-primary" :disabled="saving || loading || !!uploadingKey" @click="save">
-        {{ saving ? '保存中…' : '保存配置' }}
-      </button>
     </PageHeader>
 
     <div class="a-stack">
@@ -123,6 +120,11 @@
       @cancel="cancelLeave"
       @confirm="confirmLeave"
     />
+    <AdminActionBar>
+      <button type="button" class="a-btn a-btn-primary" :disabled="saving || loading || !!uploadingKey" @click="save">
+        {{ saving ? '保存中…' : '保存配置' }}
+      </button>
+    </AdminActionBar>
   </div>
 </template>
 
@@ -131,6 +133,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../../api'
 import PageHeader from '../../components/Admin/PageHeader.vue'
+import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 import ImageActions from '../../components/Admin/ImageActions.vue'
