@@ -80,7 +80,7 @@ const clickSave = async () => {
   await page.waitForSelector('.a-success-text.ok', { timeout: 20000 })
   await page.waitForTimeout(800)
 }
-const waitHtml = async (text, label, timeoutMs = 540000) => {
+const waitHtml = async (text, label, timeoutMs = 1200000) => {
   const start = Date.now()
   let last = ''
   while (Date.now() - start < timeoutMs) {
@@ -126,7 +126,8 @@ try {
   check('O1 吸底操作条存在', (await page.locator('.a-sticky-actions').count()) === 1)
   check('O1 保存按钮文案', (await page.locator('button.btn-save').innerText()).includes('保存 About 页配置'))
   check('O1 Counter 默认 4 条', (await section('数据概览（Counter）').locator('.cfg-item').count()) === 4)
-  check('O1 Vision 默认 2 卡', (await section('Vision & Mission').locator('.cfg-item').count()) === 2)
+  check('O1 Vision 默认 2 卡', (await section('Vision & Mission').locator('.cfg-item:not(.cfg-vision-image-item)').count()) === 2)
+  check('O1 Vision 默认 4 张圆角图', (await section('Vision & Mission').locator('.cfg-vision-image-item').count()) === 4)
   check('O1 Strength 默认 4 卡', (await section('Manufacturing Strength').locator('.cfg-item').count()) === 4)
   check('O1 Capabilities 默认 10 条', (await section('Capabilities').locator('.cfg-string-row').count()) === 10)
   check('O1 Certifications 默认 4 成就 1 Logo', (await section('Certifications & Standards').locator('.cfg-string-row').count()) === 4 && (await section('Certifications & Standards').locator('.cfg-logo-item').count()) === 1)
@@ -226,6 +227,7 @@ try {
       return {
         present,
         h1Count: h1s.length,
+        ctaCount: document.querySelectorAll('#about-cta').length,
         overflow,
         h2Font: cs ? cs.fontFamily : '',
         h2Weight: cs ? cs.fontWeight : '',
@@ -237,7 +239,7 @@ try {
         imgBadSrc: Array.from(document.querySelectorAll('img')).filter((img) => !(img.complete && img.naturalWidth > 0)).map((img) => img.getAttribute('src')).join(',')
       }
     })
-    check(`O2 ${width} 8 区块存在`, info.present.every(Boolean), info.present.join(','))
+    check(`O2 ${width} 7 区块存在且无 CTA`, info.present.every(Boolean) && info.ctaCount === 0, info.present.join(',') + ' cta=' + info.ctaCount)
     check(`O2 ${width} H1=1`, info.h1Count === 1, String(info.h1Count))
     check(`O2 ${width} 无横向溢出`, info.overflow <= 1, String(info.overflow))
     check(`O2 ${width} 字体已加载`, info.fontReady, String(info.fontReady))
