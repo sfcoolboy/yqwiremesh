@@ -330,12 +330,14 @@ test('product detail uses two columns, hidden specs table and related products',
 test('news list is two-column with search and popular posts', async ({ page }) => {
   await mockPublicApi(page)
   await page.goto('/news')
-  await page.locator('.yq-news-card').first().waitFor()
+  await page.locator('.news-post-slide').first().waitFor()
 
-  await expect(page.locator('.news-side')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Popular Posts' })).toBeVisible()
-  await page.locator('.yq-search input').fill('factory')
-  await expect(page.locator('.yq-news-card')).toHaveCount(1)
+  await expect(page.locator('.news-hero-title')).toBeVisible()
+  await expect(page.locator('.news-post-right')).toBeVisible()
+  await expect(page.locator('.news-post-right .news-post-title')).toHaveText('Popular Posts')
+  await page.locator('.news-hero-search input').fill('factory')
+  await page.locator('.news-hero-search button').click()
+  await expect(page.locator('.news-post-slide')).toHaveCount(1)
 
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   expect(scroll).toBeLessThanOrEqual(1)

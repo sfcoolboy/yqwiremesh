@@ -46,6 +46,7 @@ const PAGES = [
   ['/admin/content/home', true, '首页配置'],
   ['/admin/page-config/about', true, 'About页配置'],
   ['/admin/page-config/contact', true, 'Contact页配置'],
+  ['/admin/page-config/news', true, 'News页配置'],
   ['/admin/settings', true, '其他页面文案'],
   ['/admin/email-settings', true, '邮件通知'],
   ['/admin/dashboard', false, '数据概览'],

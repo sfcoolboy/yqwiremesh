@@ -40,6 +40,18 @@
               <span class="a-field-label">状态</span>
               <input :value="form.status === 'PUBLISHED' ? '已发布' : (form.publishedAt ? '已下线' : '草稿')" class="a-input" disabled />
             </label>
+            <label class="a-field hot-check-field">
+              <span class="a-field-label">设为热点</span>
+              <span class="hot-check-row">
+                <input v-model="form.isHot" type="checkbox" class="a-checkbox" :disabled="!canEdit" />
+                <span class="hot-check-text">在 News 页 Popular Posts 中展示</span>
+              </span>
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">热点排序</span>
+              <input v-model="form.hotSort" class="a-input" type="number" min="0" step="1" :disabled="!canEdit" />
+              <small class="a-field-hint">热点用于 News 页 Popular Posts，值越小越靠前；相同排序按发布时间倒序。仅 news.edit 权限可修改。</small>
+            </label>
           </div>
         </Panel>
 
@@ -100,9 +112,11 @@ import PageHeader from '../../components/Admin/PageHeader.vue'
 import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
+import { hasPermission } from '../../utils/auth'
 
 const route = useRoute()
 const router = useRouter()
+const canEdit = computed(() => hasPermission('news.edit'))
 const isEdit = computed(() => route.params.id !== undefined)
 const loading = ref(true)
 const saving = ref(false)
@@ -136,6 +150,8 @@ const form = ref({
   publishDate: '',
   coverImageUrl: '',
   content: '',
+  isHot: false,
+  hotSort: 0 as number | string,
 })
 
 const editorRef = ref<{ insertImage: (url: string) => void } | null>(null)
@@ -166,11 +182,13 @@ async function load() {
         publishDate: news.publishDate ? String(news.publishDate).slice(0, 10) : today(),
         coverImageUrl: news.coverImageUrl || '',
         content: news.content || '',
+        isHot: Boolean(news.isHot),
+        hotSort: Number.isFinite(Number(news.hotSort)) ? Number(news.hotSort) : 0,
       }
     } else {
       form.value = {
         title: '', status: 'DRAFT', publishedAt: '', summary: '', category: categories.value[0]?.nameEn || '',
-        source: '', author: '', publishDate: today(), coverImageUrl: '', content: '',
+        source: '', author: '', publishDate: today(), coverImageUrl: '', content: '', isHot: false, hotSort: 0,
       }
     }
   } catch (err: any) {
@@ -261,10 +279,22 @@ async function save(status: 'DRAFT' | 'PUBLISHED') {
     saveError.value = '请填写新闻标题'
     return
   }
+  const hotSortRaw = String(form.value.hotSort ?? '').trim()
+  const hotSortNum = Number(hotSortRaw)
+  if (!hotSortRaw) {
+    saveError.value = '请填写热点排序（非负整数，默认 0）'
+    return
+  }
+  if (!Number.isInteger(hotSortNum) || hotSortNum < 0) {
+    saveError.value = '热点排序必须为非负整数'
+    return
+  }
   saving.value = true
   try {
     const payload = {
       ...form.value,
+      isHot: Boolean(form.value.isHot),
+      hotSort: hotSortNum,
       status,
       publishDate: (form.value.publishDate || today()) + 'T00:00:00',
     }
@@ -354,6 +384,8 @@ onBeforeUnmount(() => {
 .cover-preview { width: 260px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line); display: block; margin-top: 10px; }
 
 .save-error { color: var(--red); background: var(--red-soft); border: 1px solid #f0c8c6; border-radius: var(--r-sm); padding: 10px 12px; font-size: 12.5px; }
+.hot-check-row { display: flex; align-items: center; gap: 8px; height: 36px; }
+.hot-check-text { font-size: 12.5px; color: var(--ink-muted); }
 .a-form-grid .is-wide { grid-column: 1 / -1; }
 .spec-table { width: 100%; border-collapse: collapse; }
 .spec-table th { text-align: left; padding: 8px 10px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); border-bottom: 1px solid var(--line-strong); }

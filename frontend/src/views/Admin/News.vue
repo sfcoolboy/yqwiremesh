@@ -26,6 +26,8 @@
                 <th>分类</th>
                 <th>发布时间</th>
                 <th>状态</th>
+                <th>热点</th>
+                <th>热点排序</th>
                 <th class="col-actions">操作</th>
               </tr>
             </thead>
@@ -41,6 +43,32 @@
                 <td>{{ categoryLabel(n.category) }}</td>
                 <td class="mono">{{ formatDate(n.publishDate) }}</td>
                 <td><StatusTag :tone="contentStateTone(n)">{{ contentStateLabel(n) }}</StatusTag></td>
+                <td>
+                  <div class="hot-cell">
+                    <StatusTag :tone="n.isHot ? 'ok' : 'neutral'">{{ n.isHot ? '热点' : '普通' }}</StatusTag>
+                    <button
+                      v-if="canEdit"
+                      type="button"
+                      class="a-btn a-btn-text a-btn-sm hot-toggle"
+                      :disabled="hotSavingId === n.id"
+                      @click="toggleHot(n)"
+                    >{{ n.isHot ? '取消热点' : '设为热点' }}</button>
+                  </div>
+                </td>
+                <td>
+                  <input
+                    v-if="canEdit"
+                    class="a-input hot-sort-input"
+                    type="number"
+                    min="0"
+                    step="1"
+                    :value="n.hotSort ?? 0"
+                    :disabled="hotSavingId === n.id"
+                    aria-label="热点排序"
+                    @change="onHotSortChange(n, $event)"
+                  />
+                  <span v-else class="hot-sort-text">{{ n.hotSort ?? 0 }}</span>
+                </td>
                 <td class="col-actions">
                   <div class="a-row-actions">
                     <button v-if="canView" type="button" class="a-btn a-btn-text" @click="openView(n)">查看</button>
@@ -51,7 +79,7 @@
                 </td>
               </tr>
               <tr v-if="!news.length">
-                <td colspan="5"><EmptyState title="暂无新闻" desc="点右下角「添加新闻」开始" /></td>
+                <td colspan="7"><EmptyState title="暂无新闻" desc="点右下角「添加新闻」开始" /></td>
               </tr>
             </tbody>
           </table>
@@ -128,6 +156,7 @@ const offlineTarget = ref<any>(null)
 const offlineLoading = ref(false)
 const pageError = ref('')
 const pageNotice = ref('')
+const hotSavingId = ref<number | null>(null)
 const offlineMessage = computed(() => {
   const title = offlineTarget.value?.title || ''
   return `确定下线新闻「${title}」吗？下线后前台新闻列表与详情页将不再展示；正文和封面会保留；网站约 2–10 分钟后更新。你仍可随时重新发布。`
@@ -139,6 +168,8 @@ const viewFields = computed(() => {
   return [
     { label: '标题', value: n.title },
     { label: '状态', value: contentStateLabel(n) },
+    { label: '热点', value: n.isHot ? '是' : '否' },
+    { label: '热点排序', value: String(n.hotSort ?? 0) },
     { label: '作者', value: n.author || '' },
     { label: '分类', value: categoryLabel(n.category) },
     { label: '发布日期', value: formatDate(n.publishDate) },
@@ -215,6 +246,49 @@ async function confirmOffline() {
   }
 }
 
+async function toggleHot(n: any) {
+  if (!canEdit.value || hotSavingId.value !== null) return
+  pageError.value = ''
+  pageNotice.value = ''
+  hotSavingId.value = n.id
+  try {
+    const nextHot = !n.isHot
+    await api.news.update(n.id, { isHot: nextHot, hotSort: Number(n.hotSort ?? 0) })
+    await load()
+    pageNotice.value = (nextHot ? '已设为热点' : '已取消热点') + '。网站将在约 2-10 分钟内自动更新。'
+  } catch (err: any) {
+    pageError.value = '热点操作失败: ' + (err?.message || '未知错误')
+    await load().catch(() => {})
+  } finally {
+    hotSavingId.value = null
+  }
+}
+
+async function onHotSortChange(n: any, event: Event) {
+  if (!canEdit.value || hotSavingId.value !== null) return
+  const input = event.target as HTMLInputElement
+  const raw = String(input.value || '').trim()
+  const value = Number(raw)
+  pageError.value = ''
+  pageNotice.value = ''
+  if (!raw || !Number.isInteger(value) || value < 0) {
+    pageError.value = '热点排序必须为非负整数'
+    input.value = String(n.hotSort ?? 0)
+    return
+  }
+  hotSavingId.value = n.id
+  try {
+    await api.news.update(n.id, { isHot: Boolean(n.isHot), hotSort: value })
+    await load()
+    pageNotice.value = '热点排序已保存。网站将在约 2-10 分钟内自动更新。'
+  } catch (err: any) {
+    pageError.value = '热点排序保存失败: ' + (err?.message || '未知错误')
+    await load().catch(() => {})
+  } finally {
+    hotSavingId.value = null
+  }
+}
+
 function requestDelete(n: any) {
   deleteTarget.value = n
 }
@@ -253,4 +327,8 @@ onMounted(async () => {
 .news-title { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .news-thumb { width: 64px; height: 40px; border-radius: var(--r-xs); background-size: cover; background-position: center; border: 1px solid var(--line); flex: none; }
 .news-thumb.is-blank { background: var(--groove-bg); }
+.hot-cell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.hot-toggle { padding-left: 0; padding-right: 0; }
+.hot-sort-input { width: 82px; height: 30px; padding: 0 8px; font-size: 12.5px; text-align: center; }
+.hot-sort-text { font-family: var(--font-mono); color: var(--ink-muted); }
 </style>

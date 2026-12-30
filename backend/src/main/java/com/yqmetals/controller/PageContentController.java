@@ -52,6 +52,13 @@ public class PageContentController {
             "about.page.capabilities.image", "about.page.capabilities.title", "about.page.capabilities.desc", "about.page.capabilities.items",
             "about.page.certifications.image", "about.page.certifications.title", "about.page.certifications.items", "about.page.certifications.logos",
             "seo.about.title", "seo.about.description");
+    private static final Set<String> NEWS_PAGE_KEYS = keys(
+            "news.page.hero.image", "news.page.detail.image", "news.page.hero.title", "news.page.hero.desc",
+            "news.page.search.placeholder", "news.page.search.buttonLabel",
+            "news.page.recent.title", "news.page.popular.title",
+            "news.page.filter.allLabel", "news.page.filter.submitLabel",
+            "news.page.empty", "news.page.popular.empty",
+            "seo.news.title", "seo.news.description");
     private static final int MAX_ABOUT_COUNTER_ITEMS = 4;
     private static final int MAX_ABOUT_VISION_ITEMS = 2;
     private static final int MAX_ABOUT_VISION_IMAGES = 4;
@@ -186,6 +193,56 @@ public class PageContentController {
             rebuildService.enqueue("SETTING", "更新Contact页配置", getUsername());
         }
         return getContact();
+    }
+
+    @GetMapping("/news")
+    public Map<String, String> getNewsPage() {
+        return readKeys(NEWS_PAGE_KEYS);
+    }
+
+    @PutMapping("/news")
+    @PreAuthorize("hasAuthority('settings.edit')")
+    public Map<String, String> saveNewsPage(@RequestBody Map<String, String> body,
+                                            HttpServletRequest request) {
+        List<String> unknown = new ArrayList<>();
+        for (String key : body.keySet()) {
+            if (!NEWS_PAGE_KEYS.contains(key)) {
+                unknown.add(key);
+            }
+        }
+        if (!unknown.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "不允许修改的字段：" + String.join("、", unknown));
+        }
+        Map<String, String> before = settingService.getAll();
+        List<String> changed = new ArrayList<>();
+        body.forEach((key, value) -> {
+            String normalized = value == null ? "" : value.trim();
+            if (key.endsWith(".image")) {
+                if (normalized.length() > 500) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片地址过长");
+                }
+            } else if (normalized.length() > 2000) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "字段内容过长：" + key);
+            }
+            if (!Objects.equals(before.get(key), normalized)) {
+                changed.add(key);
+            }
+            settingService.save(key, normalized);
+        });
+        String action = changed.isEmpty() ? "更新News页配置（无变化）" : "更新News页配置";
+        String detail = changed.isEmpty()
+                ? "News页配置保存，内容无变化"
+                : "News页配置修改 " + changed.size() + " 项：" + preview(changed);
+        try {
+            auditLogService.record(getUsername(), action, "page-content:news", detail,
+                    AuditLogInterceptor.clientIp(request), request.getHeader("User-Agent"), true);
+        } catch (Exception ignored) {
+        }
+        if (!changed.isEmpty()) {
+            rebuildService.enqueue("SETTING", "更新News页配置", getUsername());
+        }
+        return getNewsPage();
     }
 
     @GetMapping("/about")

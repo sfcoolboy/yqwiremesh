@@ -85,15 +85,15 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1000)
   check('页面文案 1 个 h1', await page.locator('h1').count() === 1)
-  check('页面文案 7 个页签', await page.locator('.copy-tab').count() === 7)
+  check('页面文案 6 个页签', await page.locator('.copy-tab').count() === 6)
   let tabFieldsOk = 0
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 6; i++) {
     await page.locator('.copy-tab').nth(i).click()
     await page.waitForTimeout(400)
     const fields = await page.locator('.a-panel .a-field').count()
     if (fields > 0) tabFieldsOk++
   }
-  check('7 个页签均有字段', tabFieldsOk === 7, `${tabFieldsOk}/7`)
+  check('6 个页签均有字段', tabFieldsOk === 6, `${tabFieldsOk}/6`)
 
   await page.locator('.copy-tab').first().click()
   await page.waitForTimeout(400)

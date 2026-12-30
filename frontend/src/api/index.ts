@@ -344,6 +344,9 @@ export const api = {
       getAbout: () => request('/admin/page-content/about'),
       saveAbout: (data: Record<string, string>) =>
         request('/admin/page-content/about', { method: 'PUT', body: JSON.stringify(data) }),
+      getNewsPage: () => request('/admin/page-content/news'),
+      saveNewsPage: (data: Record<string, string>) =>
+        request('/admin/page-content/news', { method: 'PUT', body: JSON.stringify(data) }),
   },
   emailSettings: {
     get: () => request('/admin/email-settings'),

@@ -186,7 +186,13 @@ public class PublicSettingController {
             // 首页区块显示开关
             "home.block.hero.visible", "home.block.stats.visible", "home.block.featured.visible",
             "home.block.applications.visible", "home.block.about.visible", "home.block.news.visible",
-            "home.block.factory.visible", "home.block.partners.visible"
+            "home.block.factory.visible", "home.block.partners.visible",
+            // News 页结构化配置
+            "news.page.hero.image", "news.page.detail.image", "news.page.hero.title", "news.page.hero.desc",
+            "news.page.search.placeholder", "news.page.search.buttonLabel",
+            "news.page.recent.title", "news.page.popular.title",
+            "news.page.filter.allLabel", "news.page.filter.submitLabel",
+            "news.page.empty", "news.page.popular.empty"
     );
 
     private final SettingService settingService;

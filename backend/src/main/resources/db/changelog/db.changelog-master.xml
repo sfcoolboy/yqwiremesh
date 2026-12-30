@@ -1103,4 +1103,18 @@
             WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code = 'category.detailConfig'
         </sql>
     </changeSet>
+    <!-- REQ-50：News 页热点字段与排序。 -->
+    <changeSet id="036-news-hot-fields" author="yqmetals">
+        <addColumn tableName="news">
+            <column name="is_hot" type="TINYINT(1)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="hot_sort" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <sql>
+            CREATE INDEX idx_news_hot_sort ON news (is_hot, hot_sort, publish_date)
+        </sql>
+    </changeSet>
 </databaseChangeLog>

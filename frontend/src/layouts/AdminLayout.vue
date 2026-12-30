@@ -146,6 +146,7 @@ const GROUP_OF: Record<string, string> = {
   '/admin/content/home': '页面',
   '/admin/page-config/about': '页面',
   '/admin/page-config/contact': '页面',
+  '/admin/page-config/news': '页面',
   '/admin/faq': '页面',
   '/admin/settings': '页面',
   '/admin/navigation': '页面',

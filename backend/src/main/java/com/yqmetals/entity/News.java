@@ -33,6 +33,8 @@ public class News {
     private LocalDateTime publishedAt;
     private Boolean homeFeatured;
     private Integer homeSort;
+    private Boolean isHot;
+    private Integer hotSort;
 }
 
 

@@ -278,40 +278,6 @@ const tabs: CopyTab[] = [
     ],
   },
   {
-    key: 'news',
-    label: '新闻页文案',
-    seo: [
-      f('seo.news.title', 'SEO 标题', 'News & Insights | Industry Updates - YQ Wire Mesh'),
-      f('seo.news.description', 'SEO 描述', 'Latest company news, industry trends, and exhibition highlights from Anping Yuanquan Metals.', 'textarea', '', 3),
-    ],
-    cards: [
-      {
-        title: '新闻列表页',
-        fields: [
-          f('news.hero.kicker', '页面徽章', 'Latest Information'),
-          f('news.hero.title', '页面标题', 'News & Insights'),
-          f('news.hero.desc', '页面介绍', 'Company updates, industry trends, and exhibition highlights.', 'textarea'),
-          f('news.empty', '空状态', 'No news articles found.'),
-          f('news.all', '全部分类标签', 'All'),
-          f('news.search.title', '搜索标题', 'Search'),
-          f('news.search.placeholder', '搜索占位', 'Search news...'),
-          f('news.popular.title', '热门文章标题', 'Popular Posts'),
-          f('news.popular.empty', '热门文章空状态', 'No posts yet.'),
-        ],
-      },
-      {
-        title: '新闻详情页',
-        fields: [
-          f('newsDetail.title', '详情页兜底标题', 'News'),
-          f('newsDetail.back', '返回文字', '← Back to News'),
-          f('newsDetail.related', '相关新闻标题', 'Related News'),
-          f('newsDetail.sourcePrefix', '来源前缀', 'Source:'),
-          f('newsDetail.authorPrefix', '作者前缀', 'By'),
-        ],
-      },
-    ],
-  },
-  {
     key: 'faq',
     label: 'FAQ 页文案',
     seo: [
