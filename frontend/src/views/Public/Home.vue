@@ -1,9 +1,10 @@
 ﻿<template>
   <div class="yq-main" :style="homeStyleVars">
     <PublicHeader />
+    <h1 v-if="!showBlock('hero')" class="home-sr-only">{{ heroTitle }}</h1>
 
     <!-- Hero -->
-    <section class="hero" @mouseenter="pauseHero" @mouseleave="resumeHero">
+    <section v-if="showBlock('hero')" class="hero" @mouseenter="pauseHero" @mouseleave="resumeHero">
       <div
         v-for="(slide, index) in slides"
         v-show="index === currentSlide"
@@ -34,7 +35,7 @@
     </section>
 
     <!-- Stats -->
-    <section class="stats-band">
+    <section v-if="showBlock('stats')" class="stats-band">
       <div class="stats-wrap">
         <ul class="stats-grid">
           <li v-for="item in stats" :key="item.label" class="stat-card">
@@ -48,7 +49,7 @@
     </section>
 
     <!-- Featured -->
-    <section class="yq-band-lg featured-band">
+    <section v-if="showBlock('featured')" class="yq-band-lg featured-band">
       <div class="featured-inner">
         <div class="featured-grid">
           <RouterLink
@@ -70,7 +71,7 @@
     </section>
 
     <!-- Industry Applications -->
-    <section class="applications-band">
+    <section v-if="showBlock('applications')" class="applications-band">
       <div class="section-heading">
         <h2>{{ s('home.applications.title', 'Industry Applications') }}</h2>
         <p v-if="s('home.applications.subtitle', '')">{{ s('home.applications.subtitle', '') }}</p>
@@ -87,7 +88,7 @@
     </section>
 
     <!-- About -->
-    <section class="about-band">
+    <section v-if="showBlock('about')" class="about-band">
       <div class="about-wrap">
         <div class="about-inner" :style="aboutImage ? { backgroundImage: `url(${aboutImage})` } : {}">
           <div class="about-copy">
@@ -103,7 +104,7 @@
     </section>
 
     <!-- Exhibitions -->
-    <section class="yq-band-lg news-band">
+    <section v-if="showBlock('news')" class="yq-band-lg news-band">
       <div class="news-inner">
         <div class="section-heading">
           <h2>{{ s('home.exhibitions.title', 'Exhibitions') }}</h2>
@@ -114,7 +115,7 @@
     </section>
 
     <!-- Factory Display -->
-    <section class="yq-band-lg factory-band">
+    <section v-if="showBlock('factory')" class="yq-band-lg factory-band">
       <div class="factory-inner">
         <div class="section-heading">
           <h2>{{ s('home.factory.title', 'Factory Display') }}</h2>
@@ -132,7 +133,7 @@
     </section>
 
     <!-- News (competitor "Where are we?" grid) -->
-    <section class="yq-band-lg home-news-band">
+    <section v-if="showBlock('news')" class="yq-band-lg home-news-band">
       <div class="home-news-inner">
         <div class="section-heading">
           <h2>{{ s('home.news.title', 'News & Insights') }}</h2>
@@ -143,7 +144,7 @@
     </section>
 
     <!-- Partners -->
-    <section v-if="partners.length" class="yq-band partners-band">
+    <section v-if="showBlock('partners') && partners.length" class="yq-band partners-band">
       <div class="yq-container">
         <div class="section-heading">
           <h2>{{ s('home.partners.title', 'Our Partners') }}</h2>
@@ -178,6 +179,7 @@ import HomeNewsTabs from '../../components/HomeNewsTabs.vue'
 import HomeNewsGrid, { type HomeNewsCard } from '../../components/HomeNewsGrid.vue'
 import { breadcrumb, organization } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
+import { HOME_VISIBLE_KEYS } from '../../composables/homeContentBlocks'
 import { api } from '../../api'
 
 interface HomeNewsTab {
@@ -305,6 +307,10 @@ function formatCardDate(value: string): string {
 }
 
 const s = (key: string, fallback: string) => settings.value[key] || fallback
+function showBlock(key: keyof typeof HOME_VISIBLE_KEYS): boolean {
+  const value = settings.value[HOME_VISIBLE_KEYS[key]]
+  return value === undefined || value === '' || value === 'true'
+}
 
 function hexToRgb(hex: string): string {
   const value = (hex || '').trim().replace('#', '')
@@ -542,6 +548,17 @@ useHead({
 </script>
 
 <style scoped>
+.home-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 .media-placeholder { width: 100%; height: 100%; background: var(--color-bg-card); }
 
 /* Hero */

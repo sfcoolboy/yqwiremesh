@@ -24,7 +24,19 @@
       </div>
 
       <section v-for="group in groups" :key="group.title" class="field-group a-surface">
-        <h3>{{ group.title }}</h3>
+        <div class="group-head">
+          <h3>{{ group.title }}</h3>
+          <label v-if="group.visibleKey" class="group-visible-switch" :class="{ disabled: !canEdit }">
+            <input
+              v-model="forms[group.visibleKey]"
+              type="checkbox"
+              true-value="true"
+              false-value="false"
+              :disabled="!canEdit"
+            />
+            前台显示
+          </label>
+        </div>
         <p v-if="group.desc" class="group-desc">{{ group.desc }}</p>
 
         <div class="a-form-grid">
@@ -211,6 +223,7 @@ const pendingLeave = ref<string | null>(null)
 function payloadSnapshot(): string {
   const fieldValues: Record<string, string> = {}
   for (const group of groups) {
+    if (group.visibleKey) fieldValues[group.visibleKey] = forms[group.visibleKey] ?? 'true'
     for (const field of group.fields) fieldValues[field.key] = forms[field.key] ?? ''
   }
   return JSON.stringify({ fieldValues, items: serializeProtectingItems(protectingItems.value) })
@@ -242,6 +255,10 @@ async function load(): Promise<void> {
     ])
     const defaults = contactDefaults()
     for (const group of groups) {
+      if (group.visibleKey) {
+        const visibleValue = (data as Record<string, string>)[group.visibleKey]
+        forms[group.visibleKey] = visibleValue === 'false' ? 'false' : 'true'
+      }
       for (const field of group.fields) {
         const value = (data as Record<string, string>)[field.key]
         forms[field.key] = value !== undefined ? value : defaults[field.key]
@@ -354,12 +371,17 @@ async function save(): Promise<void> {
   try {
     const payload: Record<string, string> = {}
     for (const group of groups) {
+      if (group.visibleKey) payload[group.visibleKey] = forms[group.visibleKey] === 'false' ? 'false' : 'true'
       for (const field of group.fields) payload[field.key] = forms[field.key] ?? ''
     }
     payload[CONTACT_PROTECTING_KEY] = serializeProtectingItems(protectingItems.value)
     const saved = await api.pageContent.saveContact(payload)
     const savedMap = (saved || {}) as Record<string, string>
     for (const group of groups) {
+      if (group.visibleKey) {
+        const visibleValue = savedMap[group.visibleKey]
+        forms[group.visibleKey] = visibleValue === 'false' ? 'false' : 'true'
+      }
       for (const field of group.fields) {
         const value = savedMap[field.key]
         forms[field.key] = value !== undefined ? value : (forms[field.key] ?? '')
@@ -422,6 +444,9 @@ onBeforeUnmount(() => {
 .contact-company-title { color: var(--ink); font-weight: 600; }
 .field-group { padding: 18px; }
 .field-group h3 { margin: 0 0 4px; font-size: 14px; }
+.group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.group-visible-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.group-visible-switch.disabled { opacity: .55; cursor: not-allowed; }
 .group-desc { margin: 0 0 12px; color: var(--ink-muted); font-size: 12.5px; line-height: 1.55; }
 .field-group .a-field { margin-bottom: 0; }
 .reset-field { margin-top: 6px; }

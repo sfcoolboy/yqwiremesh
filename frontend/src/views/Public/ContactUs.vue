@@ -2,7 +2,9 @@
   <div class="yq-main contact-us-page">
     <PublicHeader />
 
-    <section class="contact-banner">
+    <h1 v-if="!showBanner" class="contact-sr-only">{{ title }}</h1>
+
+    <section v-if="showBanner" class="contact-banner">
       <img class="banner-bg" :src="bannerImage" alt="" />
       <div class="contact-banner-inner">
         <div class="banner-copy">
@@ -30,10 +32,10 @@
       </ol>
     </nav>
 
-    <section class="contact-form-section">
+    <section v-if="showDirect || showForm" class="contact-form-section">
       <h2 class="contact-title">Contact Us</h2>
       <div class="contact-wrap">
-        <aside class="contact-info">
+        <aside v-if="showDirect" class="contact-info">
           <div class="title-bar">
             <span class="tit-sub"><i></i>{{ directSubtitle }}</span>
             <h2 class="title">{{ directTitle }}</h2>
@@ -84,7 +86,7 @@
           </div>
         </aside>
 
-        <div class="contact-right">
+        <div v-if="showForm" class="contact-right">
           <div class="title-bar">
             <span class="tit-sub"><i></i>{{ formSubtitle }}</span>
             <h2 class="title">{{ formTitle }}</h2>
@@ -131,7 +133,7 @@
       </div>
     </section>
 
-    <section class="page_project">
+    <section v-if="showProtecting" class="page_project">
       <div class="project-wrap">
         <div class="project-inner">
           <h2 class="project-title">{{ protectingTitle }}</h2>
@@ -167,6 +169,7 @@ import { breadcrumb } from '../../composables/useMeta'
 import { useSsrData } from '../../composables/useSsrData'
 import {
   CONTACT_PROTECTING_KEY,
+  CONTACT_VISIBLE_KEYS,
   DEFAULT_PROTECTING_ICONS,
   parseProtectingItems,
 } from '../../composables/contactPageConfig'
@@ -190,6 +193,14 @@ const { data: settings } = useSsrData<Record<string, string>>(
 
 const route = useRoute()
 const s = (key: string, fallback: string) => settings.value[key] || fallback
+const visible = (key: string): boolean => {
+  const value = settings.value[key]
+  return value === undefined || value === '' || value === 'true'
+}
+const showBanner = computed(() => visible(CONTACT_VISIBLE_KEYS.banner))
+const showDirect = computed(() => visible(CONTACT_VISIBLE_KEYS.direct))
+const showForm = computed(() => visible(CONTACT_VISIBLE_KEYS.form))
+const showProtecting = computed(() => visible(CONTACT_VISIBLE_KEYS.protecting))
 const pick = (...keys: string[]): string => {
   for (const key of keys) {
     const value = settings.value[key]
@@ -342,6 +353,17 @@ useHead({
 
 <style scoped>
 .contact-us-page { overflow-x: clip; font-family: var(--font-sans); }
+.contact-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .contact-banner { position: relative; height: 540px; overflow: hidden; background: #002856; color: #fff; }
 .contact-banner::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(0, 40, 86, .94) 0%, rgba(0, 40, 86, .82) 30%, rgba(0, 40, 86, .32) 58%, rgba(0, 40, 86, .08) 100%); pointer-events: none; }

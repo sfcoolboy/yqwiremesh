@@ -38,7 +38,7 @@ public class CategoryDetailConfigController {
     }
 
     @GetMapping("/{id}/detail-config")
-    @PreAuthorize("hasAuthority('product.view')")
+    @PreAuthorize("hasAuthority('category.detailConfig')")
     public ResponseEntity<?> getConfig(@PathVariable Long id) {
         Category category = categoryService.getById(id);
         if (category == null) {
@@ -50,11 +50,14 @@ public class CategoryDetailConfigController {
         result.put("processSteps", parseList(category.getProcessSteps()));
         result.put("packingItems", parseList(category.getPackingItems()));
         result.put("installationFaqs", parseList(category.getInstallationFaqs()));
+        result.put("processEnabled", category.getProcessEnabled() == null || category.getProcessEnabled());
+        result.put("packingEnabled", category.getPackingEnabled() == null || category.getPackingEnabled());
+        result.put("installationEnabled", category.getInstallationEnabled() == null || category.getInstallationEnabled());
         return ResponseEntity.ok(result);
     }
 
     @PutMapping("/{id}/detail-config")
-    @PreAuthorize("hasAuthority('product.edit')")
+    @PreAuthorize("hasAuthority('category.detailConfig')")
     public ResponseEntity<?> saveConfig(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         Category category = categoryService.getById(id);
         if (category == null) {
@@ -74,10 +77,16 @@ public class CategoryDetailConfigController {
         String error = validateMediaItems(processSteps, "工艺流程", 6);
         if (error == null) error = validateMediaItems(packingItems, "包装运输", 6);
         if (error == null) error = validateFaqs(faqs);
+        if (error == null) error = validateEnabled(body, "processEnabled", "工艺流程显示开关");
+        if (error == null) error = validateEnabled(body, "packingEnabled", "包装运输显示开关");
+        if (error == null) error = validateEnabled(body, "installationEnabled", "安装问答显示开关");
         if (error != null) {
             return ResponseEntity.badRequest().body(Map.of("error", error));
         }
 
+        boolean processEnabled = readEnabled(body, "processEnabled");
+        boolean packingEnabled = readEnabled(body, "packingEnabled");
+        boolean installationEnabled = readEnabled(body, "installationEnabled");
         try {
             category.setProcessSteps(objectMapper.writeValueAsString(processSteps));
             category.setPackingItems(objectMapper.writeValueAsString(packingItems));
@@ -85,6 +94,9 @@ public class CategoryDetailConfigController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", "配置内容不合法"));
         }
+        category.setProcessEnabled(processEnabled);
+        category.setPackingEnabled(packingEnabled);
+        category.setInstallationEnabled(installationEnabled);
         categoryService.updateById(category);
         rebuildService.enqueue("CATEGORY", "更新产品详情配置 " + category.getNameEn(), null);
 
@@ -93,7 +105,25 @@ public class CategoryDetailConfigController {
         result.put("processSteps", processSteps);
         result.put("packingItems", packingItems);
         result.put("installationFaqs", faqs);
+        result.put("processEnabled", processEnabled);
+        result.put("packingEnabled", packingEnabled);
+        result.put("installationEnabled", installationEnabled);
         return ResponseEntity.ok(result);
+    }
+
+    private String validateEnabled(Map<String, Object> body, String key, String label) {
+        if (!body.containsKey(key)) return null;
+        Object value = body.get(key);
+        if (!(value instanceof Boolean)) {
+            return label + "必须为 true 或 false";
+        }
+        return null;
+    }
+
+    private boolean readEnabled(Map<String, Object> body, String key) {
+        if (!body.containsKey(key)) return true;
+        Object value = body.get(key);
+        return value instanceof Boolean && (Boolean) value;
     }
 
     private List<Map<String, Object>> readItems(Object raw) {

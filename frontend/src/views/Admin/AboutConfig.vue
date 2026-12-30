@@ -27,7 +27,19 @@
       </div>
 
       <section v-for="group in groups" :key="group.key" class="field-group a-surface">
-        <h3>{{ group.title }}</h3>
+        <div class="group-head">
+          <h3>{{ group.title }}</h3>
+          <label v-if="group.visibleKey" class="group-visible-switch" :class="{ disabled: !canEdit }">
+            <input
+              v-model="forms[group.visibleKey]"
+              type="checkbox"
+              true-value="true"
+              false-value="false"
+              :disabled="!canEdit"
+            />
+            前台显示
+          </label>
+        </div>
         <p v-if="group.desc" class="group-desc">{{ group.desc }}</p>
 
         <div class="a-form-grid">
@@ -165,6 +177,54 @@
                 <span class="a-field-label">卡片正文</span>
                 <textarea v-model="item.desc" class="a-textarea" rows="3" placeholder="卡片正文" maxlength="600" :disabled="!canEdit" />
               </label>
+            </div>
+          </div>
+          <div class="cfg-subhead">
+            <div>
+              <h4>左侧圆角图片（{{ visionImages.length }}/{{ ABOUT_MAX_VISION_IMAGES }}）</h4>
+              <p class="group-desc">前台桌面为左侧 2×2 共 4 张圆角图（约 1.1:1、圆角 18px），移动端 2×2 在文字上方；可上传或填 URL，最多 4 张，建议 800×720 左右。</p>
+            </div>
+            <button
+              type="button"
+              class="a-btn a-btn-secondary a-btn-sm"
+              :disabled="!canEdit || visionImages.length >= ABOUT_MAX_VISION_IMAGES"
+              @click="addVisionImage"
+            >新增图片</button>
+          </div>
+          <div v-for="(item, index) in visionImages" :key="'vimg-' + index" class="cfg-item cfg-vision-image-item">
+            <div class="cfg-item-top">
+              <span class="cfg-number">{{ String(index + 1).padStart(2, '0') }}</span>
+              <div class="cfg-order">
+                <button type="button" class="a-btn a-btn-text a-btn-sm" :disabled="!canEdit || index === 0" @click="moveVisionImage(index, -1)">上移</button>
+                <button type="button" class="a-btn a-btn-text a-btn-sm" :disabled="!canEdit || index === visionImages.length - 1" @click="moveVisionImage(index, 1)">下移</button>
+                <button type="button" class="a-btn a-btn-text a-btn-sm danger" :disabled="!canEdit || visionImages.length <= 1" @click="removeVisionImage(index)">删除</button>
+              </div>
+            </div>
+            <div class="cfg-vision-image-row">
+              <div class="cfg-card-preview">
+                <img :src="item.image || fallbackVisionImage(index)" alt="Vision 圆角图预览" />
+              </div>
+              <div class="cfg-vision-image-fields">
+                <input
+                  v-model="item.image"
+                  class="a-input"
+                  type="text"
+                  placeholder="/images/about/factory-workshop-1.jpg"
+                  :disabled="!canEdit"
+                />
+                <div class="image-buttons">
+                  <label class="a-btn a-btn-secondary a-btn-sm upload-btn" :class="{ disabled: !canEdit || uploadingVisionImageIndex === index }">
+                    {{ uploadingVisionImageIndex === index ? '上传中…' : '上传图片' }}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      :disabled="!canEdit || uploadingVisionImageIndex === index"
+                      @change="(event) => onVisionImageSelect(event, index)"
+                    />
+                  </label>
+                  <button type="button" class="a-btn a-btn-text a-btn-sm" :disabled="!canEdit" @click="resetVisionImage(index)">恢复默认</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -362,17 +422,22 @@ import {
   ABOUT_MAX_STRENGTH_ITEMS,
   ABOUT_MAX_VISION_ITEMS,
   ABOUT_STRENGTH_KEY,
+  ABOUT_VISION_IMAGES_KEY,
   ABOUT_VISION_KEY,
+  ABOUT_MAX_VISION_IMAGES,
   ABOUT_HERO_IMAGE,
   aboutDefaults,
   aboutFallbackStrengthImage,
+  aboutFallbackVisionImage,
   parseCapabilitiesItems,
   parseCertItems,
   parseCounterItems,
   parseLogos,
   parseStrengthItems,
+  parseVisionImages,
   parseVisionItems,
   serializeCounterItems,
+  serializeVisionImages,
   serializeLogos,
   serializeStrengthItems,
   serializeStringItems,
@@ -380,6 +445,7 @@ import {
   type AboutCounterItem,
   type AboutLogoItem,
   type AboutStrengthItem,
+  type AboutVisionImageItem,
   type AboutVisionItem,
 } from '../../composables/aboutPageConfig'
 import { hasPermission } from '../../utils/auth'
@@ -395,6 +461,7 @@ const canEdit = computed(() => hasPermission('settings.edit'))
 const forms = reactive<Record<string, string>>(aboutDefaults())
 const counterItems = ref<AboutCounterItem[]>(parseCounterItems(''))
 const visionItems = ref<AboutVisionItem[]>(parseVisionItems(''))
+const visionImages = ref<AboutVisionImageItem[]>(parseVisionImages(''))
 const strengthItems = ref<AboutStrengthItem[]>(parseStrengthItems(''))
 const capabilitiesItems = ref<string[]>(parseCapabilitiesItems(''))
 const certItems = ref<string[]>(parseCertItems(''))
@@ -407,19 +474,24 @@ const saveError = ref('')
 const saveSuccess = ref(false)
 const uploadingUrlKey = ref('')
 const uploadingStrengthIndex = ref(-1)
+const uploadingVisionImageIndex = ref(-1)
 const uploadingLogoIndex = ref(-1)
 const leaveVisible = ref(false)
 const pendingLeave = ref<string | null>(null)
 
 function payloadSnapshot(): string {
   const fieldValues: Record<string, string> = {}
-  for (const field of groups.flatMap((group) => group.fields)) {
-    fieldValues[field.key] = forms[field.key] ?? ''
+  for (const group of groups) {
+    if (group.visibleKey) fieldValues[group.visibleKey] = forms[group.visibleKey] ?? 'true'
+    for (const field of group.fields) {
+      fieldValues[field.key] = forms[field.key] ?? ''
+    }
   }
   return JSON.stringify({
     fieldValues,
     counter: serializeCounterItems(counterItems.value),
     vision: serializeVisionItems(visionItems.value),
+    visionImages: serializeVisionImages(visionImages.value),
     strength: serializeStrengthItems(strengthItems.value),
     capabilities: serializeStringItems(capabilitiesItems.value, ABOUT_MAX_CAPABILITIES_ITEMS),
     cert: serializeStringItems(certItems.value, ABOUT_MAX_CERT_ITEMS),
@@ -437,6 +509,10 @@ function fallbackStrength(index: number): string {
   return aboutFallbackStrengthImage(index)
 }
 
+function fallbackVisionImage(index: number): string {
+  return aboutFallbackVisionImage(index)
+}
+
 function moveEntry<T>(list: T[], index: number, delta: number): T[] {
   const target = index + delta
   if (target < 0 || target >= list.length) return list
@@ -449,6 +525,7 @@ function moveEntry<T>(list: T[], index: number, delta: number): T[] {
 function normalizeArrays(): void {
   counterItems.value = counterItems.value.slice(0, ABOUT_MAX_COUNTER_ITEMS)
   visionItems.value = visionItems.value.slice(0, ABOUT_MAX_VISION_ITEMS)
+  visionImages.value = visionImages.value.slice(0, ABOUT_MAX_VISION_IMAGES)
   strengthItems.value = strengthItems.value.slice(0, ABOUT_MAX_STRENGTH_ITEMS)
   capabilitiesItems.value = capabilitiesItems.value.slice(0, ABOUT_MAX_CAPABILITIES_ITEMS)
   certItems.value = certItems.value.slice(0, ABOUT_MAX_CERT_ITEMS)
@@ -465,6 +542,9 @@ async function load(): Promise<void> {
     const dataMap = (data || {}) as Record<string, string>
     const defaults = aboutDefaults()
     for (const group of groups) {
+      if (group.visibleKey) {
+        forms[group.visibleKey] = dataMap[group.visibleKey] === 'false' ? 'false' : 'true'
+      }
       for (const field of group.fields) {
         const value = dataMap[field.key]
         forms[field.key] = value !== undefined && value.trim() ? value : defaults[field.key]
@@ -472,6 +552,7 @@ async function load(): Promise<void> {
     }
     counterItems.value = parseCounterItems(dataMap[ABOUT_COUNTER_KEY] || defaults[ABOUT_COUNTER_KEY])
     visionItems.value = parseVisionItems(dataMap[ABOUT_VISION_KEY] || defaults[ABOUT_VISION_KEY])
+    visionImages.value = parseVisionImages(dataMap[ABOUT_VISION_IMAGES_KEY] || defaults[ABOUT_VISION_IMAGES_KEY])
     strengthItems.value = parseStrengthItems(dataMap[ABOUT_STRENGTH_KEY] || defaults[ABOUT_STRENGTH_KEY])
     capabilitiesItems.value = parseCapabilitiesItems(dataMap[ABOUT_CAPABILITIES_KEY] || defaults[ABOUT_CAPABILITIES_KEY])
     certItems.value = parseCertItems(dataMap[ABOUT_CERT_ITEMS_KEY] || defaults[ABOUT_CERT_ITEMS_KEY])
@@ -545,6 +626,25 @@ function resetStrengthImage(index: number): void {
   strengthItems.value = next
 }
 
+function addVisionImage(): void {
+  if (!canEdit.value || visionImages.value.length >= ABOUT_MAX_VISION_IMAGES) return
+  visionImages.value = [...visionImages.value, { image: '' }]
+}
+function removeVisionImage(index: number): void {
+  if (!canEdit.value || visionImages.value.length <= 1) return
+  visionImages.value = visionImages.value.filter((_, i) => i !== index)
+}
+function moveVisionImage(index: number, delta: number): void {
+  if (!canEdit.value) return
+  visionImages.value = moveEntry(visionImages.value, index, delta)
+}
+function resetVisionImage(index: number): void {
+  if (!canEdit.value) return
+  const next = [...visionImages.value]
+  next[index] = { image: fallbackVisionImage(index) }
+  visionImages.value = next
+}
+
 function addCapability(): void {
   if (!canEdit.value || capabilitiesItems.value.length >= ABOUT_MAX_CAPABILITIES_ITEMS) return
   capabilitiesItems.value = [...capabilitiesItems.value, '']
@@ -607,6 +707,28 @@ async function onUrlFileSelect(event: Event, key: string): Promise<void> {
   }
 }
 
+async function onVisionImageSelect(event: Event, index: number): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files && input.files[0]
+  input.value = ''
+  if (!file || !canEdit.value) return
+  uploadingVisionImageIndex.value = index
+  saveError.value = ''
+  try {
+    const url = await uploadImage(file)
+    if (url) {
+      const next = [...visionImages.value]
+      next[index] = { image: url }
+      visionImages.value = next
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : '上传失败'
+    saveError.value = 'Vision 图片上传失败：' + message
+  } finally {
+    uploadingVisionImageIndex.value = -1
+  }
+}
+
 async function onStrengthImageSelect(event: Event, index: number): Promise<void> {
   const input = event.target as HTMLInputElement
   const file = input.files && input.files[0]
@@ -658,6 +780,8 @@ function validateBeforeSave(): string {
   if (counterItems.value.some((item) => !item.value.trim() || !item.label.trim())) return '请填写每条数据概览的数值和标签'
   if (!visionItems.value.length) return 'Vision 至少保留 1 张卡片'
   if (visionItems.value.some((item) => !item.title.trim() || !item.desc.trim())) return '请填写 Vision 卡片的标题和正文'
+  if (!visionImages.value.length) return 'Vision 至少保留 1 张圆角图片'
+  if (visionImages.value.some((item) => !item.image.trim())) return '有 Vision 圆角图片尚未上传，请上传或删除该空条目'
   if (!strengthItems.value.length) return 'Manufacturing Strength 至少保留 1 张卡片'
   if (strengthItems.value.some((item) => !item.title.trim())) return '请填写每张能力卡片的标题'
   if (!capabilitiesItems.value.length) return 'Capabilities 至少保留 1 条'
@@ -665,9 +789,6 @@ function validateBeforeSave(): string {
   if (!certItems.value.length) return 'Certifications 至少保留 1 条成就'
   if (certItems.value.some((item) => !item.trim())) return '请填写认证成就条目内容'
   if (logoItems.value.some((item) => !item.image.trim())) return '有认证 Logo 尚未上传图片，请上传或删除该空条目'
-  if (!forms['about.page.cta.title']?.trim()) return '请填写底部 CTA 标题'
-  if (!forms['about.page.cta.btnLabel']?.trim()) return '请填写底部 CTA 按钮文字'
-  if (!forms['about.page.cta.btnHref']?.trim()) return '请填写底部 CTA 按钮链接'
   return ''
 }
 
@@ -683,23 +804,29 @@ async function save(): Promise<void> {
   saving.value = true
   try {
     const payload: Record<string, string> = {}
-    for (const field of groups.flatMap((group) => group.fields)) {
-      payload[field.key] = forms[field.key] ?? ''
+    for (const group of groups) {
+      if (group.visibleKey) payload[group.visibleKey] = forms[group.visibleKey] === 'false' ? 'false' : 'true'
+      for (const field of group.fields) payload[field.key] = forms[field.key] ?? ''
     }
     payload[ABOUT_COUNTER_KEY] = serializeCounterItems(counterItems.value)
     payload[ABOUT_VISION_KEY] = serializeVisionItems(visionItems.value)
+    payload[ABOUT_VISION_IMAGES_KEY] = serializeVisionImages(visionImages.value)
     payload[ABOUT_STRENGTH_KEY] = serializeStrengthItems(strengthItems.value)
     payload[ABOUT_CAPABILITIES_KEY] = serializeStringItems(capabilitiesItems.value, ABOUT_MAX_CAPABILITIES_ITEMS)
     payload[ABOUT_CERT_ITEMS_KEY] = serializeStringItems(certItems.value, ABOUT_MAX_CERT_ITEMS)
     payload[ABOUT_LOGOS_KEY] = serializeLogos(logoItems.value)
     const saved = await api.pageContent.saveAbout(payload)
     const savedMap = (saved || {}) as Record<string, string>
-    for (const field of groups.flatMap((group) => group.fields)) {
-      const value = savedMap[field.key]
-      forms[field.key] = value !== undefined && value.trim() ? value : (ABOUT_DEFAULTS[field.key] ?? '')
+    for (const group of groups) {
+      if (group.visibleKey) forms[group.visibleKey] = savedMap[group.visibleKey] === 'false' ? 'false' : 'true'
+      for (const field of group.fields) {
+        const value = savedMap[field.key]
+        forms[field.key] = value !== undefined && value.trim() ? value : (ABOUT_DEFAULTS[field.key] ?? '')
+      }
     }
     if (savedMap[ABOUT_COUNTER_KEY] !== undefined) counterItems.value = parseCounterItems(savedMap[ABOUT_COUNTER_KEY])
     if (savedMap[ABOUT_VISION_KEY] !== undefined) visionItems.value = parseVisionItems(savedMap[ABOUT_VISION_KEY])
+    if (savedMap[ABOUT_VISION_IMAGES_KEY] !== undefined) visionImages.value = parseVisionImages(savedMap[ABOUT_VISION_IMAGES_KEY])
     if (savedMap[ABOUT_STRENGTH_KEY] !== undefined) strengthItems.value = parseStrengthItems(savedMap[ABOUT_STRENGTH_KEY])
     if (savedMap[ABOUT_CAPABILITIES_KEY] !== undefined) capabilitiesItems.value = parseCapabilitiesItems(savedMap[ABOUT_CAPABILITIES_KEY])
     if (savedMap[ABOUT_CERT_ITEMS_KEY] !== undefined) certItems.value = parseCertItems(savedMap[ABOUT_CERT_ITEMS_KEY])
@@ -759,6 +886,13 @@ onBeforeUnmount(() => {
 .about-company-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .field-group { padding: 18px; }
 .field-group h3 { margin: 0 0 4px; font-size: 14px; }
+.group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.group-visible-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.group-visible-switch.disabled { opacity: .55; cursor: not-allowed; }
+.cfg-subhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.cfg-subhead h4 { margin: 0 0 4px; font-size: 13px; }
+.cfg-vision-image-row { display: flex; align-items: flex-start; gap: 12px; margin-top: 10px; }
+.cfg-vision-image-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .group-desc { margin: 0 0 12px; color: var(--ink-muted); font-size: 12.5px; line-height: 1.55; }
 .field-group .a-field { margin-bottom: 0; }
 .reset-field { margin-top: 6px; }
@@ -801,6 +935,7 @@ onBeforeUnmount(() => {
   .image-preview { width: 100%; flex-basis: auto; }
   .cfg-item-fields, .cfg-item-fields.cfg-counter-fields { grid-template-columns: 1fr; }
   .cfg-strength-row { flex-direction: column; }
+  .cfg-vision-image-row { flex-direction: column; }
   .cfg-card-preview { width: 100%; flex-basis: auto; }
   .cfg-string-row { align-items: stretch; }
   .cfg-string-row .cfg-order { margin-left: 0; }

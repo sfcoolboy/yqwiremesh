@@ -30,6 +30,7 @@ export interface HomeBlock {
   key: string
   label: string
   intro: string
+  visibleKey?: string
   groups: HomeFieldGroup[]
   styleGroups?: HomeFieldGroup[]
   images?: HomeImageBlock
@@ -56,11 +57,23 @@ const styleGroup = (prefix: string, label: string, size: string, color: string, 
   ],
 })
 
+export const HOME_VISIBLE_KEYS = {
+  hero: 'home.block.hero.visible',
+  stats: 'home.block.stats.visible',
+  featured: 'home.block.featured.visible',
+  applications: 'home.block.applications.visible',
+  about: 'home.block.about.visible',
+  news: 'home.block.news.visible',
+  factory: 'home.block.factory.visible',
+  partners: 'home.block.partners.visible',
+} as const
+
 export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'hero',
     label: '首屏',
-    intro: '首页最上方轮播区。图片不配时自动使用「其他页面文案 → 页面单图」里的首页大图。',
+    visibleKey: HOME_VISIBLE_KEYS.hero,
+    intro: '首页最上方轮播区。图片不配时自动使用「其他页面文案 → 页面单图」里的首页大图。关闭「前台显示」后整个首屏区块隐藏，页面保留视觉隐藏 H1。',
     groups: [
       {
         title: '轮播文案',
@@ -92,6 +105,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'stats',
     label: '数据统计',
+    visibleKey: HOME_VISIBLE_KEYS.stats,
     intro: '首页标题下方的 4 个统计数字。',
     groups: [
       {
@@ -112,6 +126,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'featured',
     label: '产品推荐',
+    visibleKey: HOME_VISIBLE_KEYS.featured,
     intro: '首页并列的 3 张产品卡，每张图配标题、副标题和跳转链接。',
     groups: [
       {
@@ -139,6 +154,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'applications',
     label: '行业应用',
+    visibleKey: HOME_VISIBLE_KEYS.applications,
     intro: '首页 5 张行业应用卡片，每张图对应一组标题和说明；前台满宽 5 列（≤768 横滑）。',
     groups: [
       { fields: [f('home.applications.title', '区块标题', 'text', 'Industry Applications'), f('home.applications.subtitle', '区块副标题', 'textarea', '')] },
@@ -172,6 +188,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'about',
     label: 'About 区',
+    visibleKey: HOME_VISIBLE_KEYS.about,
     intro: '首页深色 About 区块，图片为整块背景。',
     groups: [
       {
@@ -204,6 +221,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'news',
     label: '新闻与展会',
+    visibleKey: HOME_VISIBLE_KEYS.news,
     intro: '首页展会与新闻区文案；前台顺序为：展会区 → 工厂展示 → News & Insights → 合作伙伴。展位新闻与图片在下方「首页展会配置」维护。',
     newsLink: true,
     groups: [
@@ -226,6 +244,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'factory',
     label: '工厂展示',
+    visibleKey: HOME_VISIBLE_KEYS.factory,
     intro: '首页工厂展示取「图片管理 → 工厂图片」中勾选“在首页展示”的前 4 张；前台满宽 4 列，位于展会区之后、News & Insights 之前。',
     factoryPick: true,
     groups: [
@@ -243,6 +262,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
   {
     key: 'partners',
     label: '合作伙伴',
+    visibleKey: HOME_VISIBLE_KEYS.partners,
     intro: '首页合作伙伴 Logo 墙，最多 15 个；前台位于 News & Insights 之后、页脚之前。',
     groups: [{ fields: [f('home.partners.title', '区块标题', 'text', 'Our Partners')] }],
     images: {

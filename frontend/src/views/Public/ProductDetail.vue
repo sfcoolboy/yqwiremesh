@@ -91,7 +91,7 @@
 
         <GeoContentSections :sections="contentSections" />
 
-        <section v-if="processSteps.length" class="detail-module process-section">
+        <section v-if="processSteps.length && processEnabled" class="detail-module process-section">
           <div class="module-banner"><h2>Technological Process</h2></div>
           <div class="process-grid">
             <article v-for="(step, index) in processSteps" :key="step.imageUrl + index" class="process-card">
@@ -104,7 +104,7 @@
           </div>
         </section>
 
-        <section v-if="packingItems.length" class="detail-module packing-section">
+        <section v-if="packingItems.length && packingEnabled" class="detail-module packing-section">
           <div class="module-banner"><h2>Packing Transportation</h2></div>
           <div class="packing-grid">
             <article v-for="(item, index) in packingItems" :key="item.imageUrl + index" class="packing-card">
@@ -117,7 +117,7 @@
           </div>
         </section>
 
-        <section v-if="installationFaqs.length" class="detail-module installation-section">
+        <section v-if="installationFaqs.length && installationEnabled" class="detail-module installation-section">
           <div class="installation-inner">
             <h2 class="module-title">Installation Keynotes</h2>
             <div class="installation-list">
@@ -251,6 +251,9 @@ const contentSections = computed(() => parseContentSections(product.value?.conte
 const processSteps = computed(() => parseProcessSteps(category.value?.processSteps))
 const packingItems = computed(() => parsePackingItems(category.value?.packingItems))
 const installationFaqs = computed(() => parseInstallationFaqs(category.value?.installationFaqs))
+const processEnabled = computed(() => category.value?.processEnabled !== false)
+const packingEnabled = computed(() => category.value?.packingEnabled !== false)
+const installationEnabled = computed(() => category.value?.installationEnabled !== false)
 const relatedNews = computed(() => (detailData.value.relatedNews || []).slice(0, 2))
 
 const moduleImageRatios = ref<Record<string, string>>({})
@@ -283,6 +286,9 @@ async function refreshCategoryModules() {
         processSteps: fresh.processSteps,
         packingItems: fresh.packingItems,
         installationFaqs: fresh.installationFaqs,
+        processEnabled: fresh.processEnabled,
+        packingEnabled: fresh.packingEnabled,
+        installationEnabled: fresh.installationEnabled,
       },
     }
   } catch {

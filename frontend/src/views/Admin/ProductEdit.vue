@@ -170,7 +170,7 @@
     </div>
 
     <AdminActionBar v-if="!loading">
-      <button v-if="isEdit && form.categoryId" type="button" class="a-btn a-btn-secondary" @click="router.push(`/admin/categories/${form.categoryId}/detail-config`)">详情配置</button>
+
       <button type="button" class="a-btn a-btn-secondary" :disabled="saving || uploadingImage || imageUrlLoading || galleryUploading || galleryUrlLoading || contentUploading || contentUrlLoading" @click="openPreview">预览</button>
       <button v-if="isEdit && form.status === 'PUBLISHED'" type="button" class="a-btn a-btn-secondary is-danger" :disabled="saving" @click="requestOffline">下线</button>
       <button v-if="form.status !== 'PUBLISHED'" type="button" class="a-btn a-btn-secondary" :disabled="saving" @click="save('DRAFT')">保存草稿</button>

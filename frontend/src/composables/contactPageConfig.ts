@@ -11,7 +11,22 @@ export interface ContactField {
 export interface ContactFieldGroup {
   title: string
   desc?: string
+  visibleKey?: string
   fields: ContactField[]
+}
+
+export const CONTACT_VISIBLE_KEYS = {
+  banner: 'contact.banner.visible',
+  direct: 'contact.direct.visible',
+  form: 'contact.form.visible',
+  protecting: 'contact.protecting.visible',
+} as const
+
+export const CONTACT_VISIBILITY_DEFAULTS: Record<string, string> = {
+  'contact.banner.visible': 'true',
+  'contact.direct.visible': 'true',
+  'contact.form.visible': 'true',
+  'contact.protecting.visible': 'true',
 }
 
 export interface ContactProtectingItem {
@@ -56,7 +71,8 @@ export const DEFAULT_PROTECTING_ITEMS: ContactProtectingItem[] = [
 export const CONTACT_GROUPS: ContactFieldGroup[] = [
   {
     title: '首屏 Banner',
-    desc: '首屏高度、遮罩、文字位置、按钮与底部数据排版按竞品固定；这里只维护文字、图片与链接。底部数据复用「首页配置 › 数据统计」。',
+    visibleKey: CONTACT_VISIBLE_KEYS.banner,
+    desc: '首屏高度、遮罩、文字位置、按钮与底部数据排版按竞品固定；这里只维护文字、图片与链接。底部数据复用「首页配置 › 数据统计」。关闭「前台显示」仅隐藏 Banner 图，面包屑始终显示、H1 保留（视觉隐藏）。',
     fields: [
       {
         key: 'contact.hero.title',
@@ -104,6 +120,7 @@ export const CONTACT_GROUPS: ContactFieldGroup[] = [
   },
   {
     title: 'Direct Contact 左栏',
+    visibleKey: CONTACT_VISIBLE_KEYS.direct,
     fields: [
       {
         key: 'contact.direct.subtitle',
@@ -135,6 +152,7 @@ export const CONTACT_GROUPS: ContactFieldGroup[] = [
   },
   {
     title: 'Project Inquiry 右栏',
+    visibleKey: CONTACT_VISIBLE_KEYS.form,
     desc: '表单字段、校验与提交入库逻辑保持现有不变；页面样式按竞品两列下划线输入框呈现；联系渠道合并为一个字段（Phone / WhatsApp / WeChat），国家/地区为与 Leave Your Message 同源的下拉。',
     fields: [
       {
@@ -161,6 +179,7 @@ export const CONTACT_GROUPS: ContactFieldGroup[] = [
   },
   {
     title: 'Protecting 保障区',
+    visibleKey: CONTACT_VISIBLE_KEYS.protecting,
     desc: '全宽渐变背景、四列卡片、编号与图标翻转样式按竞品固定；条目支持增删、排序与图标上传（最多 8 条）。',
     fields: [
       {
@@ -192,11 +211,14 @@ export const CONTACT_GROUPS: ContactFieldGroup[] = [
   },
 ]
 
-export const CONTACT_EDITABLE_KEYS: string[] = CONTACT_GROUPS.flatMap((group) => group.fields.map((field) => field.key))
+export const CONTACT_EDITABLE_KEYS: string[] = [
+  ...CONTACT_GROUPS.flatMap((group) => group.fields.map((field) => field.key)),
+  ...Object.values(CONTACT_VISIBLE_KEYS),
+]
 export const CONTACT_EDITABLE_KEYS_WITH_ITEMS: string[] = [...CONTACT_EDITABLE_KEYS, CONTACT_PROTECTING_KEY]
 
 export function contactDefaults(): Record<string, string> {
-  const result: Record<string, string> = {}
+  const result: Record<string, string> = { ...CONTACT_VISIBILITY_DEFAULTS }
   for (const group of CONTACT_GROUPS) {
     for (const field of group.fields) result[field.key] = field.default
   }

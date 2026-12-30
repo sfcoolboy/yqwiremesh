@@ -25,6 +25,16 @@
       <template v-if="activeBlock">
         <div class="block-intro">
           <span>{{ activeBlock.intro }}</span>
+          <label v-if="activeBlock.visibleKey" class="block-visible-switch" :class="{ disabled: !canEdit }">
+            <input
+              v-model="forms[activeBlock.key][activeBlock.visibleKey]"
+              type="checkbox"
+              true-value="true"
+              false-value="false"
+              :disabled="!canEdit"
+            />
+            前台显示
+          </label>
         </div>
 
         <div class="block-grid" :class="{ 'is-single': activeBlock.key === 'news' }">
@@ -224,6 +234,7 @@ const pendingLeave = ref<string | null>(null)
 function defaultsFor(blockKey: string): Record<string, string> {
   const block = blocks.find((item) => item.key === blockKey)
   const result: Record<string, string> = {}
+  if (block?.visibleKey) result[block.visibleKey] = 'true'
   const apply = (groups?: { fields: { key: string; type?: string }[] }[]) => {
     groups?.forEach((group) => {
       group.fields.forEach((field) => {
@@ -416,6 +427,8 @@ onBeforeUnmount(() => {
 .block-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
 .block-tab .dot { color: var(--blue); margin-left: 4px; }
 .block-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-muted); font-size: 12.5px; }
+.block-visible-switch { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.block-visible-switch.disabled { opacity: .55; cursor: not-allowed; }
 .block-grid.is-single { grid-template-columns: 1fr; }
 .block-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 18px; align-items: start; }
 .fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

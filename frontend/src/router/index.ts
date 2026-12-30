@@ -107,6 +107,16 @@ export function createAppRouter(history?: RouterHistory) {
     if (to.name === "AdminLogin" && token) {
       return { path: firstAllowedPath() };
     }
+    if (to.name === "AdminCategoryDetailConfig") {
+      if (!hasPermission("category.view") || !hasPermission("category.detailConfig")) {
+        const fallback = firstAllowedPath();
+        if (fallback !== to.path && fallback !== "/admin/login") {
+          return { path: fallback };
+        }
+        return { name: "AdminLogin", query: { expired: "1" } };
+      }
+      return true;
+    }
     const required = routePermission(to.path);
     if (required && !hasPermission(required)) {
       const fallback = firstAllowedPath();

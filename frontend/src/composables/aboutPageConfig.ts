@@ -8,9 +8,10 @@ export interface AboutField {
 }
 
 export interface AboutFieldGroup {
-  key: 'banner' | 'counter' | 'vision' | 'brand' | 'strength' | 'capabilities' | 'certifications' | 'cta'
+  key: 'banner' | 'counter' | 'vision' | 'brand' | 'strength' | 'capabilities' | 'certifications'
   title: string
   desc?: string
+  visibleKey?: string
   fields: AboutField[]
 }
 
@@ -34,13 +35,16 @@ export interface AboutLogoItem {
   image: string
 }
 
+export interface AboutVisionImageItem {
+  image: string
+}
+
 export const ABOUT_HERO_IMAGE = '/images/about/about-banner.jpg'
 export const ABOUT_VISION_IMAGE = '/images/about/about-vision.svg'
 export const ABOUT_BRAND_IMAGE = '/images/about/about-brand.svg'
 export const ABOUT_STRENGTH_IMAGE = '/images/about/about-strength.jpg'
 export const ABOUT_CAPABILITIES_IMAGE = '/images/about/about-capabilities.svg'
 export const ABOUT_CERTS_IMAGE = '/images/about/about-certifications.svg'
-export const ABOUT_CTA_IMAGE = '/images/about/about-cta.svg'
 export const ABOUT_DEFAULT_LOGO = '/images/about/logo-iso.svg'
 
 export const ABOUT_DEFAULT_STRENGTH_IMAGES = [
@@ -49,9 +53,16 @@ export const ABOUT_DEFAULT_STRENGTH_IMAGES = [
   '/images/about/factory-warehouse.jpg',
   '/images/about/factory-workshop-2.jpg',
 ]
+export const ABOUT_DEFAULT_VISION_IMAGES = [
+  '/images/about/factory-workshop-1.jpg',
+  '/images/about/factory-welding.jpg',
+  '/images/about/factory-warehouse.jpg',
+  '/images/about/factory-workshop-2.jpg',
+]
 
 export const ABOUT_MAX_COUNTER_ITEMS = 4
 export const ABOUT_MAX_VISION_ITEMS = 2
+export const ABOUT_MAX_VISION_IMAGES = 4
 export const ABOUT_MAX_STRENGTH_ITEMS = 4
 export const ABOUT_MAX_CAPABILITIES_ITEMS = 12
 export const ABOUT_MAX_CERT_ITEMS = 8
@@ -59,10 +70,31 @@ export const ABOUT_MAX_LOGOS = 8
 
 export const ABOUT_COUNTER_KEY = 'about.page.counter.items'
 export const ABOUT_VISION_KEY = 'about.page.vision.items'
+export const ABOUT_VISION_IMAGES_KEY = 'about.page.vision.images'
 export const ABOUT_STRENGTH_KEY = 'about.page.strength.items'
 export const ABOUT_CAPABILITIES_KEY = 'about.page.capabilities.items'
 export const ABOUT_CERT_ITEMS_KEY = 'about.page.certifications.items'
 export const ABOUT_LOGOS_KEY = 'about.page.certifications.logos'
+
+export const ABOUT_VISIBLE_KEYS = {
+  hero: 'about.page.hero.visible',
+  counter: 'about.page.counter.visible',
+  vision: 'about.page.vision.visible',
+  brand: 'about.page.brand.visible',
+  strength: 'about.page.strength.visible',
+  capabilities: 'about.page.capabilities.visible',
+  certifications: 'about.page.certifications.visible',
+} as const
+
+export const ABOUT_VISIBILITY_DEFAULTS: Record<string, string> = {
+  'about.page.hero.visible': 'true',
+  'about.page.counter.visible': 'true',
+  'about.page.vision.visible': 'true',
+  'about.page.brand.visible': 'true',
+  'about.page.strength.visible': 'true',
+  'about.page.capabilities.visible': 'true',
+  'about.page.certifications.visible': 'true',
+}
 
 export const DEFAULT_COUNTER_ITEMS: AboutCounterItem[] = [
   { value: '2005', suffix: '', label: 'Established in Anping, Hebei' },
@@ -112,6 +144,7 @@ export const DEFAULT_CERT_ITEMS: string[] = [
 export const DEFAULT_LOGOS: AboutLogoItem[] = [{ image: ABOUT_DEFAULT_LOGO }]
 
 export const ABOUT_DEFAULTS: Record<string, string> = {
+  ...ABOUT_VISIBILITY_DEFAULTS,
   'about.page.hero.image': ABOUT_HERO_IMAGE,
   'about.page.hero.title': 'About YQ Wire Mesh',
   'about.page.breadcrumb.label': 'About Us',
@@ -134,11 +167,6 @@ export const ABOUT_DEFAULTS: Record<string, string> = {
     'Equipped with advanced production equipment, inspection instruments and in-house quality control to meet international project standards.',
   'about.page.certifications.image': ABOUT_CERTS_IMAGE,
   'about.page.certifications.title': 'Certifications & Standards',
-  'about.page.cta.image': ABOUT_CTA_IMAGE,
-  'about.page.cta.title': 'Ready to discuss your project?',
-  'about.page.cta.desc': 'Get expert steel grating and wire mesh solutions from our team.',
-  'about.page.cta.btnLabel': 'Contact Us',
-  'about.page.cta.btnHref': '/contact',
   'seo.about.title': 'About Us | YQ Wire Mesh - Steel Grating Manufacturer Since 2005',
   'seo.about.description':
     "Learn about Anping Yuanquan Metals Int'l Co., Ltd. - a professional steel grating and wire mesh manufacturer and exporter based in Anping, China.",
@@ -148,7 +176,8 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
   {
     key: 'banner',
     title: '首屏 Banner 与 SEO',
-    desc: 'Banner 高 300px、面包屑高 60px（竞品实测）；标题作为页面唯一 H1 视觉隐藏，不影响 SEO。',
+    visibleKey: ABOUT_VISIBLE_KEYS.hero,
+    desc: 'Banner 高 300px，面包屑高 60px 且始终显示（不参与开关）；标题作为页面唯一 H1 视觉隐藏，不影响 SEO。「前台显示」关闭仅隐藏 Banner 图，面包屑与 H1 保留。',
     fields: [
       {
         key: 'about.page.hero.image',
@@ -185,6 +214,7 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
   {
     key: 'counter',
     title: '数据概览（Counter）',
+    visibleKey: ABOUT_VISIBLE_KEYS.counter,
     desc: '整节 521px、右侧内容块宽 720px；标题橙色 42px，数值胶囊白字橙底 32px，最多 4 条。',
     fields: [
       { key: 'about.page.counter.image', label: '区块背景图', type: 'url', placeholder: ABOUT_DEFAULTS['about.page.counter.image'] },
@@ -195,7 +225,8 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
   {
     key: 'vision',
     title: 'Vision & Mission',
-    desc: '整节 772px、上下留白 200px；2 张卡片并排（桌面各 300px，移动端并排各约 191px），固定最多 2 张。',
+    visibleKey: ABOUT_VISIBLE_KEYS.vision,
+    desc: '背景为深蓝遮罩+深蓝底色（背景图仍可替换，白字清晰）；桌面左侧 2×2 共 4 张圆角图（约 1.1:1、圆角 18px），右侧标题与 2 张卡片（固定最多 2 张）；移动端图片 2×2 在上、文字在下。新增 4 张圆角图：上传或填写 URL，最多 4 张，建议 800×720 左右图片。',
     fields: [
       { key: 'about.page.vision.image', label: '区块背景图', type: 'url', placeholder: ABOUT_DEFAULTS['about.page.vision.image'] },
       { key: 'about.page.vision.title', label: '区块标题', placeholder: ABOUT_DEFAULTS['about.page.vision.title'] },
@@ -204,7 +235,8 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
   {
     key: 'brand',
     title: '公司介绍（Brand）',
-    desc: '整节 688px、上下留白 220px；内容右对齐宽 580px，移动端带深色半透明底板。',
+    visibleKey: ABOUT_VISIBLE_KEYS.brand,
+    desc: '整节 688px、上下留白 220px；内容左对齐宽 580px，移动端带深色半透明底板。',
     fields: [
       { key: 'about.page.brand.image', label: '区块背景图', type: 'url', placeholder: ABOUT_DEFAULTS['about.page.brand.image'] },
       { key: 'about.page.brand.title', label: '区块标题', placeholder: ABOUT_DEFAULTS['about.page.brand.title'] },
@@ -214,7 +246,8 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
   {
     key: 'strength',
     title: 'Manufacturing Strength',
-    desc: '整节 651px、桌面 4 列卡片（图约 1.08:1，标题居中），移动端单卡横向滑动；最多 4 张。',
+    visibleKey: ABOUT_VISIBLE_KEYS.strength,
+    desc: '整节 651px、桌面 4 列卡片（图约 1.08:1，标题居中，鼠标悬停图片放大到 1.08 倍），移动端单卡横向滑动；最多 4 张。',
     fields: [
       { key: 'about.page.strength.image', label: '区块背景图', type: 'url', placeholder: ABOUT_DEFAULTS['about.page.strength.image'] },
       { key: 'about.page.strength.title', label: '区块标题', placeholder: ABOUT_DEFAULTS['about.page.strength.title'] },
@@ -224,6 +257,7 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
   {
     key: 'capabilities',
     title: 'Capabilities',
+    visibleKey: ABOUT_VISIBLE_KEYS.capabilities,
     desc: '整节 723px、内容最大 760px；桌面两列（每列 365px）条目自动加 > 前缀，移动端单列；最多 12 条。',
     fields: [
       { key: 'about.page.capabilities.image', label: '区块背景图', type: 'url', placeholder: ABOUT_DEFAULTS['about.page.capabilities.image'] },
@@ -234,27 +268,11 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
   {
     key: 'certifications',
     title: 'Certifications & Standards',
+    visibleKey: ABOUT_VISIBLE_KEYS.certifications,
     desc: '整节 753px、浅灰背景；左侧图片 576×553、右侧标题/成就/Logo 网格（桌面每行 5 个 95×95，移动端 56×56）；成就最多 8 条，Logo 最多 8 个。默认不虚构未持有认证，可上传真实 Logo 替换。',
     fields: [
       { key: 'about.page.certifications.image', label: '左侧图片', type: 'url', placeholder: ABOUT_DEFAULTS['about.page.certifications.image'] },
       { key: 'about.page.certifications.title', label: '区块标题', placeholder: ABOUT_DEFAULTS['about.page.certifications.title'] },
-    ],
-  },
-  {
-    key: 'cta',
-    title: '底部 CTA',
-    desc: '整节 278px、蓝色渐变背景；标题 37px、按钮 196×50；默认跳转 /contact。',
-    fields: [
-      { key: 'about.page.cta.image', label: '区块背景图', type: 'url', placeholder: ABOUT_DEFAULTS['about.page.cta.image'] },
-      { key: 'about.page.cta.title', label: '标题', placeholder: ABOUT_DEFAULTS['about.page.cta.title'] },
-      { key: 'about.page.cta.desc', label: '描述', type: 'textarea', rows: 2, placeholder: ABOUT_DEFAULTS['about.page.cta.desc'] },
-      { key: 'about.page.cta.btnLabel', label: '按钮文字', placeholder: ABOUT_DEFAULTS['about.page.cta.btnLabel'] },
-      {
-        key: 'about.page.cta.btnHref',
-        label: '按钮链接',
-        placeholder: '/contact',
-        hint: '默认 /contact；支持站内路径或以 https:// 开头的外部链接。',
-      },
     ],
   },
 ]
@@ -262,8 +280,10 @@ export const ABOUT_GROUPS: AboutFieldGroup[] = [
 export const ABOUT_SIMPLE_KEYS: string[] = ABOUT_GROUPS.flatMap((group) => group.fields.map((field) => field.key))
 export const ABOUT_EDITABLE_KEYS: string[] = [
   ...ABOUT_SIMPLE_KEYS,
+  ...Object.values(ABOUT_VISIBLE_KEYS),
   ABOUT_COUNTER_KEY,
   ABOUT_VISION_KEY,
+  ABOUT_VISION_IMAGES_KEY,
   ABOUT_STRENGTH_KEY,
   ABOUT_CAPABILITIES_KEY,
   ABOUT_CERT_ITEMS_KEY,
@@ -274,11 +294,48 @@ export function aboutDefaults(): Record<string, string> {
   const result: Record<string, string> = { ...ABOUT_DEFAULTS }
   result[ABOUT_COUNTER_KEY] = serializeCounterItems(DEFAULT_COUNTER_ITEMS)
   result[ABOUT_VISION_KEY] = serializeVisionItems(DEFAULT_VISION_ITEMS)
+  result[ABOUT_VISION_IMAGES_KEY] = serializeVisionImages(defaultVisionImages())
   result[ABOUT_STRENGTH_KEY] = serializeStrengthItems(DEFAULT_STRENGTH_ITEMS)
   result[ABOUT_CAPABILITIES_KEY] = JSON.stringify(DEFAULT_CAPABILITIES_ITEMS)
   result[ABOUT_CERT_ITEMS_KEY] = JSON.stringify(DEFAULT_CERT_ITEMS)
   result[ABOUT_LOGOS_KEY] = serializeLogos(DEFAULT_LOGOS)
   return result
+}
+
+function defaultVisionImages(): AboutVisionImageItem[] {
+  return ABOUT_DEFAULT_VISION_IMAGES.map((image) => ({ image }))
+}
+
+export function aboutFallbackVisionImage(index: number): string {
+  return ABOUT_DEFAULT_VISION_IMAGES[index % ABOUT_DEFAULT_VISION_IMAGES.length]
+}
+
+export function parseVisionImages(raw: string | undefined | null): AboutVisionImageItem[] {
+  if (!raw || !raw.trim()) return defaultVisionImages()
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return defaultVisionImages()
+    const items: AboutVisionImageItem[] = []
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== 'object') continue
+      const record = entry as Record<string, unknown>
+      const image = typeof record.image === 'string' ? record.image.trim() : ''
+      if (!image) continue
+      items.push({ image })
+      if (items.length >= ABOUT_MAX_VISION_IMAGES) break
+    }
+    return items.length ? items : defaultVisionImages()
+  } catch {
+    return defaultVisionImages()
+  }
+}
+
+export function serializeVisionImages(items: AboutVisionImageItem[]): string {
+  return JSON.stringify(
+    items.slice(0, ABOUT_MAX_VISION_IMAGES).map((item) => ({
+      image: (item.image || '').trim(),
+    })),
+  )
 }
 
 export function aboutFallbackStrengthImage(index: number): string {

@@ -22,7 +22,7 @@ async function openAndPrepare(width) {
   page.on('pageerror', (e) => jsErrors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) jsErrors.push(m.text()) })
   await page.goto(BASE + '/about', { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('#about-cta', { timeout: 20000 })
+  await page.waitForSelector('#about-vision', { timeout: 20000 })
   await page.waitForFunction(() => document.fonts && document.fonts.status === 'loaded', { timeout: 15000 }).catch(() => {})
   await page.evaluate(async () => {
     if (document.fonts && document.fonts.ready) await document.fonts.ready
@@ -76,12 +76,12 @@ const measureExpr = () => {
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     brokenImages: Array.from(document.images).filter((img) => !(img.complete && img.naturalWidth > 0)).map((img) => img.getAttribute('src')),
     stylesheets: Array.from(document.styleSheets).length,
-    sectionOrder: ['about-counter', 'about-vision', 'about-brand', 'about-strength', 'about-capabilities', 'about-certifications', 'about-cta'].map((id) => ({ id, top: +(document.getElementById(id)?.getBoundingClientRect().top + window.scrollY || 0).toFixed(1) })),
+    sectionOrder: ['about-counter', 'about-vision', 'about-brand', 'about-strength', 'about-capabilities', 'about-certifications'].map((id) => ({ id, top: +(document.getElementById(id)?.getBoundingClientRect().top + window.scrollY || 0).toFixed(1) })),
     banner: pick('.about-banner'),
     container: pick('.about-counter .about-container'),
     crumb: pick('.about-crumb ol'), crumbLink: pick('.about-crumb a'), crumbCurrent: pick('.about-crumb .current'),
     counterBox: pick('.about-counter'), counterContent: pick('.about-counter-content'), counterTitle: pick('.about-counter .about-title'), counterSub: pick('.about-counter-sub'), counterList: pick('.about-counter-list'), counterNum: pick('.about-counter-num'), counterLabel: pick('.about-counter-label'), counterItems: rects('.about-counter-list li'),
-    visionBox: pick('.about-vision'), visionTitle: pick('.about-vision .about-title'), visionList: pick('.about-vision-list'), visionItems: rects('.about-vision-list li'), visionH3: pick('.about-vision-list h3'), visionP: pick('.about-vision-list p'),
+    visionBox: pick('.about-vision'), visionBoxBefore: (() => { const el = document.querySelector('.about-vision'); if (!el) return null; const s = getComputedStyle(el, '::before'); return { bgImg: s.backgroundImage, content: s.content } })(), visionInner: pick('.about-vision-inner'), visionImages: rects('.about-vision-images li'), visionImagesBox: pick('.about-vision-images'), visionContent: pick('.about-vision-content'), visionTitle: pick('.about-vision .about-title'), visionList: pick('.about-vision-list'), visionItems: rects('.about-vision-list li'), visionH3: pick('.about-vision-list h3'), visionP: pick('.about-vision-list p'), ctaCount: document.querySelectorAll('#about-cta').length, subscribePresent: document.body.innerText.includes('Subscribe to Our Newsletter'),
     brandBox: pick('.about-brand'), brandContent: pick('.about-brand-content'), brandTitle: pick('.about-brand .about-title'), brandP: pick('.about-brand-content p'),
     strengthBox: pick('.about-strength'), strengthTitle: pick('.about-strength .about-title'), strengthDesc: pick('.about-strength-desc'), strengthList: pick('.about-strength-list'), strengthItems: rects('.about-strength-list li'), strengthImg: pick('.about-strength-img'), strengthH3: pick('.about-strength-list h3'),
     capBox: pick('.about-capabilities'), capContent: pick('.about-cap-content'), capTitle: pick('.about-capabilities .about-title'), capList: pick('.about-cap-list'), capItems: rects('.about-cap-list li'), capLi: pick('.about-cap-list li'), capDesc: pick('.about-cap-desc'),
@@ -92,7 +92,7 @@ const measureExpr = () => {
 }
 
 async function shootSections(page, width) {
-  for (const id of ['about-counter', 'about-vision', 'about-brand', 'about-strength', 'about-capabilities', 'about-certifications', 'about-cta']) {
+  for (const id of ['about-counter', 'about-vision', 'about-brand', 'about-strength', 'about-capabilities', 'about-certifications']) {
     const loc = page.locator('#' + id)
     await loc.scrollIntoViewIfNeeded()
     await page.waitForTimeout(250)
@@ -134,14 +134,19 @@ try {
     check('1440 Counter 标签 24 500 白', d.counterLabel.fs === '24px' && d.counterLabel.fw === '500' && d.counterLabel.color === WHITE, JSON.stringify({ fs: d.counterLabel.fs, fw: d.counterLabel.fw }))
     check('1440 Counter 4 行高 44 间距 11', d.counterItems.length === 4 && d.counterItems.every((r) => near(r.h, 44)) && near(d.counterItems[1].y - d.counterItems[0].y - d.counterItems[0].h, 11), JSON.stringify(d.counterItems))
 
-    check('1440 Vision padding 200 0', d.visionBox.padT === '200px' && d.visionBox.padB === '200px')
-    check('1440 Vision 2 卡各宽 300 padding 10', d.visionItems.length === 2 && d.visionItems.every((r) => near(r.w, 300)) && d.visionLiHack === undefined && near(parseFloat(d.visionItems[0].w), 300), JSON.stringify(d.visionItems))
+    check('1440 Vision padding 120 0', d.visionBox.padT === '120px' && d.visionBox.padB === '120px', JSON.stringify({ t: d.visionBox.padT, b: d.visionBox.padB }))
+    check('1440 Vision 背景深蓝且有深色遮罩', d.visionBox.bg === 'rgb(10, 63, 117)' && d.visionBoxBefore && d.visionBoxBefore.content !== 'none' && d.visionBoxBefore.bgImg.includes('gradient'), JSON.stringify({ bg: d.visionBox.bg, before: d.visionBoxBefore }))
+    check('1440 Vision 左侧 4 张圆角图 2×2 加载成功', d.visionImages.length === 4 && near(d.visionImages[0].y, d.visionImages[1].y, 1) && d.visionImages[2].y > d.visionImages[0].y + 10 && near(d.visionImages[0].x, d.visionImages[2].x, 1) && d.visionImages[1].x > d.visionImages[0].x + 10, JSON.stringify(d.visionImages))
+    const visionImgSpan = await page.evaluate(() => { const li = document.querySelector('.about-vision-images li'); const img = li?.querySelector('img'); return { radius: li ? getComputedStyle(li).borderTopLeftRadius : '', imgOk: Boolean(img && img.complete && img.naturalWidth > 0) } })
+    check('1440 Vision 圆角图 radius 18px 且图片加载', visionImgSpan.radius === '18px' && visionImgSpan.imgOk, JSON.stringify(visionImgSpan))
+    check('1440 Vision 图在左文在右', d.visionImagesBox.rect.x < d.visionContent.rect.x && d.visionImagesBox.rect.x + d.visionImagesBox.rect.w <= d.visionContent.rect.x && d.visionContent.rect.x + d.visionContent.rect.w <= 1320, JSON.stringify({ imgBox: d.visionImagesBox.rect, content: d.visionContent.rect }))
+    check('1440 Vision 2 卡各宽 288 padding 10', d.visionItems.length === 2 && d.visionItems.every((r) => near(r.w, 288, 1)) && near(parseFloat(d.visionItems[0].w), 288, 1), JSON.stringify(d.visionItems))
     check('1440 Vision 列表 mt50', d.visionList.mt === '50px', d.visionList.mt)
     check('1440 Vision h3 26/39 600 白', d.visionH3.fs === '26px' && d.visionH3.lh === '39px' && d.visionH3.fw === '600' && d.visionH3.color === WHITE, JSON.stringify({ fs: d.visionH3.fs, lh: d.visionH3.lh, fw: d.visionH3.fw }))
     check('1440 Vision p 21/31.5 500 白 mt24', d.visionP.fs === '21px' && d.visionP.lh === '31.5px' && d.visionP.fw === '500' && d.visionP.color === WHITE && d.visionP.mt === '24px', JSON.stringify({ fs: d.visionP.fs, lh: d.visionP.lh, fw: d.visionP.fw, mt: d.visionP.mt }))
 
     check('1440 Brand padding 220 0', d.brandBox.padT === '220px' && d.brandBox.padB === '220px')
-    check('1440 Brand 内容宽 580 右对齐 x=740', near(d.brandContent.rect.w, 580) && near(d.brandContent.rect.x, 740), JSON.stringify(d.brandContent.rect))
+    check('1440 Brand 内容宽 580 左对齐 x=120', near(d.brandContent.rect.w, 580) && near(d.brandContent.rect.x, 120), JSON.stringify(d.brandContent.rect))
     check('1440 Brand p 21/31.5 500 白 mt40', d.brandP.fs === '21px' && d.brandP.lh === '31.5px' && d.brandP.fw === '500' && d.brandP.color === WHITE && d.brandP.mt === '40px', JSON.stringify({ fs: d.brandP.fs, lh: d.brandP.lh, fw: d.brandP.fw, mt: d.brandP.mt }))
 
     check('1440 Strength padding 80 0', d.strengthBox.padT === '80px' && d.strengthBox.padB === '80px')
@@ -163,13 +168,18 @@ try {
     check('1440 Certifications 成就 21/31.5 500 黑 opacity .8', d.certLi.fs === '21px' && d.certLi.lh === '31.5px' && d.certLi.fw === '500' && d.certLi.color === 'rgb(0, 0, 0)' && d.certLi.op === '0.8', JSON.stringify({ fs: d.certLi.fs, lh: d.certLi.lh, fw: d.certLi.fw, color: d.certLi.color, op: d.certLi.op }))
     check('1440 Certifications Logo 95×95', d.certLogoItems.length === 1 && near(d.certLogoItems[0].w, 95) && near(d.certLogoItems[0].h, 95), JSON.stringify(d.certLogoItems))
 
-    check('1440 CTA padding 50 0', d.ctaBox.padT === '50px' && d.ctaBox.padB === '50px')
-    check('1440 CTA 内容宽 600 x=720', near(d.ctaContent.rect.w, 600) && near(d.ctaContent.rect.x, 720), JSON.stringify(d.ctaContent.rect))
-    check('1440 CTA 标题 37/55.5 500 白 MontserratDetail', d.ctaTitle.fs === '37px' && d.ctaTitle.lh === '55.5px' && d.ctaTitle.fw === '500' && d.ctaTitle.color === WHITE && d.ctaTitle.ff.startsWith('MontserratDetail'), JSON.stringify({ fs: d.ctaTitle.fs, lh: d.ctaTitle.lh, fw: d.ctaTitle.fw }))
-    check('1440 CTA 描述 18/27 500 白 mt5 mb40', d.ctaDesc.fs === '18px' && d.ctaDesc.lh === '27px' && d.ctaDesc.fw === '500' && d.ctaDesc.color === WHITE && d.ctaDesc.mt === '5px' && d.ctaDesc.mb === '40px', JSON.stringify({ fs: d.ctaDesc.fs, lh: d.ctaDesc.lh, fw: d.ctaDesc.fw, mt: d.ctaDesc.mt, mb: d.ctaDesc.mb }))
-    check('1440 CTA 按钮 196×50 21/50 600 白 #00A2E9', near(d.ctaBtn.rect.w, 196) && near(d.ctaBtn.rect.h, 50) && d.ctaBtn.fs === '21px' && d.ctaBtn.lh === '50px' && d.ctaBtn.fw === '600' && d.ctaBtn.color === WHITE && d.ctaBtn.bg === 'rgb(0, 162, 233)', JSON.stringify({ w: d.ctaBtn.rect.w, h: d.ctaBtn.rect.h, fs: d.ctaBtn.fs, lh: d.ctaBtn.lh, fw: d.ctaBtn.fw, bg: d.ctaBtn.bg }))
-    check('1440 CTA 整节高 277.5', near(d.ctaBox.rect.h, 277.5, 3), String(d.ctaBox.rect.h))
-    check('1440 全部关键文字字体族为 MontserratDetail', [d.counterTitle, d.counterSub, d.counterNum, d.counterLabel, d.visionH3, d.visionP, d.brandP, d.strengthDesc, d.strengthH3, d.capLi, d.capDesc, d.certLi, d.ctaTitle, d.ctaDesc, d.ctaBtn].every((x) => x && x.ff.startsWith('MontserratDetail')))
+    check('1440 CTA 区块已移除', d.ctaCount === 0 && !(await page.locator('body').innerText()).includes('Ready to discuss your project?'), String(d.ctaCount))
+    check('1440 页脚 Subscribe 仍存在', d.subscribePresent)
+    // Strength hover zoom
+    await page.locator('.about-strength-list li').first().hover()
+    await page.waitForTimeout(650)
+    const hoverStyle = await page.evaluate(() => { const img = document.querySelector('.about-strength-list li .about-strength-img img'); if (!img) return null; const s = getComputedStyle(img); return { transform: s.transform, transition: s.transition } })
+    const hoverScale = hoverStyle && hoverStyle.transform !== 'none' ? Number(hoverStyle.transform.split('(')[1].split(',')[0]) : 1
+    await page.mouse.move(5, 5)
+    await page.waitForTimeout(650)
+    const restTransform = await page.evaluate(() => { const img = document.querySelector('.about-strength-list li .about-strength-img img'); return img ? getComputedStyle(img).transform : null })
+    check('1440 Strength hover 图片放大≈1.08 且移出恢复', near(hoverScale, 1.08, 0.03) && hoverStyle.transition.includes('transform') && (restTransform === 'none' || restTransform === 'matrix(1, 0, 0, 1, 0, 0)'), JSON.stringify({ hoverStyle, hoverScale, restTransform }))
+    check('1440 全部关键文字字体族为 MontserratDetail', [d.counterTitle, d.counterSub, d.counterNum, d.counterLabel, d.visionH3, d.visionP, d.brandP, d.strengthDesc, d.strengthH3, d.capLi, d.capDesc, d.certLi].every((x) => x && x.ff.startsWith('MontserratDetail')))
     check('1440 无 JS 错误', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '))
     await shootSections(page, width)
     await page.close()
@@ -186,10 +196,10 @@ try {
     check('1920 图片全部加载成功', d.brokenImages.length === 0, d.brokenImages.join(','))
     check('1920 容器 x=228 w=1464', near(d.container.rect.x, 228) && near(d.container.rect.w, 1464), JSON.stringify(d.container.rect))
     check('1920 Counter 内容最大 750 右对齐', near(d.counterContent.rect.w, 750) && near(d.counterContent.rect.x + d.counterContent.rect.w, 228 + 1464), JSON.stringify(d.counterContent.rect))
-    check('1920 Brand 宽 580 右对齐', near(d.brandContent.rect.w, 580) && near(d.brandContent.rect.x + d.brandContent.rect.w, 228 + 1464), JSON.stringify(d.brandContent.rect))
+    check('1920 Brand 宽 580 左对齐 x=228', near(d.brandContent.rect.w, 580) && near(d.brandContent.rect.x, 228), JSON.stringify(d.brandContent.rect))
     check('1920 Strength 4 列', d.strengthItems.length === 4 && near(d.strengthItems[0].x, 228) && d.strengthItems[3].x + d.strengthItems[3].w <= 228 + 1464 + 1, JSON.stringify(d.strengthItems.map((r) => ({ x: r.x, w: r.w }))))
     check('1920 Capabilities 内容 760', near(d.capContent.rect.w, 760) && near(d.capContent.rect.x, 228), JSON.stringify(d.capContent.rect))
-    check('1920 CTA 内容 600 右对齐 x=1092', near(d.ctaContent.rect.w, 600) && near(d.ctaContent.rect.x, 1092), JSON.stringify(d.ctaContent.rect))
+    check('1920 CTA 区块已移除', d.ctaCount === 0, String(d.ctaCount))
     check('1920 无 JS 错误', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '))
     await shootSections(page, width)
     await page.close()
@@ -210,7 +220,8 @@ try {
     check('390 Counter padding 60 0，副标 16/24 500 白', d.counterBox.padT === '60px' && d.counterBox.padB === '60px' && d.counterSub.fs === '16px' && d.counterSub.lh === '24px' && d.counterSub.fw === '500' && d.counterSub.color === WHITE, JSON.stringify({ pt: d.counterBox.padT, fs: d.counterSub.fs, lh: d.counterSub.lh }))
     check('390 Counter 胶囊与标签同一行', near(d.counterNum.rect.y, d.counterLabel.rect.y, 6) && d.counterNum.fs === '16px' && d.counterLabel.fs === '15px', `${d.counterNum.rect.y}/${d.counterLabel.rect.y}`)
     check('390 Vision padding 100 0', d.visionBox.padT === '100px' && d.visionBox.padB === '100px')
-    check('390 Vision 两卡并排各≈191 宽', d.visionItems.length === 2 && d.visionItems.every((r) => near(r.w, 191.1, 0.8)) && near(d.visionItems[0].y, d.visionItems[1].y, 1), JSON.stringify(d.visionItems.map((r) => ({ x: r.x, y: r.y, w: r.w }))))
+    check('390 Vision 4 张圆角图 2×2 在上、文字在下', d.visionImages.length === 4 && near(d.visionImages[0].y, d.visionImages[1].y, 1) && d.visionImages[2].y > d.visionImages[0].y + 10 && d.visionContent.rect.y > d.visionImagesBox.rect.y + d.visionImagesBox.rect.h, JSON.stringify({ first: d.visionImages[0], second: d.visionImages[2], content: d.visionContent.rect }))
+    check('390 Vision 两卡并排各≈191 宽', d.visionItems.length === 2 && d.visionItems.every((r) => near(r.w, 191.1, 1)) && near(d.visionItems[0].y, d.visionItems[1].y, 1), JSON.stringify(d.visionItems.map((r) => ({ x: r.x, y: r.y, w: r.w }))))
     check('390 Vision 正文 16/24 500 白，h3 18/27 600 白', d.visionP.fs === '16px' && d.visionP.lh === '24px' && d.visionP.fw === '500' && d.visionP.color === WHITE && d.visionH3.fs === '18px' && d.visionH3.lh === '27px' && d.visionH3.fw === '600', JSON.stringify({ pFs: d.visionP.fs, pLh: d.visionP.lh, h3Fs: d.visionH3.fs }))
     check('390 Brand 深色半透明底板 padding 40 10', d.brandContent.bg === 'rgba(18, 19, 19, 0.57)' && d.brandContent.padT === '40px' && d.brandContent.padB === '40px' && d.brandContent.padL === '10px' && d.brandContent.padR === '10px', JSON.stringify({ bg: d.brandContent.bg, padT: d.brandContent.padT, padL: d.brandContent.padL }))
     check('390 Brand 正文 16/24 500 白 mt40', d.brandP.fs === '16px' && d.brandP.lh === '24px' && d.brandP.fw === '500' && d.brandP.color === WHITE && d.brandP.mt === '40px', JSON.stringify({ fs: d.brandP.fs, lh: d.brandP.lh, mt: d.brandP.mt }))
@@ -223,10 +234,9 @@ try {
     check('390 Certifications 左图≈382×367', near(d.certLeftImg.rect.w, 382.2, 0.8) && near(d.certLeftImg.rect.h, 367.2, 2), JSON.stringify(d.certLeftImg.rect))
     check('390 Certifications 成就 16/24 500 黑 opacity .8', d.certLi.fs === '16px' && d.certLi.lh === '24px' && d.certLi.fw === '500' && d.certLi.color === 'rgb(0, 0, 0)' && d.certLi.op === '0.8', JSON.stringify({ fs: d.certLi.fs, lh: d.certLi.lh, color: d.certLi.color }))
     check('390 Certifications Logo 56×56', d.certLogoItems.length === 1 && near(d.certLogoItems[0].w, 56) && near(d.certLogoItems[0].h, 56), JSON.stringify(d.certLogoItems))
-    check('390 CTA 纵向堆叠', d.ctaInner.fd === 'column' && near(d.ctaContent.rect.w, 382.2, 0.8), JSON.stringify({ fd: d.ctaInner.fd, w: d.ctaContent.rect.w }))
-    check('390 CTA 标题 20/30 500 白，描述 16/24 500 白', d.ctaTitle.fs === '20px' && d.ctaTitle.lh === '30px' && d.ctaTitle.fw === '500' && d.ctaTitle.color === WHITE && d.ctaDesc.fs === '16px' && d.ctaDesc.lh === '24px' && d.ctaDesc.fw === '500' && d.ctaDesc.color === WHITE, JSON.stringify({ tFs: d.ctaTitle.fs, tLh: d.ctaTitle.lh, dFs: d.ctaDesc.fs, dLh: d.ctaDesc.lh }))
-    check('390 CTA 按钮 196×50 600 白 #00A2E9', near(d.ctaBtn.rect.w, 196) && near(d.ctaBtn.rect.h, 50) && d.ctaBtn.fw === '600' && d.ctaBtn.color === WHITE && d.ctaBtn.bg === 'rgb(0, 162, 233)', JSON.stringify({ w: d.ctaBtn.rect.w, h: d.ctaBtn.rect.h, fw: d.ctaBtn.fw }))
-    check('390 全部关键文字字体族为 MontserratDetail', [d.crumb, d.counterTitle, d.counterSub, d.counterNum, d.visionH3, d.visionP, d.brandP, d.strengthDesc, d.strengthH3, d.capLi, d.capDesc, d.certLi, d.ctaTitle, d.ctaDesc, d.ctaBtn].every((x) => x && x.ff.startsWith('MontserratDetail')))
+    check('390 CTA 区块已移除', d.ctaCount === 0 && !(await page.locator('body').innerText()).includes('Ready to discuss your project?'), String(d.ctaCount))
+    check('390 页脚 Subscribe 仍存在', d.subscribePresent)
+    check('390 全部关键文字字体族为 MontserratDetail', [d.crumb, d.counterTitle, d.counterSub, d.counterNum, d.visionH3, d.visionP, d.brandP, d.strengthDesc, d.strengthH3, d.capLi, d.capDesc, d.certLi].every((x) => x && x.ff.startsWith('MontserratDetail')))
     check('390 无 JS 错误', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '))
     await shootSections(page, width)
     await page.close()

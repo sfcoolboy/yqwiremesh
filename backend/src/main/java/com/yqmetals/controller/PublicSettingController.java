@@ -171,15 +171,22 @@ public class PublicSettingController {
             "contact.banner.mailLabel", "contact.direct.subtitle", "contact.direct.title",
             "contact.factory.title", "contact.form.subtitle", "contact.protecting.title",
             "contact.protecting.items", "company.email", "company.hours",
+            "contact.banner.visible", "contact.direct.visible", "contact.form.visible", "contact.protecting.visible",
             // About 页结构化配置
             "about.page.hero.image", "about.page.hero.title", "about.page.breadcrumb.label",
+            "about.page.hero.visible", "about.page.counter.visible", "about.page.vision.visible",
+            "about.page.brand.visible", "about.page.strength.visible", "about.page.capabilities.visible",
+            "about.page.certifications.visible",
             "about.page.counter.image", "about.page.counter.title", "about.page.counter.subtitle", "about.page.counter.items",
-            "about.page.vision.image", "about.page.vision.title", "about.page.vision.items",
+            "about.page.vision.image", "about.page.vision.title", "about.page.vision.items", "about.page.vision.images",
             "about.page.brand.image", "about.page.brand.title", "about.page.brand.desc",
             "about.page.strength.image", "about.page.strength.title", "about.page.strength.desc", "about.page.strength.items",
             "about.page.capabilities.image", "about.page.capabilities.title", "about.page.capabilities.desc", "about.page.capabilities.items",
             "about.page.certifications.image", "about.page.certifications.title", "about.page.certifications.items", "about.page.certifications.logos",
-            "about.page.cta.image", "about.page.cta.title", "about.page.cta.desc", "about.page.cta.btnLabel", "about.page.cta.btnHref"
+            // 首页区块显示开关
+            "home.block.hero.visible", "home.block.stats.visible", "home.block.featured.visible",
+            "home.block.applications.visible", "home.block.about.visible", "home.block.news.visible",
+            "home.block.factory.visible", "home.block.partners.visible"
     );
 
     private final SettingService settingService;

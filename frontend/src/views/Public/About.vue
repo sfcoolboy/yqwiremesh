@@ -4,7 +4,7 @@
 
     <h1 class="about-sr-only">{{ heroTitle }}</h1>
 
-    <section class="about-banner" aria-label="About YQ Wire Mesh banner">
+    <section v-if="show('hero')" class="about-banner" aria-label="About YQ Wire Mesh banner">
       <img class="about-banner-img" :src="heroImage" alt="YQ Wire Mesh factory in Anping, Hebei" />
     </section>
 
@@ -16,7 +16,7 @@
       </ol>
     </nav>
 
-    <section id="about-counter" class="about-counter" :style="bgStyle(counterImage)">
+    <section v-if="show('counter')" id="about-counter" class="about-counter" :style="bgStyle(counterImage)">
       <div class="about-container">
         <div class="about-counter-content">
           <h2 class="about-title">{{ counterTitle }}</h2>
@@ -31,19 +31,26 @@
       </div>
     </section>
 
-    <section id="about-vision" class="about-vision" :style="bgStyle(visionImage)">
-      <div class="about-container">
-        <h2 class="about-title">{{ visionTitle }}</h2>
-        <ul class="about-vision-list">
-          <li v-for="(item, index) in visionItems" :key="index">
-            <h3>{{ item.title }}</h3>
-            <p>{{ item.desc }}</p>
+    <section v-if="show('vision')" id="about-vision" class="about-vision" :style="bgStyle(visionImage)">
+      <div class="about-container about-vision-inner">
+        <ul class="about-vision-images">
+          <li v-for="(item, index) in visionImages" :key="index">
+            <img :src="item.image || fallbackVisionImage(index)" :alt="visionTitle + ' image ' + (index + 1)" loading="lazy" />
           </li>
         </ul>
+        <div class="about-vision-content">
+          <h2 class="about-title">{{ visionTitle }}</h2>
+          <ul class="about-vision-list">
+            <li v-for="(item, index) in visionItems" :key="index">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.desc }}</p>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
 
-    <section id="about-brand" class="about-brand" :style="bgStyle(brandImage)">
+    <section v-if="show('brand')" id="about-brand" class="about-brand" :style="bgStyle(brandImage)">
       <div class="about-container">
         <div class="about-brand-content">
           <h2 class="about-title">{{ brandTitle }}</h2>
@@ -52,7 +59,7 @@
       </div>
     </section>
 
-    <section id="about-strength" class="about-strength" :style="bgStyle(strengthImage)">
+    <section v-if="show('strength')" id="about-strength" class="about-strength" :style="bgStyle(strengthImage)">
       <div class="about-container">
         <h2 class="about-title is-center">{{ strengthTitle }}</h2>
         <p class="about-strength-desc">{{ strengthDesc }}</p>
@@ -67,7 +74,7 @@
       </div>
     </section>
 
-    <section id="about-capabilities" class="about-capabilities" :style="bgStyle(capabilitiesImage)">
+    <section v-if="show('capabilities')" id="about-capabilities" class="about-capabilities" :style="bgStyle(capabilitiesImage)">
       <div class="about-container">
         <div class="about-cap-content">
           <h2 class="about-title">{{ capabilitiesTitle }}</h2>
@@ -81,7 +88,7 @@
       </div>
     </section>
 
-    <section id="about-certifications" class="about-cert">
+    <section v-if="show('certifications')" id="about-certifications" class="about-cert">
       <div class="about-container about-cert-inner">
         <div class="about-cert-left">
           <img :src="certImage" alt="YQ Wire Mesh certifications and quality inspection" loading="lazy" />
@@ -96,27 +103,6 @@
               <img :src="item.image" :alt="certTitle + ' logo ' + (index + 1)" loading="lazy" />
             </li>
           </ul>
-        </div>
-      </div>
-    </section>
-
-    <section id="about-cta" class="about-cta" :style="bgStyle(ctaImage)">
-      <div class="about-container about-cta-inner">
-        <ul v-if="socials.length" class="about-cta-social" aria-label="Social media">
-          <li v-for="social in socials" :key="social.key">
-            <a :href="social.href" target="_blank" rel="noopener" :aria-label="social.key">
-              <svg v-if="social.key === 'facebook'" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.3-1.5 1.6-1.5h1.7V4.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.4V14h2.7v8h3.4Z"/></svg>
-              <svg v-else-if="social.key === 'youtube'" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8ZM10 15.2V8.8L15.5 12 10 15.2Z"/></svg>
-              <svg v-else-if="social.key === 'linkedin'" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6.5 8.8H3.2V21h3.3V8.8ZM4.9 3.2a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8ZM21 14.1c0-3.4-1.8-5.5-4.5-5.5-1.5 0-2.5.8-3 1.7V8.8H10V21h3.3v-6.2c0-1.4.5-2.5 2-2.5s1.9 1.1 1.9 2.5V21H21v-6.9Z"/></svg>
-              <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="8.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.2v5.1l3.4 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            </a>
-          </li>
-        </ul>
-        <div class="about-cta-content">
-          <h2 class="about-cta-title">{{ ctaTitle }}</h2>
-          <p class="about-cta-desc">{{ ctaDesc }}</p>
-          <RouterLink v-if="ctaIsInternal" class="about-cta-btn" :to="ctaHref">{{ ctaBtnLabel }}</RouterLink>
-          <a v-else class="about-cta-btn" :href="ctaHref" target="_blank" rel="noopener">{{ ctaBtnLabel }}</a>
         </div>
       </div>
     </section>
@@ -142,12 +128,16 @@ import {
   ABOUT_LOGOS_KEY,
   ABOUT_STRENGTH_KEY,
   ABOUT_VISION_KEY,
+  ABOUT_VISION_IMAGES_KEY,
+  ABOUT_VISIBLE_KEYS,
   aboutFallbackStrengthImage,
+  aboutFallbackVisionImage,
   parseCapabilitiesItems,
   parseCertItems,
   parseCounterItems,
   parseLogos,
   parseStrengthItems,
+  parseVisionImages,
   parseVisionItems,
 } from '../../composables/aboutPageConfig'
 
@@ -181,6 +171,12 @@ const bgStyle = (url: string): Record<string, string> => ({
   backgroundImage: `url("${url}")`,
 })
 
+function show(key: keyof typeof ABOUT_VISIBLE_KEYS): boolean {
+  const visibleKey = ABOUT_VISIBLE_KEYS[key]
+  const value = settings.value[visibleKey]
+  return value === undefined || value === '' || value === 'true'
+}
+
 const homeLabel = computed(() => a('global.breadcrumb.home', 'Home'))
 const heroTitle = computed(() => a('about.page.hero.title'))
 const heroImage = computed(() => a('about.page.hero.image'))
@@ -194,6 +190,7 @@ const counterItems = computed(() => parseCounterItems(settings.value[ABOUT_COUNT
 const visionImage = computed(() => a('about.page.vision.image'))
 const visionTitle = computed(() => a('about.page.vision.title'))
 const visionItems = computed(() => parseVisionItems(settings.value[ABOUT_VISION_KEY]))
+const visionImages = computed(() => parseVisionImages(settings.value[ABOUT_VISION_IMAGES_KEY]))
 
 const brandImage = computed(() => a('about.page.brand.image'))
 const brandTitle = computed(() => a('about.page.brand.title'))
@@ -214,37 +211,13 @@ const certTitle = computed(() => a('about.page.certifications.title'))
 const certItems = computed(() => parseCertItems(settings.value[ABOUT_CERT_ITEMS_KEY]))
 const logoItems = computed(() => parseLogos(settings.value[ABOUT_LOGOS_KEY]))
 
-const ctaImage = computed(() => a('about.page.cta.image'))
-const ctaTitle = computed(() => a('about.page.cta.title'))
-const ctaDesc = computed(() => a('about.page.cta.desc'))
-const ctaBtnLabel = computed(() => a('about.page.cta.btnLabel'))
-const ctaHref = computed(() => a('about.page.cta.btnHref', '/contact'))
-const ctaIsInternal = computed(() => ctaHref.value.startsWith('/'))
-
 function fallbackStrengthImage(index: number): string {
   return aboutFallbackStrengthImage(index)
 }
 
-interface AboutSocialLink {
-  key: string
-  href: string
+function fallbackVisionImage(index: number): string {
+  return aboutFallbackVisionImage(index)
 }
-
-function isSocialEnabled(key: string): boolean {
-  const value = settings.value[key]
-  return value === 'true' || value === '1'
-}
-
-const socials = computed<AboutSocialLink[]>(() => {
-  const result: AboutSocialLink[] = []
-  for (const key of ['facebook', 'youtube', 'linkedin']) {
-    if (isSocialEnabled(`home.social.${key}.enabled`)) {
-      const href = a(`home.social.${key}.url`, '')
-      if (href) result.push({ key, href })
-    }
-  }
-  return result
-})
 
 useHead({
   title: () => a('seo.about.title'),
@@ -413,11 +386,51 @@ useHead({
 }
 
 .about-vision {
-  padding: 200px 0;
-  background-color: #8ecdec;
+  position: relative;
+  padding: 120px 0;
+  background-color: #0a3f75;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+}
+.about-vision::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 28, 54, .82) 0%, rgba(4, 28, 54, .68) 100%);
+  pointer-events: none;
+}
+.about-vision .about-container { position: relative; z-index: 1; }
+.about-vision-inner {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+.about-vision-images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  width: 50%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.about-vision-images li {
+  aspect-ratio: 1.1 / 1;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0a4f8f;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
+}
+.about-vision-images img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.about-vision-content {
+  width: 50%;
+  min-width: 0;
 }
 .about-vision-list {
   display: flex;
@@ -427,8 +440,8 @@ useHead({
   list-style: none;
 }
 .about-vision-list li {
-  width: 300px;
-  max-width: 25%;
+  width: 50%;
+  max-width: 50%;
   padding: 10px;
   box-sizing: border-box;
 }
@@ -461,7 +474,8 @@ useHead({
 .about-brand-content {
   width: 580px;
   max-width: 100%;
-  margin-left: auto;
+  margin-left: 0;
+  margin-right: auto;
 }
 .about-brand-content p {
   margin: 40px 0 0;
@@ -524,6 +538,14 @@ useHead({
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+@media (hover: hover) {
+  .about-strength-img img { transition: transform .45s ease; }
+  .about-strength-list li:hover .about-strength-img img { transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-strength-img img { transition: none; }
+  .about-strength-list li:hover .about-strength-img img { transform: none; }
 }
 .about-strength-list h3 {
   margin: 0;
@@ -645,87 +667,6 @@ useHead({
   object-fit: contain;
 }
 
-.about-cta {
-  padding: 50px 0;
-  background-color: #0580ef;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-.about-cta-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-.about-cta-social {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.about-cta-social li { width: 50px; height: 51px; }
-.about-cta-social a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 51px;
-  border: 1px solid rgba(255, 255, 255, .55);
-  border-radius: 50%;
-  color: #fff;
-  box-sizing: border-box;
-  transition: background .25s ease, color .25s ease;
-}
-.about-cta-social a:hover { background: #fff; color: #0580ef; }
-.about-cta-content {
-  width: 600px;
-  max-width: 50%;
-  margin-left: auto;
-  flex: 0 0 auto;
-}
-.about-cta-title {
-  margin: 0;
-  font-family: var(--about-font);
-  font-size: 37px;
-  line-height: 55.5px;
-  font-weight: 500;
-  color: #fff;
-  text-align: left;
-}
-.about-cta-desc {
-  margin: 5px 0 40px;
-  font-family: var(--about-font);
-  font-size: 18px;
-  line-height: 27px;
-  font-weight: 500;
-  color: #fff;
-  text-align: left;
-}
-.about-cta-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 196px;
-  height: 50px;
-  padding: 0;
-  border: 1px solid #00a2e9;
-  border-radius: 0;
-  background: #00a2e9;
-  color: #fff;
-  font-family: var(--about-font);
-  font-size: 21px;
-  line-height: 50px;
-  font-weight: 600;
-  text-decoration: none;
-  text-align: center;
-  box-sizing: border-box;
-  transition: background .25s ease, border-color .25s ease;
-}
-.about-cta-btn:hover { background: #0580ef; border-color: #0580ef; }
-
 @media (max-width: 1000px) {
   .about-brand { padding: 160px 0; }
   .about-vision { padding: 160px 0; }
@@ -753,6 +694,10 @@ useHead({
   .about-counter-label { font-size: 15px; line-height: 22px; }
 
   .about-vision { padding: 100px 0; }
+  .about-vision-inner { flex-direction: column; align-items: stretch; gap: 30px; }
+  .about-vision-images { width: 100%; gap: 12px; }
+  .about-vision-images li { border-radius: 12px; }
+  .about-vision-content { width: 100%; }
   .about-vision-list { margin-top: 30px; }
   .about-vision-list li { width: 50%; max-width: 50%; padding: 10px; }
   .about-vision-list h3 { font-size: 18px; line-height: 27px; }
@@ -794,13 +739,5 @@ useHead({
   .about-cert-list li { font-size: 16px; line-height: 24px; }
   .about-cert-logos { gap: 8px; margin-top: 20px; }
   .about-cert-logos li { width: 56px; height: 56px; flex: 0 0 56px; }
-
-  .about-cta { padding: 50px 0; }
-  .about-cta-inner { flex-direction: column; align-items: flex-start; gap: 24px; }
-  .about-cta-social { gap: 20px; }
-  .about-cta-content { width: 100%; max-width: 100%; margin-left: 0; flex: 0 0 auto; }
-  .about-cta-title { font-size: 20px; line-height: 30px; }
-  .about-cta-desc { margin: 5px 0 24px; font-size: 16px; line-height: 24px; }
-  .about-cta-btn { width: 196px; height: 50px; font-size: 18px; line-height: 50px; }
 }
 </style>

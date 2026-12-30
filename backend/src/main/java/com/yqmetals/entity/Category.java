@@ -23,6 +23,9 @@ public class Category {
     private String processSteps;
     private String packingItems;
     private String installationFaqs;
+    private Boolean processEnabled;
+    private Boolean packingEnabled;
+    private Boolean installationEnabled;
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     @TableField(fill = FieldFill.UPDATE)

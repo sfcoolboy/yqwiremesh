@@ -5,15 +5,20 @@ const { chromium } = require('playwright')
 const BASE = process.env.UI_BASE || 'http://localhost:5190'
 const API = process.env.API_BASE || 'http://localhost:8086/api'
 const SITE_BASE = process.env.SITE_BASE || BASE
+const ABOUT_VISIBLE_KEYS = [
+  'about.page.hero.visible', 'about.page.counter.visible', 'about.page.vision.visible',
+  'about.page.brand.visible', 'about.page.strength.visible', 'about.page.capabilities.visible',
+  'about.page.certifications.visible',
+]
 const ABOUT_EDITABLE_KEYS = [
   'about.page.hero.image', 'about.page.hero.title', 'about.page.breadcrumb.label',
+  ...ABOUT_VISIBLE_KEYS,
   'about.page.counter.image', 'about.page.counter.title', 'about.page.counter.subtitle', 'about.page.counter.items',
-  'about.page.vision.image', 'about.page.vision.title', 'about.page.vision.items',
+  'about.page.vision.image', 'about.page.vision.title', 'about.page.vision.items', 'about.page.vision.images',
   'about.page.brand.image', 'about.page.brand.title', 'about.page.brand.desc',
   'about.page.strength.image', 'about.page.strength.title', 'about.page.strength.desc', 'about.page.strength.items',
   'about.page.capabilities.image', 'about.page.capabilities.title', 'about.page.capabilities.desc', 'about.page.capabilities.items',
   'about.page.certifications.image', 'about.page.certifications.title', 'about.page.certifications.items', 'about.page.certifications.logos',
-  'about.page.cta.image', 'about.page.cta.title', 'about.page.cta.desc', 'about.page.cta.btnLabel', 'about.page.cta.btnHref',
   'seo.about.title', 'seo.about.description',
 ]
 let pass = 0
@@ -82,9 +87,15 @@ const clickSave = async () => {
   await page.waitForSelector('.a-success-text.ok', { timeout: 15000 })
   await page.waitForTimeout(700)
 }
+const defaultForAboutKey = (key) => ABOUT_VISIBLE_KEYS.includes(key) ? 'true' : ''
+const expectedAboutValue = (key, map) => {
+  const value = map[key]
+  if (ABOUT_VISIBLE_KEYS.includes(key)) return value === 'false' ? 'false' : 'true'
+  return value ?? ''
+}
 const restoreAboutSnapshot = async () => {
   const payload = {}
-  for (const key of ABOUT_EDITABLE_KEYS) payload[key] = beforeAbout[key] ?? ''
+  for (const key of ABOUT_EDITABLE_KEYS) payload[key] = expectedAboutValue(key, beforeAbout)
   await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify(payload) }, adminToken)
   const currentSettings = (await apiJson('/admin/settings', {}, adminToken)).data || {}
   const drift = {}
@@ -130,10 +141,12 @@ try {
   check('L1 标题为 About页配置', (await page.locator('.a-page-head h1, h1').first().innerText()).includes('About页配置'))
   check('L1 无页签栏', (await page.locator('.copy-tab').count()) === 0)
   const groupTitles = await page.locator('.field-group h3').allTextContents()
-  check('L1 8 个配置分组', groupTitles.length === 8, groupTitles.join(' | '))
-  for (const expected of ['首屏 Banner 与 SEO', '数据概览（Counter）', 'Vision & Mission', '公司介绍（Brand）', 'Manufacturing Strength', 'Capabilities', 'Certifications & Standards', '底部 CTA']) {
+  check('L1 7 个可见配置分组', groupTitles.length === 7, groupTitles.join(' | '))
+  for (const expected of ['首屏 Banner 与 SEO', '数据概览（Counter）', 'Vision & Mission', '公司介绍（Brand）', 'Manufacturing Strength', 'Capabilities', 'Certifications & Standards']) {
     check('L1 分组存在：' + expected, groupTitles.some((t) => t.includes(expected)))
   }
+  check('L1 无底部 CTA 分组', !groupTitles.some((t) => t.includes('底部 CTA')))
+  check('L1 7 个前台显示开关', (await page.locator('.group-visible-switch').count()) === 7, String(await page.locator('.group-visible-switch').count()))
   const company = page.locator('.about-company')
   check('L1 公司数据只读 4 项', (await company.locator('span').filter({ hasNotText: '公司数据（只读）' }).count()) >= 4)
   check('L1 公司数据无输入框', (await company.locator('input, textarea').count()) === 0)
@@ -145,8 +158,14 @@ try {
   // L2: default arrays and max buttons
   check('L2 Counter 默认 4 条', (await section('数据概览（Counter）').locator('.cfg-item').count()) === 4)
   check('L2 Counter 新增达上限禁用', await section('数据概览（Counter）').locator('button', { hasText: '新增条目' }).isDisabled())
-  check('L2 Vision 默认 2 卡', (await section('Vision & Mission').locator('.cfg-item').count()) === 2)
-  check('L2 Vision 新增达上限禁用', await section('Vision & Mission').locator('button', { hasText: '新增卡片' }).isDisabled())
+  check('L2 Vision 默认 2 卡', (await section('Vision & Mission').locator('.cfg-item:not(.cfg-vision-image-item)').count()) === 2)
+  check('L2 Vision 默认 4 张圆角图', (await section('Vision & Mission').locator('.cfg-vision-image-item').count()) === 4)
+  check('L2 Vision 默认 4 张圆角图预览加载', await page.evaluate(() => {
+    const imgs = Array.from(document.querySelectorAll('.cfg-vision-image-item img'))
+    return imgs.length === 4 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+  }))
+  check('L2 Vision 新增卡片达上限禁用', await section('Vision & Mission').locator('button', { hasText: '新增卡片' }).isDisabled())
+  check('L2 Vision 新增图片达上限禁用', await section('Vision & Mission').locator('button', { hasText: '新增图片' }).isDisabled())
   check('L2 Strength 默认 4 卡', (await section('Manufacturing Strength').locator('.cfg-item').count()) === 4)
   check('L2 Strength 新增达上限禁用', await section('Manufacturing Strength').locator('button', { hasText: '新增卡片' }).isDisabled())
   check('L2 Capabilities 默认 10 条', (await section('Capabilities').locator('.cfg-string-row').count()) === 10)
@@ -182,7 +201,7 @@ try {
     check('L1 只读账号保存按钮禁用', await roPage.locator('button.btn-save').isDisabled())
     check('L1 只读账号上传按钮禁用', (await roPage.locator('.upload-btn.disabled').count()) > 0)
     await roContext.close()
-    const roPut = await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify({ 'about.page.cta.desc': 'readonly-should-fail' }) }, readonlyToken)
+    const roPut = await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify({ 'about.page.counter.subtitle': 'readonly-should-fail' }) }, readonlyToken)
     check('L6 只读账号 PUT 返回 403', roPut.status === 403, String(roPut.status))
   }
 
@@ -191,26 +210,29 @@ try {
   const mSub = markerBase + 'CounterSub'
   const mVision = markerBase + 'VisionDesc'
   const mCapTitle = markerBase + 'CapTitle'
-  const mCta = markerBase + 'CTA'
+  const mBrand = markerBase + 'BrandDesc'
   await fieldInput('数据概览（Counter）', '副标题').fill(mSub)
   await section('Vision & Mission').locator('.cfg-item').first().locator('textarea').fill(mVision)
   await fieldInput('Capabilities', '区块标题').fill(mCapTitle)
-  await fieldInput('底部 CTA', '按钮文字').fill(mCta)
+  await section('公司介绍（Brand）').locator('textarea').fill(mBrand)
   await clickSave()
   const payloadKeys = savedPayload ? Object.keys(savedPayload) : []
   check('L3 保存仅提交白名单键', payloadKeys.length > 0 && payloadKeys.every((key) => ABOUT_EDITABLE_KEYS.includes(key)), `${payloadKeys.length} keys`)
-  check('L3 保存包含 4 个目标字段', ['about.page.counter.subtitle', 'about.page.vision.items', 'about.page.capabilities.title', 'about.page.cta.btnLabel'].every((key) => payloadKeys.includes(key)))
+  check('L3 无 cta 键提交', !payloadKeys.some((key) => key.startsWith('about.page.cta.')))
+  check('L3 保存包含 4 个目标字段', ['about.page.counter.subtitle', 'about.page.vision.items', 'about.page.capabilities.title', 'about.page.brand.desc'].every((key) => payloadKeys.includes(key)))
   check('L3 保存成功提示出现', true)
   const afterAbout = (await apiJson('/admin/page-content/about', {}, adminToken)).data || {}
-  check('L3 后台接口已写入', afterAbout['about.page.counter.subtitle'] === mSub && afterAbout['about.page.capabilities.title'] === mCapTitle && afterAbout['about.page.cta.btnLabel'] === mCta)
+  check('L3 后台接口已写入', afterAbout['about.page.counter.subtitle'] === mSub && afterAbout['about.page.capabilities.title'] === mCapTitle && afterAbout['about.page.brand.desc'] === mBrand)
   check('L3 Vision JSON 含 marker', String(afterAbout['about.page.vision.items'] || '').includes(mVision))
+  check('L3 后台接口无 cta 键', !Object.keys(afterAbout).some((key) => key.startsWith('about.page.cta.')))
   const afterPublic = (await apiJson('/settings/public')).data || {}
-  check('L3 公开接口同步', afterPublic['about.page.counter.subtitle'] === mSub && afterPublic['about.page.cta.btnLabel'] === mCta && String(afterPublic['about.page.vision.items'] || '').includes(mVision) && String(afterPublic['about.page.capabilities.items'] || '').includes('Raw Material Inspection'))
+  check('L3 公开接口同步', afterPublic['about.page.counter.subtitle'] === mSub && afterPublic['about.page.brand.desc'] === mBrand && String(afterPublic['about.page.vision.items'] || '').includes(mVision) && String(afterPublic['about.page.capabilities.items'] || '').includes('Raw Material Inspection'))
+  check('L3 公开接口无 cta 键', !Object.keys(afterPublic).some((key) => key.startsWith('about.page.cta.')))
   await page.goto(SITE_BASE + '/about', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.about-counter', { timeout: 15000 })
   await page.waitForTimeout(800)
   const frontText = await page.locator('body').innerText()
-  check('L3 前台显示 4 个 marker', frontText.includes(mSub) && frontText.includes(mVision) && frontText.includes(mCapTitle) && frontText.includes(mCta))
+  check('L3 前台显示 4 个 marker', frontText.includes(mSub) && frontText.includes(mVision) && frontText.includes(mCapTitle) && frontText.includes(mBrand))
 
   // L4: uploads
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
@@ -337,8 +359,38 @@ try {
   // restore snapshot before negative/visual checks
   await restoreAboutSnapshot()
   const restoredAbout = (await apiJson('/admin/page-content/about', {}, adminToken)).data || {}
-  const driftKeys = ABOUT_EDITABLE_KEYS.filter((key) => (restoredAbout[key] ?? '') !== (beforeAbout[key] ?? ''))
+  const driftKeys = ABOUT_EDITABLE_KEYS.filter((key) => expectedAboutValue(key, restoredAbout) !== expectedAboutValue(key, beforeAbout))
   check('L5 快照恢复后 drift=0', driftKeys.length === 0, driftKeys.join(','))
+
+  // L7: visibility switches (API batch off -> front hidden -> restore)
+  const offPayload = {}
+  for (const key of ABOUT_VISIBLE_KEYS) offPayload[key] = 'false'
+  const offRes = await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify(offPayload) }, adminToken)
+  check('L7 7 个开关关闭保存 200', offRes.status === 200, String(offRes.status))
+  const offPublic = (await apiJson('/settings/public?probe=' + Date.now())).data || {}
+  check('L7 公开接口 7 个开关=false', ABOUT_VISIBLE_KEYS.every((key) => offPublic[key] === 'false'), ABOUT_VISIBLE_KEYS.map((k) => offPublic[k]).join(','))
+  await page.goto(SITE_BASE + '/about', { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(1200)
+  const hiddenInfo = await page.evaluate(() => ({
+    banner: document.querySelectorAll('.about-banner').length,
+    counter: document.querySelectorAll('#about-counter').length,
+    vision: document.querySelectorAll('#about-vision').length,
+    brand: document.querySelectorAll('#about-brand').length,
+    strength: document.querySelectorAll('#about-strength').length,
+    cap: document.querySelectorAll('#about-capabilities').length,
+    cert: document.querySelectorAll('#about-certifications').length,
+    crumb: document.querySelectorAll('.about-crumb').length,
+    h1: document.querySelectorAll('h1').length,
+    subscribe: document.body.innerText.includes('Subscribe to Our Newsletter'),
+  }))
+  check('L7 关闭后 7 个模块均不渲染', hiddenInfo.banner + hiddenInfo.counter + hiddenInfo.vision + hiddenInfo.brand + hiddenInfo.strength + hiddenInfo.cap + hiddenInfo.cert === 0, JSON.stringify(hiddenInfo))
+  check('L7 关闭后 H1=1 面包屑始终存在', hiddenInfo.h1 === 1 && hiddenInfo.crumb === 1, JSON.stringify(hiddenInfo))
+  check('L7 关闭后页脚 Subscribe 仍存在', hiddenInfo.subscribe)
+  await restoreAboutSnapshot()
+  await page.goto(SITE_BASE + '/about', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('#about-vision', { timeout: 15000 })
+  const restoredPublic = (await apiJson('/settings/public?probe=' + Date.now())).data || {}
+  check('L7 恢复后 7 个开关=true', ABOUT_VISIBLE_KEYS.every((key) => restoredPublic[key] !== 'false' || restoredPublic[key] === undefined))
 
   // L6: negative validation
   const negUnknown = await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify({ 'bad.key': 'x' }) }, adminToken)
@@ -353,13 +405,17 @@ try {
   const thirteenCap = JSON.stringify(Array.from({ length: 13 }, (_, i) => 'cap' + i))
   const negCap = await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify({ 'about.page.capabilities.items': thirteenCap }) }, adminToken)
   check('L6 Capabilities 13 条 400', negCap.status === 400 && String(negCap.data?.message || '').includes('最多 12 条'), String(negCap.status))
+  const negVisionImages = await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify({ 'about.page.vision.images': JSON.stringify([1, 2, 3, 4, 5].map((n) => ({ image: '/images/about/factory-welding.jpg' }))) }) }, adminToken)
+  check('L6 Vision 图片 5 张 400', negVisionImages.status === 400 && String(negVisionImages.data?.message || '').includes('最多 4 条'), String(negVisionImages.status))
+  const negVisible = await apiJson('/admin/page-content/about', { method: 'PUT', body: JSON.stringify({ 'about.page.counter.visible': 'yes' }) }, adminToken)
+  check('L6 开关非法值 400', negVisible.status === 400 && String(negVisible.data?.message || '').includes('true 或 false'), String(negVisible.status))
   const afterNeg = (await apiJson('/admin/page-content/about', {}, adminToken)).data || {}
-  check('L6 负向请求后数据未变化', (afterNeg['about.page.cta.desc'] ?? '') === (beforeAbout['about.page.cta.desc'] ?? ''))
+  check('L6 负向请求后数据未变化', (afterNeg['about.page.counter.subtitle'] ?? '') === (restoredAbout['about.page.counter.subtitle'] ?? '') && (afterNeg['about.page.counter.visible'] ?? 'true') !== 'yes')
 
   // L9: frontend SEO/regression
   const aboutResp = await page.goto(SITE_BASE + '/about', { waitUntil: 'domcontentloaded' })
   check('L9 /about 200', aboutResp?.status() === 200, String(aboutResp?.status()))
-  await page.waitForSelector('#about-cta', { timeout: 15000 })
+  await page.waitForSelector('#about-vision', { timeout: 15000 })
   await waitFrontReady(page)
   check('L9 H1 恰好 1 个且视觉隐藏', await page.evaluate(() => {
     const list = document.querySelectorAll('h1')
@@ -368,7 +424,8 @@ try {
     return (list[0].textContent || '').includes('About YQ Wire Mesh') && style.position === 'absolute' && parseFloat(style.width) <= 1
   }))
   check('L9 旧联系表单已移除', (await page.locator('#contact-form').count()) === 0)
-  check('L9 CTA 按钮跳 /contact', (await page.locator('.about-cta-btn').getAttribute('href')) === '/contact')
+  check('L9 CTA 模块已移除', (await page.locator('#about-cta').count()) === 0 && !(await page.locator('body').innerText()).includes('Ready to discuss your project?'))
+  check('L9 页脚 Subscribe 仍存在', (await page.locator('body').innerText()).includes('Subscribe to Our Newsletter'))
   check('L9 SEO 标题生效', (await page.title()).includes('About Us | YQ Wire Mesh'))
   const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents()
   check('L9 JSON-LD 含 LocalBusiness 与 BreadcrumbList', jsonLd.some((x) => x.includes('LocalBusiness')) && jsonLd.some((x) => x.includes('BreadcrumbList')))

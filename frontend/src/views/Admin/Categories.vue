@@ -46,6 +46,7 @@
                   <div class="a-row-actions">
                     <button v-if="canViewCategory" type="button" class="a-btn a-btn-text" @click="openView(cat)">查看</button>
                     <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="openModal(cat)">编辑</button>
+                    <button v-if="canDetailConfig && cat.type === 'PRODUCT'" type="button" class="a-btn a-btn-text" @click="openDetailConfig(cat)">详情配置</button>
                     <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="toggleStatus(cat)">{{ contentState(cat) === 'PUBLISHED' ? '下线' : '发布' }}</button>
                     <button v-if="canDeleteCategory" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(cat)">删除</button>
                   </div>
@@ -193,6 +194,7 @@ import { contentState, contentStateLabel, contentStateTone } from '../../utils/c
 const canViewCategory = computed(() => hasPermission('category.view'))
 const canCreateCategory = computed(() => hasPermission('category.create'))
 const canEditCategory = computed(() => hasPermission('category.edit'))
+const canDetailConfig = computed(() => hasPermission('category.detailConfig'))
 const canDeleteCategory = computed(() => hasPermission('category.delete'))
 const canParams = computed(() => hasPermission('params.manage'))
 
@@ -231,6 +233,9 @@ function formatCategorySpecs(specs: any): string {
 }
 function openView(c: any) {
   viewTarget.value = c
+}
+function openDetailConfig(c: any) {
+  router.push(`/admin/categories/${c.id}/detail-config`)
 }
 const modalOpen = ref(false)
 const editing = ref<any>(null)

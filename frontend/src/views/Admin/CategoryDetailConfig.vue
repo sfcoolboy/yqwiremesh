@@ -1,7 +1,7 @@
 ﻿<template>
   <div class="a-page has-action-bar">
     <PageHeader :title="`产品详情配置${categoryName ? ' · ' + categoryName : ''}`" desc="按分类配置产品详情页的工艺流程、包装运输与安装问答；该分类下所有产品共用。">
-      <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回产品管理</button>
+      <button type="button" class="a-btn a-btn-secondary" @click="goBack">返回类目管理</button>
     </PageHeader>
 
     <div class="a-stack">
@@ -11,7 +11,13 @@
 
       <template v-else>
         <Panel title="Technological Process" :meta="`${processSteps.length}/6 项`">
-          <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
+          <template #tools>
+            <label class="detail-visible-switch">
+              <input v-model="processEnabled" type="checkbox" :disabled="!canEdit" />
+              前台显示
+            </label>
+          </template>
+          <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。关闭「前台显示」后该模块不在产品详情页展示，内容保留。</p>
           <EmptyState v-if="!processSteps.length" title="暂无工艺步骤" desc="点击右下角「添加工艺步骤」。" />
           <div v-else class="cfg-grid">
             <article v-for="(item, index) in processSteps" :key="'process-' + index" class="cfg-card">
@@ -44,7 +50,13 @@
         </Panel>
 
         <Panel title="Packing Transportation" :meta="`${packingItems.length}/6 项`">
-          <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。</p>
+          <template #tools>
+            <label class="detail-visible-switch">
+              <input v-model="packingEnabled" type="checkbox" :disabled="!canEdit" />
+              前台显示
+            </label>
+          </template>
+          <p class="a-field-hint">任意尺寸/比例均可上传，前台按原图比例完整展示、不裁剪水印；同组图片比例一致时排列更整齐。标题必填，说明可选（前台可见，有助于 SEO/GEO）。关闭「前台显示」后该模块不在产品详情页展示，内容保留。</p>
           <EmptyState v-if="!packingItems.length" title="暂无包装项" desc="点击右下角「添加包装项」。" />
           <div v-else class="cfg-grid is-two">
             <article v-for="(item, index) in packingItems" :key="'pack-' + index" class="cfg-card">
@@ -77,7 +89,13 @@
         </Panel>
 
         <Panel title="Installation Keynotes" :meta="`${faqs.length}/10 条`">
-          <p class="a-field-hint">以 Q/A 形式展示安装要点；问题与答案均必填，答案支持多行纯文本。</p>
+          <template #tools>
+            <label class="detail-visible-switch">
+              <input v-model="installationEnabled" type="checkbox" :disabled="!canEdit" />
+              前台显示
+            </label>
+          </template>
+          <p class="a-field-hint">以 Q/A 形式展示安装要点；问题与答案均必填，答案支持多行纯文本。关闭「前台显示」后该模块不在产品详情页展示，内容保留。</p>
           <EmptyState v-if="!faqs.length" title="暂无安装问答" desc="点击右下角「添加问答」。" />
           <div v-else class="cfg-faqs">
             <article v-for="(item, index) in faqs" :key="'faq-' + index" class="cfg-faq">
@@ -112,10 +130,10 @@
       @confirm="confirmLeave"
     />
     <AdminActionBar v-if="!loading">
-      <button type="button" class="a-btn a-btn-secondary" :disabled="processSteps.length >= PROCESS_MAX" @click="addProcess">添加工艺步骤</button>
-      <button type="button" class="a-btn a-btn-secondary" :disabled="packingItems.length >= PACKING_MAX" @click="addPacking">添加包装项</button>
-      <button type="button" class="a-btn a-btn-secondary" :disabled="faqs.length >= INSTALLATION_MAX" @click="addFaq">添加问答</button>
-      <button type="button" class="a-btn a-btn-primary" :disabled="saving || loading || !!uploadingKey" @click="save">
+      <button type="button" class="a-btn a-btn-secondary" :disabled="!canEdit || processSteps.length >= PROCESS_MAX" @click="addProcess">添加工艺步骤</button>
+      <button type="button" class="a-btn a-btn-secondary" :disabled="!canEdit || packingItems.length >= PACKING_MAX" @click="addPacking">添加包装项</button>
+      <button type="button" class="a-btn a-btn-secondary" :disabled="!canEdit || faqs.length >= INSTALLATION_MAX" @click="addFaq">添加问答</button>
+      <button type="button" class="a-btn a-btn-primary" :disabled="!canEdit || saving || loading || !!uploadingKey" @click="save">
         {{ saving ? '保存中…' : '保存配置' }}
       </button>
     </AdminActionBar>
@@ -123,9 +141,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../../api'
+import { hasPermission } from '../../utils/auth'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
 import Panel from '../../components/Admin/Panel.vue'
@@ -150,6 +169,9 @@ const categoryName = ref('')
 const processSteps = ref<ProcessStep[]>([])
 const packingItems = ref<PackingItem[]>([])
 const faqs = ref<InstallationFaq[]>([])
+const processEnabled = ref(true)
+const packingEnabled = ref(true)
+const installationEnabled = ref(true)
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
@@ -161,7 +183,12 @@ const pickerTarget = ref<{ type: string; index: number } | null>(null)
 const leaveDialog = ref(false)
 let pendingNext: (() => void) | null = null
 
-const canSave = computed(() => !loading.value && !saving.value && !uploadingKey.value)
+const canEdit = computed(() => hasPermission('category.detailConfig'))
+const canSave = computed(() => canEdit.value && !loading.value && !saving.value && !uploadingKey.value)
+
+watch([processEnabled, packingEnabled, installationEnabled], () => {
+  if (!loading.value) dirty.value = true
+})
 
 onMounted(load)
 
@@ -178,6 +205,9 @@ async function load() {
     processSteps.value = parseProcessSteps(JSON.stringify(config?.processSteps || []))
     packingItems.value = parsePackingItems(JSON.stringify(config?.packingItems || []))
     faqs.value = parseInstallationFaqs(JSON.stringify(config?.installationFaqs || []))
+    processEnabled.value = config?.processEnabled !== false
+    packingEnabled.value = config?.packingEnabled !== false
+    installationEnabled.value = config?.installationEnabled !== false
     dirty.value = false
   } catch (err: any) {
     error.value = '加载失败: ' + err.message
@@ -277,6 +307,9 @@ async function save() {
       processSteps: processSteps.value,
       packingItems: packingItems.value,
       installationFaqs: faqs.value,
+      processEnabled: processEnabled.value,
+      packingEnabled: packingEnabled.value,
+      installationEnabled: installationEnabled.value,
     })
     dirty.value = false
     success.value = '已保存，网站约 2–10 分钟更新。'
@@ -288,7 +321,7 @@ async function save() {
 }
 
 function goBack() {
-  router.push('/admin/products')
+  router.push('/admin/categories')
 }
 
 onBeforeRouteLeave((_to, _from, next) => {
@@ -314,6 +347,7 @@ function confirmLeave() {
 </script>
 
 <style scoped>
+.detail-visible-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; white-space: nowrap; }
 .cfg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .cfg-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cfg-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }

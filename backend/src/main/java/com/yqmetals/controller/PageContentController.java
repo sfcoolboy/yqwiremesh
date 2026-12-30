@@ -36,21 +36,25 @@ public class PageContentController {
             "contact.direct.subtitle", "contact.direct.title", "contact.intro", "contact.factory.title",
             "contact.form.subtitle", "contact.form.title", "contact.form.desc",
             "contact.protecting.title", "contact.protecting.items",
+            "contact.banner.visible", "contact.direct.visible", "contact.form.visible", "contact.protecting.visible",
             "seo.contact.title", "seo.contact.description",
             "contact.address", "contact.phone", "contact.email",
             "contact.map.image", "contact.map.alt", "contact.map.link");
     private static final Set<String> ABOUT_KEYS = keys(
             "about.page.hero.image", "about.page.hero.title", "about.page.breadcrumb.label",
+            "about.page.hero.visible", "about.page.counter.visible", "about.page.vision.visible",
+            "about.page.brand.visible", "about.page.strength.visible", "about.page.capabilities.visible",
+            "about.page.certifications.visible",
             "about.page.counter.image", "about.page.counter.title", "about.page.counter.subtitle", "about.page.counter.items",
-            "about.page.vision.image", "about.page.vision.title", "about.page.vision.items",
+            "about.page.vision.image", "about.page.vision.title", "about.page.vision.items", "about.page.vision.images",
             "about.page.brand.image", "about.page.brand.title", "about.page.brand.desc",
             "about.page.strength.image", "about.page.strength.title", "about.page.strength.desc", "about.page.strength.items",
             "about.page.capabilities.image", "about.page.capabilities.title", "about.page.capabilities.desc", "about.page.capabilities.items",
             "about.page.certifications.image", "about.page.certifications.title", "about.page.certifications.items", "about.page.certifications.logos",
-            "about.page.cta.image", "about.page.cta.title", "about.page.cta.desc", "about.page.cta.btnLabel", "about.page.cta.btnHref",
             "seo.about.title", "seo.about.description");
     private static final int MAX_ABOUT_COUNTER_ITEMS = 4;
     private static final int MAX_ABOUT_VISION_ITEMS = 2;
+    private static final int MAX_ABOUT_VISION_IMAGES = 4;
     private static final int MAX_ABOUT_STRENGTH_ITEMS = 4;
     private static final int MAX_ABOUT_CAPABILITIES_ITEMS = 12;
     private static final int MAX_ABOUT_CERT_ITEMS = 8;
@@ -231,6 +235,10 @@ public class PageContentController {
     }
 
     private void validateAboutValue(String key, String value) {
+        if (key.endsWith(".visible")) {
+            validateVisibilityValue(key, value);
+            return;
+        }
         if (key.endsWith(".image") || key.endsWith(".btnHref")) {
             if (value.length() > 500) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片或链接地址过长");
@@ -249,6 +257,9 @@ public class PageContentController {
                 break;
             case "about.page.vision.items":
                 validateAboutObjectArray(value, "Vision 卡片", MAX_ABOUT_VISION_ITEMS, "vision");
+                break;
+            case "about.page.vision.images":
+                validateAboutObjectArray(value, "Vision 圆角图片", MAX_ABOUT_VISION_IMAGES, "logo");
                 break;
             case "about.page.strength.items":
                 validateAboutObjectArray(value, "Strength 卡片", MAX_ABOUT_STRENGTH_ITEMS, "strength");
@@ -366,6 +377,10 @@ public class PageContentController {
     }
 
     private void validateContactValue(String key, String value) {
+        if (key.endsWith(".visible")) {
+            validateVisibilityValue(key, value);
+            return;
+        }
         if (!"contact.protecting.items".equals(key) || value.isBlank()) {
             return;
         }
@@ -404,7 +419,17 @@ public class PageContentController {
         return allowed;
     }
 
+    private void validateVisibilityValue(String key, String value) {
+        if (!"true".equals(value) && !"false".equals(value)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "显示开关仅支持 true 或 false：" + key);
+        }
+    }
+
     private void validateStyleValue(String key, String value) {
+        if (key.endsWith(".visible")) {
+            validateVisibilityValue(key, value == null ? "" : value.trim());
+            return;
+        }
         if (value == null || value.isBlank()) {
             return;
         }
@@ -448,22 +473,26 @@ public class PageContentController {
     private static Map<String, Set<String>> buildHomeBlocks() {
         Map<String, Set<String>> blocks = new LinkedHashMap<>();
         blocks.put("hero", keys(
+                "home.block.hero.visible",
                 "home.hero.kicker", "hero.title", "hero.subtitle",
                 "home.hero.primaryCta", "home.hero.secondaryCta", "home.hero.autoplaySeconds",
                 "home.hero.kickerSize", "home.hero.kickerColor", "home.hero.kickerWeight",
                 "home.hero.titleSize", "home.hero.titleColor", "home.hero.titleWeight",
                 "home.hero.subtitleSize", "home.hero.subtitleColor", "home.hero.subtitleWeight"));
         blocks.put("stats", keys(
+                "home.block.stats.visible",
                 "home.stats.years", "home.stats.years_label",
                 "home.stats.area", "home.stats.area_label",
                 "home.stats.countries", "home.stats.countries_label",
                 "home.stats.cert", "home.stats.cert_label"));
         blocks.put("featured", keys(
+                "home.block.featured.visible",
                 "home.featured.title", "home.featured.button",
                 "home.featured.titleSize", "home.featured.titleColor", "home.featured.titleWeight",
                 "home.featured.subtitleSize", "home.featured.subtitleColor", "home.featured.subtitleWeight",
                 "home.featured.buttonSize", "home.featured.buttonColor", "home.featured.buttonWeight"));
         blocks.put("applications", keys(
+                "home.block.applications.visible",
                 "home.applications.title", "home.applications.subtitle",
                 "home.applications.1.title", "home.applications.1.desc",
                 "home.applications.2.title", "home.applications.2.desc",
@@ -475,6 +504,7 @@ public class PageContentController {
                 "home.applications.overlayEndColor", "home.applications.overlayEndOpacity",
                 "home.applications.cardTitleSize", "home.applications.cardTitleColor", "home.applications.cardTitleWeight"));
         blocks.put("about", keys(
+                "home.block.about.visible",
                 "home.about.kicker", "home.about.title", "home.about.p1", "home.about.p2",
                 "home.about.tags", "home.about.link", "home.about.cta",
                 "home.about.kickerSize", "home.about.kickerColor", "home.about.kickerWeight",
@@ -483,12 +513,14 @@ public class PageContentController {
                 "home.about.tagsSize", "home.about.tagsColor", "home.about.tagsWeight",
                 "home.about.buttonSize", "home.about.buttonColor", "home.about.buttonWeight"));
         blocks.put("news", keys(
+                "home.block.news.visible",
                 "home.exhibitions.title", "home.exhibitions.empty",
                 "home.news.title", "home.news.subtitle", "home.news.empty"));
         blocks.put("factory", keys(
+                "home.block.factory.visible",
                 "home.factory.title", "home.factory.cta",
                 "home.factory.captionSize", "home.factory.captionColor", "home.factory.captionWeight"));
-        blocks.put("partners", keys("home.partners.title"));
+        blocks.put("partners", keys("home.block.partners.visible", "home.partners.title"));
         blocks.put("subscribe", keys(
                 "home.subscribe.title", "home.subscribe.subtitle",
                 "home.subscribe.ctaText", "home.subscribe.ctaUrl",
