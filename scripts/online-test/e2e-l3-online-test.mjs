@@ -1,6 +1,8 @@
 ﻿import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
 const require = createRequire('D:/Program Files/codex-tools/playwright/')
 const { chromium } = require('playwright')
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || readFileSync('C:/Users/Administrator/AppData/Local/Temp/deveco/online_admin_pass.txt', 'utf8').trim()
 
 const BASE = 'https://www.yqwiremesh.com'
 const API = BASE + '/api'
@@ -15,13 +17,34 @@ const check = (name, ok, extra = '') => {
 
 const login = await (await fetch(API + '/auth/login', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ username: 'admin', password: 'admin123' })
+  body: JSON.stringify({ username: 'admin', password: ADMIN_PASSWORD })
 })).json()
+if (!login.token) {
+  console.error('admin login failed', JSON.stringify(login).slice(0, 200))
+  process.exit(1)
+}
 const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + login.token }
 const api = async (path, options = {}) => {
-  const response = await fetch(API + path, { ...options, headers: { ...headers, ...(options.headers || {}) } })
-  const text = await response.text()
-  return { status: response.status, body: text ? JSON.parse(text) : null }
+  let last = { status: 0, body: null }
+  for (let i = 0; i < 8; i++) {
+    try {
+      const response = await fetch(API + path, { ...options, headers: { ...headers, ...(options.headers || {}) } })
+      const text = await response.text()
+      const isHtml = text.trimStart().startsWith('<')
+      if (isHtml || response.status >= 500 || response.status === 0) {
+        last = { status: response.status, body: null }
+        console.log(`api retry ${i + 1} ${path} status=${response.status} html=${isHtml}`)
+        await new Promise((r) => setTimeout(r, 5000))
+        continue
+      }
+      return { status: response.status, body: text ? JSON.parse(text) : null }
+    } catch (e) {
+      last = { status: 0, body: null }
+      console.log(`api retry ${i + 1} ${path} err=${e.message.split('\n')[0]}`)
+      await new Promise((r) => setTimeout(r, 5000))
+    }
+  }
+  return last
 }
 
 const categories = (await api('/categories/admin/list/PRODUCT')).body || []
@@ -54,7 +77,7 @@ if (salesRole) {
 check('创建临时 SALES 账号', Boolean(salesId), String(salesId))
 
 const beforeAbout = (await api('/admin/settings')).body || {}
-const originalTitle = beforeAbout['about.who.title'] || ''
+const originalTitle = beforeAbout['about.page.brand.desc'] || ''
 const testTitle = 'REQ-RTE 测试标题 ' + STAMP
 
 const browser = await chromium.launch({
@@ -71,7 +94,7 @@ let productRestored = false
 try {
   await page.goto(BASE + '/admin/login', { waitUntil: 'domcontentloaded' })
   await page.fill('input[autocomplete="username"]', 'admin')
-  await page.fill('input[autocomplete="current-password"]', 'admin123')
+  await page.fill('input[autocomplete="current-password"]', ADMIN_PASSWORD)
   await page.click('.a-login-form .a-btn-primary')
   await page.waitForURL('**/admin/dashboard', { timeout: 30000 })
 
@@ -144,13 +167,14 @@ try {
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.about-company', { timeout: 30000 })
   await page.waitForTimeout(1000)
-  const field = page.locator('.a-field', { hasText: 'Who We Are 标题' }).locator('input').first()
+  const field = page.locator('.field-group', { hasText: '公司介绍（Brand）' }).locator('label.a-field', { hasText: '正文' }).locator('textarea').first()
   await field.fill(testTitle)
-  await page.locator('button', { hasText: '保存文案' }).first().click()
-  await page.waitForTimeout(3000)
+  await page.locator('button.btn-save').click()
+  await page.waitForSelector('.a-success-text.ok', { timeout: 20000 })
+  await page.waitForTimeout(800)
   aboutChanged = true
   const changed = (await api('/admin/settings')).body || {}
-  check('线上 About 保存成功', changed['about.who.title'] === testTitle, changed['about.who.title'])
+  check('线上 About 保存成功', changed['about.page.brand.desc'] === testTitle, String(changed['about.page.brand.desc']).slice(0, 40))
 
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(600)
@@ -165,17 +189,18 @@ try {
   await page.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.about-company', { timeout: 30000 })
   await page.waitForTimeout(1000)
-  const restoreField = page.locator('.a-field', { hasText: 'Who We Are 标题' }).locator('input').first()
+  const restoreField = page.locator('.field-group', { hasText: '公司介绍（Brand）' }).locator('label.a-field', { hasText: '正文' }).locator('textarea').first()
   await restoreField.fill(originalTitle)
-  await page.locator('button', { hasText: '保存文案' }).first().click()
+  await page.locator('button.btn-save').click()
+  await page.waitForSelector('.a-success-text.ok', { timeout: 20000 }).catch(() => {})
   let restored = {}
   for (let attempt = 0; attempt < 10; attempt += 1) {
     await page.waitForTimeout(1200)
     restored = (await api('/admin/settings')).body || {}
-    if (restored['about.who.title'] === originalTitle) break
+    if (restored['about.page.brand.desc'] === originalTitle) break
   }
-  check('线上 About 已恢复原值', restored['about.who.title'] === originalTitle, restored['about.who.title'])
-  aboutChanged = restored['about.who.title'] !== originalTitle
+  check('线上 About 已恢复原值', restored['about.page.brand.desc'] === originalTitle, String(restored['about.page.brand.desc']).slice(0, 40))
+  aboutChanged = restored['about.page.brand.desc'] !== originalTitle
 
   if (salesId) {
     const salesPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
@@ -185,14 +210,14 @@ try {
     await salesPage.click('.a-login-form .a-btn-primary')
     await salesPage.waitForURL('**/admin/dashboard', { timeout: 30000 })
     const salesMenu = await salesPage.locator('.a-rail-nav').evaluate((el) => el.textContent || '')
-    check('线上 SALES 无产品管理', !salesMenu.includes('产品管理'), salesMenu.replace(/\s+/g, ' ').slice(0, 80))
+    check('线上 SALES 无用户管理', !salesMenu.includes('用户管理'), salesMenu.replace(/\s+/g, ' ').slice(0, 80))
     check('线上 SALES 无首页配置', !salesMenu.includes('首页配置'))
     await salesPage.goto(BASE + '/admin/page-config/about', { waitUntil: 'domcontentloaded' })
     await salesPage.waitForTimeout(1200)
     check('线上 SALES 无法进入 About 配置', !salesPage.url().includes('/admin/page-config/about'), salesPage.url())
-    await salesPage.goto(BASE + '/admin/products', { waitUntil: 'domcontentloaded' })
+    await salesPage.goto(BASE + '/admin/users', { waitUntil: 'domcontentloaded' })
     await salesPage.waitForTimeout(1000)
-    check('线上 SALES 无法进入产品管理', !salesPage.url().endsWith('/admin/products'), salesPage.url())
+    check('线上 SALES 无法进入用户管理', !salesPage.url().endsWith('/admin/users'), salesPage.url())
     await salesPage.close()
   }
 
@@ -207,7 +232,7 @@ try {
   check('线上 L3 无 JS 错误', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '))
 } finally {
   if (aboutChanged && originalTitle !== '') {
-    await api('/admin/settings', { method: 'PUT', body: JSON.stringify({ 'about.who.title': originalTitle }) })
+    await api('/admin/settings', { method: 'PUT', body: JSON.stringify({ 'about.page.brand.desc': originalTitle }) })
   }
   if (!productRestored && target) {
     await api('/products/' + target.id, { method: 'PUT', body: JSON.stringify({ contentHtml: originalContent }) })
@@ -219,7 +244,7 @@ try {
   const afterProducts = (await api('/products/admin/list')).body || []
   const restoredProduct = afterProducts.find((item) => item.id === target?.id)
   check('临时账号已清理', !afterUsers.some((item) => item.id === salesId))
-  check('About 文案无残留', afterSettings['about.who.title'] === originalTitle, afterSettings['about.who.title'])
+  check('About 文案无残留', afterSettings['about.page.brand.desc'] === originalTitle, String(afterSettings['about.page.brand.desc']).slice(0, 40))
   check('产品正文无残留', (restoredProduct?.contentHtml || '') === originalContent)
   console.log(`\n==== 线上 L3: ${pass}/${pass + fail} 通过 ====`)
   if (failures.length) console.log('失败：' + failures.join(' / '))

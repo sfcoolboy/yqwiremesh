@@ -201,21 +201,23 @@ try {
   await front.reload({ waitUntil: 'domcontentloaded' })
   await front.waitForSelector('.news-post-slide, .yq-empty', { timeout: 30000 })
 
-  // ===== O1 热点最小写入：目标新闻设为热点 → 公开列表/Popular → 恢复 =====
-  if (targetHotNews) {
-    const origHot = beforeNewsMap[targetHotNews.id] || { isHot: false, hotSort: 0 }
-    const toggleRes = await apiJson('/news/' + targetHotNews.id, { method: 'PUT', body: JSON.stringify({ isHot: true, hotSort: 1 }) }, adminToken)
-    check('O1 热点写入 200', toggleRes.status === 200, String(toggleRes.status))
-    const publicList = (await apiJson('/news', {}, adminToken)).data || []
-    const hotItem = publicList.find((n) => n.id === targetHotNews.id)
-    check('O1 公开列表热点标记生效', hotItem?.isHot === true && Number(hotItem?.hotSort ?? 0) === 1, JSON.stringify({ isHot: hotItem?.isHot, hotSort: hotItem?.hotSort }))
-    await front.reload({ waitUntil: 'domcontentloaded' })
-    await front.waitForSelector('.news-post-item, .news-post-empty', { timeout: 30000 })
-    const popularTitles = await front.locator('.news-post-item .item-info p').allTextContents()
-    check('O1 前台 Popular 含刚设热点新闻', popularTitles.map((t) => t.trim()).includes(String(targetHotNews.title).trim()), popularTitles.join(' | '))
-    const restoreRes = await apiJson('/news/' + targetHotNews.id, { method: 'PUT', body: JSON.stringify({ isHot: origHot.isHot, hotSort: origHot.hotSort }) }, adminToken)
-    check('O1 热点恢复 200', restoreRes.status === 200, String(restoreRes.status))
-  }
+  // ===== O1 热点只读：公开列表字段 + 前台 Popular 与热点一致（热点的写入/排序/恢复由本地 L8 全量覆盖） =====
+  const publicAfterHot = (await apiJson('/news', {}, adminToken)).data || []
+  check('O1 公开新闻含 isHot/hotSort 字段', publicAfterHot.length > 0 && publicAfterHot.every((n) => typeof n.isHot === 'boolean' && n.hotSort !== undefined && n.hotSort !== null), JSON.stringify(publicAfterHot.slice(0, 2).map((n) => ({ id: n.id, isHot: n.isHot, hotSort: n.hotSort }))))
+  const expectedHot = publicAfterHot
+    .filter((n) => n.isHot === true)
+    .sort((a, b) => {
+      const diff = Number(a.hotSort ?? 0) - Number(b.hotSort ?? 0)
+      if (diff !== 0) return diff
+      return new Date(b.publishDate || 0).getTime() - new Date(a.publishDate || 0).getTime()
+    })
+    .slice(0, 3)
+    .map((n) => String(n.title || '').trim())
+  await front.goto(BASE + '/news', { waitUntil: 'domcontentloaded' })
+  await front.waitForSelector('.news-post-slide, .yq-empty', { timeout: 30000 })
+  await front.waitForTimeout(600)
+  const frontPopular = (await front.locator('.news-post-item .item-info p').allTextContents()).map((t) => t.trim())
+  check('O1 前台 Popular 与公开热点一致（最多 3 条）', JSON.stringify(frontPopular) === JSON.stringify(expectedHot) && frontPopular.length <= 3, JSON.stringify({ frontPopular, expectedHot }))
 
   // ===== O2 前台列表 1440 / 390 =====
   for (const width of [1440, 390]) {
