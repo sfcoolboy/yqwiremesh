@@ -179,7 +179,7 @@ export const CONTACT_GROUPS: ContactFieldGroup[] = [
   },
   {
     title: '询单表单：国家/地区',
-    desc: 'Contact 表单与悬浮询单共用的国家/地区下拉：占位提示 + 可选国家/地区列表（一行一个可拖动排序、点 × 移除）；选项列表留空时使用内置默认 43 项，最多 200 项、单项不超过 60 字符。',
+    desc: 'Contact 表单与悬浮询单共用的国家/地区下拉：占位提示 + 可选国家/地区标签列表（多个标签自动换行、全部展开；拖动排序、双击文字重命名、点标签右上角 × 移除）；选项列表留空时使用内置默认 43 项，最多 200 项、单项不超过 60 字符。',
     fields: [
       {
         key: 'global.inquiry.country.ph',
@@ -190,11 +190,11 @@ export const CONTACT_GROUPS: ContactFieldGroup[] = [
       },
       {
         key: 'global.inquiry.country.options',
-        label: '国家/地区选项（一行一个，拖动调整顺序，点 × 移除）',
+        label: '国家/地区选项（多个标签自动换行，拖动排序，双击文字重命名，点右上角 × 移除）',
         type: 'textarea',
         rows: 2,
         placeholder: 'Australia\nBangladesh\n...',
-        hint: '留空（全部移除）保存时使用内置默认 43 项；新增后需点「保存 Contact 页配置」。',
+        hint: '全部标签直接展开显示；全部移除后保存时使用内置默认 43 项；新增/修改后需点「保存 Contact 页配置」。',
         default: '',
       },
     ],
