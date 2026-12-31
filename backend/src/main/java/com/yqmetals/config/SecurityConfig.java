@@ -95,6 +95,7 @@ public class SecurityConfig implements WebMvcConfigurer {
                 .requestMatchers("/api/factory-images", "/api/factory-images/**").permitAll()
                 .requestMatchers("/api/home-images", "/api/home-images/**").permitAll()
                 .requestMatchers("/api/page-heroes", "/api/page-heroes/**").permitAll()
+.requestMatchers("/api/company-page").permitAll()
                 .requestMatchers("/api/settings/public").permitAll()
                 .requestMatchers("/api/public/navigation").permitAll()
                 .requestMatchers("/api/public/nav-groups/**").permitAll()

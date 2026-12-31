@@ -1,10 +1,14 @@
 package com.yqmetals.controller;
 
 import com.yqmetals.entity.Category;
+import com.yqmetals.entity.FactoryImage;
 import com.yqmetals.service.CategoryService;
+import com.yqmetals.service.FactoryImageService;
 import com.yqmetals.service.ProductService;
 import com.yqmetals.service.RebuildService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -16,12 +20,14 @@ public class CategoryController {
 
     private final CategoryService categoryService;
     private final ProductService productService;
+    private final FactoryImageService factoryImageService;
     private final RebuildService rebuildService;
 
     public CategoryController(CategoryService categoryService, ProductService productService,
-                              RebuildService rebuildService) {
+                              FactoryImageService factoryImageService, RebuildService rebuildService) {
         this.categoryService = categoryService;
         this.productService = productService;
+        this.factoryImageService = factoryImageService;
         this.rebuildService = rebuildService;
     }
 
@@ -78,6 +84,16 @@ public class CategoryController {
     @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('category.delete')")
     public void delete(@PathVariable Long id) {
         Category existing = categoryService.getById(id);
+        if (existing != null && "FACTORY".equals(existing.getType())) {
+            long imageCount = factoryImageService.findAll().stream()
+                    .filter(img -> "factory-env".equals(img.getType()))
+                    .filter(img -> id.equals(img.getCategoryId()))
+                    .count();
+            if (imageCount > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "该工厂页类目下仍有 " + imageCount + " 张图片，请先删除或迁移图片");
+            }
+        }
         categoryService.removeById(id);
         rebuildService.enqueue("CATEGORY", "删除类目 " + (existing != null ? existing.getNameEn() : id), null);
     }

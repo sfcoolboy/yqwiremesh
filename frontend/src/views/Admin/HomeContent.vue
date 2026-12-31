@@ -37,7 +37,7 @@
           </label>
         </div>
 
-        <div class="block-grid" :class="{ 'is-single': activeBlock.key === 'news' || activeBlock.key === 'header' }">
+        <div class="block-grid" :class="{ 'is-single': activeBlock.key === 'news' || activeBlock.key === 'header' || activeBlock.key === 'factory' }">
           <div class="fields">
             <section v-for="(group, gi) in activeBlock.groups" :key="gi" class="field-group a-surface">
               <h3 v-if="group.title">{{ group.title }}</h3>
@@ -127,33 +127,18 @@
               </div>
             </details>
 
-            <section v-if="activeBlock.factoryPick" class="field-group a-surface">
-              <h3>选择首页展示的工厂图片（最多 4 张）</h3>
-              <p class="group-desc">图片本身在「图片管理 → 工厂图片」维护；这里只控制哪几张出现在首页，勾选后点右下角「保存本区块」生效。</p>
-              <div class="factory-list">
-                <label v-for="img in factoryImages" :key="img.id" class="factory-item">
-                  <input
-                    type="checkbox"
-                    :checked="isFactorySelected(img.id)"
-                    :disabled="!canEdit || (!isFactorySelected(img.id) && factorySelection.length >= 4)"
-                    @change="toggleFactory(img.id)"
-                  />
-                  <img :src="img.imageUrl" alt="" />
-                  <span>{{ img.caption || img.title || '未命名' }}</span>
-                </label>
-                <div v-if="!factoryImages.length" class="a-empty-inline">暂无工厂图片，请先到「图片管理 → 工厂图片」上传。</div>
-              </div>
-              <p class="factory-count" :class="{ warn: factorySelection.length > 4 }">
-                已选 {{ factorySelection.length }} / 4 张（未选 {{ Math.max(0, factoryImages.length - factorySelection.length) }} 张）
-              </p>
-              <p v-if="factorySelection.length > 4" class="a-error-text">
-                当前已选超过 4 张，请先取消勾选到 4 张以内再保存（首页只展示前 4 张）。
-              </p>
-            </section>
+            <FactoryImageManager
+              v-if="activeBlock.factoryPick"
+              :images="factoryImages"
+              :selected="factorySelection"
+              :can-select="canEdit"
+              @update:selected="onFactorySelection"
+              @reload="loadImages(true)"
+            />
 
           </div>
 
-          <div v-if="activeBlock.key !== 'news' && activeBlock.key !== 'header'" class="images">
+          <div v-if="activeBlock.key !== 'news' && activeBlock.key !== 'header' && activeBlock.key !== 'factory'" class="images">
             <BlockImageList
               v-if="activeBlock.images && currentImages"
               :images="currentImages"
@@ -212,6 +197,7 @@ import { HOME_BLOCKS } from '../../composables/homeContentBlocks'
 import { hasPermission } from '../../utils/auth'
 import AdminColorField from '../../components/Admin/AdminColorField.vue'
 import BlockImageList from '../../components/Admin/BlockImageList.vue'
+import FactoryImageManager from '../../components/Admin/FactoryImageManager.vue'
 import ExhibitionSlotsEditor from '../../components/Admin/ExhibitionSlotsEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
@@ -297,8 +283,10 @@ const currentImages = computed(() => {
 const factorySelection = ref<number[]>([])
 const factoryOverLimit = computed(() => activeBlock.value.key === 'factory' && factorySelection.value.length > 4)
 
-function isFactorySelected(id: number): boolean {
-  return factorySelection.value.includes(id)
+function onFactorySelection(next: number[]): void {
+  factorySelection.value = next
+  saveError.value = ''
+  saveSuccess.value = false
 }
 
 async function loadSettings(): Promise<void> {
@@ -307,11 +295,17 @@ async function loadSettings(): Promise<void> {
   buildForms()
 }
 
-async function loadImages(): Promise<void> {
+async function loadImages(preserveSelection = false): Promise<void> {
+  const previous = factorySelection.value
   const all = await api.factoryImages.adminList()
   images.value = Array.isArray(all) ? all : []
   factoryImages.value = images.value.filter((img) => img.type === 'factory')
-  factorySelection.value = factoryImages.value.filter((img) => img.showOnHome !== false).map((img) => img.id)
+  if (preserveSelection) {
+    const existing = new Set(factoryImages.value.map((img) => img.id))
+    factorySelection.value = previous.filter((id) => existing.has(id))
+  } else {
+    factorySelection.value = factoryImages.value.filter((img) => img.showOnHome !== false).map((img) => img.id)
+  }
 }
 
 async function reload(): Promise<void> {
@@ -368,21 +362,6 @@ async function saveBlock(): Promise<void> {
   }
 }
 
-function toggleFactory(id: number): void {
-  if (!canEdit.value) return
-  const index = factorySelection.value.indexOf(id)
-  if (index >= 0) {
-    factorySelection.value = factorySelection.value.filter((item) => item !== id)
-  } else {
-    if (factorySelection.value.length >= 4) {
-      saveError.value = '首页最多展示 4 张工厂图片，请先取消一张'
-      return
-    }
-    factorySelection.value = [...factorySelection.value, id]
-  }
-  saveError.value = ''
-  saveSuccess.value = false
-}
 
 
 const anyDirty = computed(() => blocks.some((block) => isDirty(block.key)))

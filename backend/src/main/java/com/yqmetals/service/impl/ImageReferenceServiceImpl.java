@@ -154,7 +154,7 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
 
     private String factoryImageCategory(FactoryImage fi) {
         String type = fi.getType();
-        if ("factory".equals(type)) return "factory";
+        if ("factory".equals(type) || "factory-env".equals(type)) return "factory";
         if ("logo".equals(type)) return "logo";
         if ("home-img".equals(type)) return "home";
         if ("page-hero".equals(type)) return "page-hero";
@@ -163,11 +163,12 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
 
     private String factoryImageLabel(FactoryImage fi) {
         String type = fi.getType();
-        if ("factory".equals(type)) return "工厂图片：" + safeName(fi.getCaption());
+        if ("factory".equals(type)) return "首页工厂图片：" + safeName(fi.getCaption());
+        if ("factory-env".equals(type)) return "Company页图片：" + safeName(fi.getCaption());
         if ("logo".equals(type)) return "导航Logo";
         if ("home-img".equals(type)) return "首页配图：" + homePageLabel(fi.getPage());
         if ("page-hero".equals(type)) return "页面背景图：" + pageLabel(fi.getPage());
-        return "工厂图片：" + safeName(fi.getCaption());
+        return "首页工厂图片：" + safeName(fi.getCaption());
     }
 
     private String homePageLabel(String page) {

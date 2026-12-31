@@ -1,6 +1,6 @@
 <template>
   <div class="a-page has-action-bar">
-    <PageHeader title="FAQ页配置" desc="维护 FAQ 页面文案与 SEO、FAQ 类别与问答内容">
+    <PageHeader title="FAQ页配置" desc="维护 FAQ 页面文案与 SEO、问答内容；FAQ 类别在「类目管理 → FAQ 类目」维护">
       <StatusTag v-if="tab === 'page' && !canEditPage" tone="neutral">只读账号，无页面文案管理权限</StatusTag>
     </PageHeader>
 
@@ -10,46 +10,10 @@
 
       <div class="faq-tabs a-groove">
         <button type="button" :class="['faq-tab', { active: tab === 'items' }]" @click="tab = 'items'">问答管理</button>
-        <button type="button" :class="['faq-tab', { active: tab === 'categories' }]" @click="tab = 'categories'">FAQ 类别</button>
         <button type="button" :class="['faq-tab', { active: tab === 'page' }]" @click="tab = 'page'">页面文案</button>
       </div>
 
-      <template v-if="tab === 'categories'">
-        <Panel flush title="FAQ 类别" :meta="'共 ' + categories.length + ' 条'">
-          <div class="a-table-wrap">
-            <table class="a-table">
-              <thead>
-                <tr>
-                  <th>类别名称</th>
-                  <th>Slug</th>
-                  <th>排序</th>
-                  <th>状态</th>
-                  <th class="col-actions">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="category in categories" :key="category.id">
-                  <td>{{ category.name }}</td>
-                  <td class="mono">/{{ category.slug }}</td>
-                  <td class="tnum">{{ category.sort }}</td>
-                  <td><StatusTag :tone="contentStateTone(category)">{{ contentStateLabel(category) }}</StatusTag></td>
-                  <td class="col-actions">
-                    <div class="a-row-actions">
-                      <button v-if="canManage" type="button" class="a-btn a-btn-text" @click="openCategoryForm(category)">编辑</button>
-                      <button v-if="canManage" type="button" class="a-btn a-btn-text is-danger" @click="requestDeleteCategory(category)">删除</button>
-                    </div>
-                  </td>
-                </tr>
-                <tr v-if="!categories.length">
-                  <td colspan="5"><EmptyState title="暂无 FAQ 类别" desc="点右下角「新增类别」开始" /></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-      </template>
-
-      <template v-else-if="tab === 'items'">
+      <template v-if="tab === 'items'">
         <Panel flush title="问答列表" :meta="'共 ' + filteredItems.length + ' 条'">
           <template #tools>
             <select v-model.number="categoryFilter" class="a-select" style="width: 180px" @change="loadItems">
@@ -83,7 +47,7 @@
                   </td>
                 </tr>
                 <tr v-if="!filteredItems.length">
-                  <td colspan="5"><EmptyState :title="categories.length ? '暂无问答' : '请先新增 FAQ 类别'" :desc="categories.length ? '切换类别或新增问答' : '切到「FAQ 类别」页签创建类别'" /></td>
+                  <td colspan="5"><EmptyState :title="categories.length ? '暂无问答' : '暂无 FAQ 类别'" :desc="categories.length ? '切换类别或新增问答' : '请先到「类目管理 → FAQ 类目」创建类别'" /></td>
                 </tr>
               </tbody>
             </table>
@@ -129,39 +93,6 @@
           <p v-if="!canEditPage" class="faq-page-readonly">当前账号无「页面文案管理」权限，仅可查看。</p>
         </section>
       </template>
-    </div>
-
-    <div v-if="categoryModalOpen" class="a-modal-overlay" @click.self="closeCategoryForm">
-      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="faq-cat-title">
-        <div class="a-modal-head">
-          <h2 id="faq-cat-title" class="a-modal-title">{{ categoryEditing?.id ? '编辑 FAQ 类别' : '新增 FAQ 类别' }}</h2>
-        </div>
-        <div class="a-modal-body">
-          <div class="a-form-grid">
-            <label class="a-field is-wide">
-              <span class="a-field-label">类别名称 <span class="req">*</span></span>
-              <input v-model="categoryForm.name" class="a-input" maxlength="120" placeholder="如：Service & Support" />
-            </label>
-            <label class="a-field is-wide">
-              <span class="a-field-label">Slug</span>
-              <input v-model="categoryForm.slug" class="a-input" maxlength="120" placeholder="留空自动生成，如 service-support" />
-            </label>
-            <label class="a-field">
-              <span class="a-field-label">排序</span>
-              <input v-model.number="categoryForm.sort" class="a-input" type="number" />
-            </label>
-            <label class="a-field">
-              <span class="a-field-label">状态</span>
-              <select v-model="categoryForm.status" class="a-select"><option value="PUBLISHED">已发布</option><option value="DRAFT">草稿</option></select>
-            </label>
-          </div>
-          <p v-if="categoryError" class="a-field-error" role="alert">{{ categoryError }}</p>
-        </div>
-        <div class="a-modal-foot">
-          <button type="button" class="a-btn a-btn-secondary" @click="closeCategoryForm">取消</button>
-          <button type="button" class="a-btn a-btn-primary" :disabled="saving" @click="saveCategory">{{ saving ? '保存中…' : '保存' }}</button>
-        </div>
-      </div>
     </div>
 
     <div v-if="itemModalOpen" class="a-modal-overlay" @click.self="closeItemForm">
@@ -223,7 +154,6 @@
     />
 
     <AdminActionBar v-if="tab === 'page' || canManage">
-      <button v-if="tab === 'categories' && canManage" type="button" class="a-btn a-btn-primary" @click="openCategoryForm()">新增类别</button>
       <button v-if="tab === 'items' && canManage" type="button" class="a-btn a-btn-primary" @click="openItemForm()">新增问答</button>
       <button
         v-if="tab === 'page' && canEditPage"
@@ -278,7 +208,7 @@ const PAGE_FIELDS: FaqPageField[] = [
 const canManage = hasPermission('faq.manage')
 const canEditPage = hasPermission('faq.page.edit')
 const loading = ref(true)
-const tab = ref<'items' | 'categories' | 'page'>('items')
+const tab = ref<'items' | 'page'>('items')
 const pageForms = reactive<Record<string, string>>({ ...FAQ_PAGE_DEFAULTS })
 const pageSnapshot = ref('')
 const savingPage = ref(false)
@@ -325,20 +255,16 @@ const pageNotice = ref('')
 const categories = ref<any[]>([])
 const items = ref<any[]>([])
 const categoryFilter = ref(0)
-const categoryModalOpen = ref(false)
-const categoryEditing = ref<any>(null)
-const categoryError = ref('')
 const itemModalOpen = ref(false)
 const itemEditing = ref<any>(null)
 const itemError = ref('')
-const deleteTarget = ref<{ type: 'category' | 'item'; value: any } | null>(null)
+const deleteTarget = ref<any>(null)
 const offlineConfirmVisible = ref(false)
 const offlineConfirmTitle = ref('下线内容')
 const offlineConfirmMessage = ref('')
 const offlineConfirmText = ref('确认下线')
 let pendingOfflineAction: (() => Promise<void>) | null = null
 
-const categoryForm = ref<any>({ name: '', slug: '', sort: 0, status: 'PUBLISHED' })
 const itemForm = ref<any>({ categoryId: null, question: '', answer: '', sort: 0, status: 'PUBLISHED' })
 
 const filteredItems = computed(() =>
@@ -346,8 +272,7 @@ const filteredItems = computed(() =>
 )
 const deleteMessage = computed(() => {
   if (!deleteTarget.value) return ''
-  if (deleteTarget.value.type === 'category') return `确定删除类别「${deleteTarget.value.value.name}」吗？类别下必须没有问答。`
-  return `确定删除问答「${deleteTarget.value.value.question}」吗？删除后不可恢复。`
+  return `确定删除问答「${deleteTarget.value.question}」吗？删除后不可恢复。`
 })
 
 async function load() {
@@ -371,16 +296,6 @@ async function load() {
 async function loadItems() {
   items.value = await api.faq.items()
 }
-
-function openCategoryForm(category?: any) {
-  categoryEditing.value = category || null
-  categoryForm.value = category
-    ? { name: category.name, slug: category.slug, sort: category.sort || 0, status: category.status || 'PUBLISHED' }
-    : { name: '', slug: '', sort: 0, status: 'PUBLISHED' }
-  categoryError.value = ''
-  categoryModalOpen.value = true
-}
-function closeCategoryForm() { categoryModalOpen.value = false }
 
 function askOffline(title: string, message: string, confirmText: string, action: () => Promise<void>) {
   offlineConfirmTitle.value = title
@@ -406,36 +321,6 @@ async function confirmOffline() {
   } finally {
     if (saving.value) saving.value = false
   }
-}
-
-async function persistCategory() {
-  saving.value = true
-  categoryError.value = ''
-  try {
-    if (categoryEditing.value?.id) await api.faq.updateCategory(categoryEditing.value.id, categoryForm.value)
-    else await api.faq.createCategory(categoryForm.value)
-    categoryModalOpen.value = false
-    await load()
-    pageNotice.value = '已保存。网站将在约 2-10 分钟内自动更新。'
-  } catch (err: any) {
-    categoryError.value = err?.message || '保存失败'
-  } finally {
-    saving.value = false
-  }
-}
-
-async function saveCategory() {
-  if (!categoryForm.value.name.trim()) { categoryError.value = '请填写类别名称'; return }
-  if (isOfflineTransition(categoryEditing.value, categoryForm.value.status)) {
-    askOffline(
-      '下线 FAQ 类别',
-      `确定将类别「${categoryForm.value.name}」下线并保存吗？下线后前台 FAQ 将不再展示该类别；网站约 2–10 分钟后更新。`,
-      '确认下线并保存',
-      persistCategory,
-    )
-    return
-  }
-  await persistCategory()
 }
 
 function openItemForm(item?: any) {
@@ -517,19 +402,15 @@ async function toggleItem(item: any) {
   }
 }
 
-function requestDeleteCategory(category: any) {
-  deleteTarget.value = { type: 'category', value: category }
-}
 function requestDeleteItem(item: any) {
-  deleteTarget.value = { type: 'item', value: item }
+  deleteTarget.value = item
 }
 
 async function confirmDelete() {
   if (!deleteTarget.value) return
   deleting.value = true
   try {
-    if (deleteTarget.value.type === 'category') await api.faq.deleteCategory(deleteTarget.value.value.id)
-    else await api.faq.deleteItem(deleteTarget.value.value.id)
+    await api.faq.deleteItem(deleteTarget.value.id)
     deleteTarget.value = null
     await load()
   } catch (err: any) {

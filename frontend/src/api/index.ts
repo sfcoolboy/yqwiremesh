@@ -337,6 +337,21 @@ export const api = {
       request('/admin/settings', { method: 'PUT', body: JSON.stringify(data) }),
     publicGet: () => request('/settings/public?ts=' + Date.now(), { cache: 'no-store' }),
   },
+  companyPage: {
+    publicGet: () => request('/company-page?ts=' + Date.now(), { cache: 'no-store' }),
+    adminGet: () => request('/admin/company-page'),
+    getConfig: () => request('/admin/page-content/company'),
+    saveConfig: (data: Record<string, string>) =>
+      request('/admin/page-content/company', { method: 'PUT', body: JSON.stringify(data) }),
+    saveHero: (imageUrl: string) =>
+      request('/admin/company-page/hero', { method: 'PUT', body: JSON.stringify({ imageUrl }) }),
+    createImage: (data: Record<string, unknown>) =>
+      request('/admin/company-page/images', { method: 'POST', body: JSON.stringify(data) }),
+    updateImage: (id: number, data: Record<string, unknown>) =>
+      request('/admin/company-page/images/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteImage: (id: number) =>
+      request('/admin/company-page/images/' + id, { method: 'DELETE' }),
+  },
   pageContent: {
     getHomeBlock: (block: string) => request('/admin/page-content/home/' + block),
     saveHomeBlock: (block: string, data: Record<string, string>) =>

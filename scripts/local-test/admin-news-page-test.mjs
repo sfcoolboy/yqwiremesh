@@ -435,8 +435,8 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.copy-tabs', { timeout: 15000 })
   const tabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('L3 其他页面文案 4 个页签', tabs.length === 4, tabs.join('|'))
-  check('L3 其他页面文案无 News/FAQ/Header 页签', !tabs.some((t) => /News|新闻|FAQ|Header/i.test(t)), tabs.join('|'))
+  check('L3 其他页面文案 3 个页签', tabs.length === 3, tabs.join('|'))
+  check('L3 其他页面文案无 News/FAQ/Header/工厂页 页签', !tabs.some((t) => /News|新闻|FAQ|Header|工厂页/i.test(t)), tabs.join('|'))
 
   // ===== L10 后台截图（CSS/字体就绪后） =====
   const waitAdminStyled = async (target) => {

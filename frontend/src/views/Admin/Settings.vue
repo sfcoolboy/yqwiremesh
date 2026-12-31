@@ -277,49 +277,6 @@ const tabs: CopyTab[] = [
       },
     ],
   },
-  {
-    key: 'factory',
-    label: '工厂页文案',
-    seo: [
-      f('seo.factory.title', 'SEO 标题', 'Our Factory | Manufacturing Facility Tour - YQ Wire Mesh'),
-      f('seo.factory.description', 'SEO 描述', 'Tour our 20,000 m2 production facility No. 229, Chengnan Industrial Park, Anping County, Hebei. CNC cutting, automated welding, and hot-dip galvanizing capabilities.', 'textarea', '', 3),
-    ],
-    cards: [
-      {
-        title: '工厂页 Hero',
-        fields: [
-          f('factory.hero.kicker', '页面徽章', 'Inside Our Facility'),
-          f('factory.hero.title', '页面标题', 'Our Factory'),
-          f('factory.hero.desc', '页面介绍', 'See where quality metal products are made — Anping, Hebei, China.', 'textarea'),
-        ],
-      },
-      {
-        title: '图库与空状态',
-        fields: [
-          f('factory.empty', '空状态', 'Factory photos are being updated. Please check back soon.'),
-        ],
-      },
-      {
-        title: '工厂能力 / 图库 / CTA',
-        fields: [
-          f('factory.capabilities.title', '能力区标题', 'Manufacturing Capabilities'),
-          f('factory.cap.1.title', '能力 1 标题', 'CNC Cutting'),
-          f('factory.cap.1.desc', '能力 1 描述', 'Precision cutting of grating and mesh panels to project dimensions.', 'textarea'),
-          f('factory.cap.2.title', '能力 2 标题', 'Automated Welding'),
-          f('factory.cap.2.desc', '能力 2 描述', 'Consistent weld quality on high-volume production lines.', 'textarea'),
-          f('factory.cap.3.title', '能力 3 标题', 'Hot-dip Galvanizing'),
-          f('factory.cap.3.desc', '能力 3 描述', 'Corrosion-resistant zinc coating for long outdoor service life.', 'textarea'),
-          f('factory.cap.4.title', '能力 4 标题', 'Quality Inspection'),
-          f('factory.cap.4.desc', '能力 4 描述', 'Dimensional, coating and load checks on every production batch.', 'textarea'),
-          f('factory.gallery.title', '图库标题', 'Inside the Facility'),
-          f('factory.cert.title', '认证区标题', 'Certifications & Standards'),
-          f('factory.cta.title', 'CTA 标题', 'Want to visit our factory?'),
-          f('factory.cta.desc', 'CTA 描述', 'Contact us to arrange a tour or request the latest production video.', 'textarea'),
-          f('factory.cta.button', 'CTA 按钮', 'Contact Us'),
-        ],
-      },
-    ],
-  },
 ]
 
 const route = useRoute()

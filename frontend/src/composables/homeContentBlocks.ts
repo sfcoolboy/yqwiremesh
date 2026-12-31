@@ -267,7 +267,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
     key: 'factory',
     label: '工厂展示',
     visibleKey: HOME_VISIBLE_KEYS.factory,
-    intro: '首页工厂展示取「图片管理 → 工厂图片」中勾选“在首页展示”的前 4 张；前台满宽 4 列，位于展会区之后、News & Insights 之前。',
+    intro: '首页工厂展示取下方「首页工厂展示图片」中勾选“首页展示”的前 4 张；图片上传/编辑/删除引用在此维护；前台满宽 4 列，位于展会区之后、News & Insights 之前。Company Environment 页面图片请在「Company页配置」按类目维护。',
     factoryPick: true,
     groups: [
       {

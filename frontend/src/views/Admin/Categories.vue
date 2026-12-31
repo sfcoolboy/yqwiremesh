@@ -1,6 +1,6 @@
 <template>
   <div class="a-page has-action-bar">
-    <PageHeader title="类目管理" desc="维护产品与新闻类目、导航分组和分类图片">
+    <PageHeader title="类目管理" desc="维护产品、新闻、工厂页（Company页）与 FAQ 类目">
       <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
         <option value="ALL">全部状态</option>
         <option value="PUBLISHED">已发布</option>
@@ -13,48 +13,76 @@
       <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
       <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
       <div class="cat-tabs a-groove">
-        <button type="button" :class="['cat-tab', { active: type === 'PRODUCT' }]" @click="switchType('PRODUCT')">产品类目</button>
-        <button type="button" :class="['cat-tab', { active: type === 'NEWS' }]" @click="switchType('NEWS')">新闻类目</button>
+        <button v-if="canViewCategory" type="button" :class="['cat-tab', { active: type === 'PRODUCT' }]" @click="switchType('PRODUCT')">产品类目</button>
+        <button v-if="canViewCategory" type="button" :class="['cat-tab', { active: type === 'NEWS' }]" @click="switchType('NEWS')">新闻类目</button>
+        <button v-if="canViewCategory" type="button" :class="['cat-tab', { active: type === 'FACTORY' }]" @click="switchType('FACTORY')">工厂页类目</button>
+        <button v-if="canFaqView" type="button" :class="['cat-tab', { active: type === 'FAQ' }]" @click="switchType('FAQ')">FAQ 类目</button>
       </div>
-    <Panel flush title="类目列表" :meta="'共 ' + categories.length + ' 条'">
+    <Panel flush :title="type === 'FAQ' ? 'FAQ 类目' : '类目列表'" :meta="'共 ' + categories.length + ' 条'">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
         </template>
         <div class="a-table-wrap">
           <table class="a-table">
             <thead>
-              <tr>
-                <th>图片</th>
+              <tr v-if="type === 'FAQ'">
+                <th>类别名称</th>
+                <th>Slug</th>
+                <th>排序</th>
+                <th>状态</th>
+                <th class="col-actions">操作</th>
+              </tr>
+              <tr v-else>
+                <th v-if="type !== 'FACTORY'">图片</th>
                 <th>名称</th>
-                <th>导航分组</th>
+                <th v-if="type !== 'FACTORY'">导航分组</th>
                 <th>排序</th>
                 <th>状态</th>
                 <th class="col-actions">操作</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="cat in pagedCategories" :key="cat.id">
-                <td>
-                  <img v-if="cat.imageUrl" :src="cat.imageUrl" class="cat-thumb" alt="" />
-                  <span v-else class="cat-thumb is-blank" />
-                </td>
-                <td>{{ cat.nameEn }}</td>
-                <td>{{ cat.navGroupId ? navGroupName(cat.navGroupId) : '—' }}</td>
-                <td class="tnum">{{ cat.sort }}</td>
-                <td><StatusTag :tone="contentStateTone(cat)">{{ contentStateLabel(cat) }}</StatusTag></td>
-                <td class="col-actions">
-                  <div class="a-row-actions">
-                    <button v-if="canViewCategory" type="button" class="a-btn a-btn-text" @click="openView(cat)">查看</button>
-                    <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="openModal(cat)">编辑</button>
-                    <button v-if="canDetailConfig && cat.type === 'PRODUCT'" type="button" class="a-btn a-btn-text" @click="openDetailConfig(cat)">详情配置</button>
-                    <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="toggleStatus(cat)">{{ contentState(cat) === 'PUBLISHED' ? '下线' : '发布' }}</button>
-                    <button v-if="canDeleteCategory" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(cat)">删除</button>
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="!categories.length">
-                <td colspan="6"><EmptyState title="暂无类目" desc="点右下角「添加类目」开始" /></td>
-              </tr>
+              <template v-if="type === 'FAQ'">
+                <tr v-for="cat in pagedCategories" :key="cat.id">
+                  <td>{{ cat.name }}</td>
+                  <td class="mono">/{{ cat.slug }}</td>
+                  <td class="tnum">{{ cat.sort }}</td>
+                  <td><StatusTag :tone="contentStateTone(cat)">{{ contentStateLabel(cat) }}</StatusTag></td>
+                  <td class="col-actions">
+                    <div class="a-row-actions">
+                      <button v-if="canFaqManage" type="button" class="a-btn a-btn-text" @click="openFaqModal(cat)">编辑</button>
+                      <button v-if="canFaqManage" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(cat)">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="!categories.length">
+                  <td colspan="5"><EmptyState title="暂无 FAQ 类目" desc="点右下角「新增类别」开始" /></td>
+                </tr>
+              </template>
+              <template v-else>
+                <tr v-for="cat in pagedCategories" :key="cat.id">
+                  <td v-if="type !== 'FACTORY'">
+                    <img v-if="cat.imageUrl" :src="cat.imageUrl" class="cat-thumb" alt="" />
+                    <span v-else class="cat-thumb is-blank" />
+                  </td>
+                  <td>{{ cat.nameEn }}</td>
+                  <td v-if="type !== 'FACTORY'">{{ cat.navGroupId ? navGroupName(cat.navGroupId) : '—' }}</td>
+                  <td class="tnum">{{ cat.sort }}</td>
+                  <td><StatusTag :tone="contentStateTone(cat)">{{ contentStateLabel(cat) }}</StatusTag></td>
+                  <td class="col-actions">
+                    <div class="a-row-actions">
+                      <button v-if="canViewCategory" type="button" class="a-btn a-btn-text" @click="openView(cat)">查看</button>
+                      <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="openModal(cat)">编辑</button>
+                      <button v-if="canDetailConfig && cat.type === 'PRODUCT'" type="button" class="a-btn a-btn-text" @click="openDetailConfig(cat)">详情配置</button>
+                      <button v-if="canEditCategory" type="button" class="a-btn a-btn-text" @click="toggleStatus(cat)">{{ contentState(cat) === 'PUBLISHED' ? '下线' : '发布' }}</button>
+                      <button v-if="canDeleteCategory" type="button" class="a-btn a-btn-text is-danger" @click="requestDelete(cat)">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="!categories.length">
+                  <td :colspan="type === 'FACTORY' ? 4 : 6"><EmptyState title="暂无类目" desc="点右下角「添加类目」开始" /></td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -64,7 +92,7 @@
     <div v-if="modalOpen" class="a-modal-overlay">
       <div class="a-modal a-modal-lg" role="dialog" aria-modal="true" aria-labelledby="category-modal-title">
         <div class="a-modal-head">
-          <h2 id="category-modal-title" class="a-modal-title">{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ formType === 'PRODUCT' ? '产品' : '新闻' }}）</h2>
+          <h2 id="category-modal-title" class="a-modal-title">{{ editing?.id ? '编辑类目' : '添加类目' }}（{{ formTypeLabel }}）</h2>
         </div>
         <div class="a-modal-body">
           <div class="a-form-grid">
@@ -73,11 +101,12 @@
               <div class="type-seg a-groove" role="radiogroup" aria-label="类目类型">
                 <button type="button" role="radio" :aria-checked="formType === 'PRODUCT'" :class="['type-seg-item', { active: formType === 'PRODUCT' }]" @click="formType = 'PRODUCT'">产品类目</button>
                 <button type="button" role="radio" :aria-checked="formType === 'NEWS'" :class="['type-seg-item', { active: formType === 'NEWS' }]" @click="formType = 'NEWS'">新闻类目</button>
+                <button type="button" role="radio" :aria-checked="formType === 'FACTORY'" :class="['type-seg-item', { active: formType === 'FACTORY' }]" @click="formType = 'FACTORY'">工厂页类目</button>
               </div>
             </div>
             <label class="a-field">
-              <span class="a-field-label">名称（英文）<span class="req">*</span></span>
-              <input v-model="form.nameEn" class="a-input" maxlength="160" />
+              <span class="a-field-label">{{ formType === 'FACTORY' ? '名称（页面分类标题）' : '名称（英文）' }}<span class="req">*</span></span>
+              <input v-model="form.nameEn" class="a-input" :maxlength="formType === 'FACTORY' ? 80 : 160" />
             </label>
             <label v-if="formType === 'PRODUCT'" class="a-field">
               <span class="a-field-label">归属导航 <span class="req">*</span></span>
@@ -90,7 +119,7 @@
               <span class="a-field-label">排序</span>
               <input v-model.number="form.sort" class="a-input" type="number" />
             </label>
-            <label class="a-field is-wide">
+            <label v-if="formType !== 'FACTORY'" class="a-field is-wide">
               <span class="a-field-label">描述</span>
               <textarea v-model="form.description" class="a-textarea" rows="3" />
             </label>
@@ -120,7 +149,7 @@
               </div>
               <div v-else class="param-order-empty">暂无已分配参数</div>
             </div>
-            <div class="a-field is-wide">
+            <div v-if="formType !== 'FACTORY'" class="a-field is-wide">
               <span class="a-field-label">分类图片</span>
               <ImageActions :uploading="imageUploading" :url-loading="imageUrlLoading" @file="onFileSelect" @picker="pickerVisible = true" @url="onUrlConfirm" />
               <img v-if="form.imageUrl" :src="form.imageUrl" class="preview" alt="分类图片预览" />
@@ -137,6 +166,42 @@
         </div>
       </div>
     </div>
+    <div v-if="faqModalOpen" class="a-modal-overlay" @click.self="closeFaqModal">
+      <div class="a-modal" role="dialog" aria-modal="true" aria-labelledby="faq-cat-modal-title">
+        <div class="a-modal-head">
+          <h2 id="faq-cat-modal-title" class="a-modal-title">{{ faqEditing?.id ? '编辑 FAQ 类别' : '新增 FAQ 类别' }}</h2>
+        </div>
+        <div class="a-modal-body">
+          <div class="a-form-grid">
+            <label class="a-field is-wide">
+              <span class="a-field-label">类别名称 <span class="req">*</span></span>
+              <input v-model="faqForm.name" class="a-input" maxlength="120" placeholder="如：Service & Support" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">Slug</span>
+              <input v-model="faqForm.slug" class="a-input" maxlength="120" placeholder="留空自动生成，如 service-support" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">排序</span>
+              <input v-model.number="faqForm.sort" class="a-input" type="number" />
+            </label>
+            <label class="a-field">
+              <span class="a-field-label">状态</span>
+              <select v-model="faqForm.status" class="a-select">
+                <option value="PUBLISHED">已发布</option>
+                <option value="DRAFT">草稿</option>
+              </select>
+            </label>
+          </div>
+          <p v-if="faqError" class="a-field-error" role="alert">{{ faqError }}</p>
+        </div>
+        <div class="a-modal-foot">
+          <button type="button" class="a-btn a-btn-secondary" :disabled="faqSaving" @click="closeFaqModal">取消</button>
+          <button type="button" class="a-btn a-btn-primary btn-save-faq-cat" :disabled="faqSaving" @click="saveFaq">{{ faqSaving ? '保存中…' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
+
     <ImagePicker
       :visible="pickerVisible"
       @select="onPickImage"
@@ -151,8 +216,9 @@
     />
     <ConfirmDialog
       :visible="!!deleteTarget"
-      title="删除类目"
-      :message="`确定删除类目「${deleteTarget?.nameEn}」吗？`"
+      :title="type === 'FAQ' ? '删除 FAQ 类别' : '删除类目'"
+      :message="deleteMessage"
+      :loading="deletingCategory"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
     />
@@ -165,16 +231,26 @@
       @cancel="cancelOffline"
       @confirm="confirmOffline"
     />
-    <AdminActionBar v-if="canParams || canCreateCategory">
-      <button v-if="canParams" type="button" class="a-btn a-btn-secondary" @click="goParams">产品参数设置</button>
-      <button v-if="canCreateCategory" type="button" class="a-btn a-btn-primary" @click="openTypeSelect">添加类目</button>
+    <ConfirmDialog
+      :visible="faqOfflineVisible"
+      title="下线 FAQ 类别"
+      :message="faqOfflineMessage"
+      confirm-text="确认下线"
+      :loading="faqSaving"
+      @cancel="cancelFaqOffline"
+      @confirm="confirmFaqOffline"
+    />
+    <AdminActionBar v-if="(canParams && type === 'PRODUCT') || (type === 'FAQ' ? canFaqManage : canCreateCategory)">
+      <button v-if="canParams && type === 'PRODUCT'" type="button" class="a-btn a-btn-secondary" @click="goParams">产品参数设置</button>
+      <button v-if="type === 'FAQ' && canFaqManage" type="button" class="a-btn a-btn-primary" @click="openFaqModal()">新增类别</button>
+      <button v-else-if="type !== 'FAQ' && canCreateCategory" type="button" class="a-btn a-btn-primary" @click="openTypeSelect">添加类目</button>
     </AdminActionBar>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import ImagePicker from '../../components/ImagePicker.vue'
 import ImageActions from '../../components/Admin/ImageActions.vue'
@@ -189,7 +265,10 @@ import EmptyState from '../../components/Admin/EmptyState.vue'
 import Pagination from '../../components/Admin/Pagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { hasPermission } from '../../utils/auth'
-import { contentState, contentStateLabel, contentStateTone } from '../../utils/contentStatus'
+import { contentState, contentStateLabel, contentStateTone, isOfflineTransition } from '../../utils/contentStatus'
+
+type CategoryTab = 'PRODUCT' | 'NEWS' | 'FACTORY' | 'FAQ'
+type CategoryFormType = 'PRODUCT' | 'NEWS' | 'FACTORY'
 
 const canViewCategory = computed(() => hasPermission('category.view'))
 const canCreateCategory = computed(() => hasPermission('category.create'))
@@ -197,6 +276,8 @@ const canEditCategory = computed(() => hasPermission('category.edit'))
 const canDetailConfig = computed(() => hasPermission('category.detailConfig'))
 const canDeleteCategory = computed(() => hasPermission('category.delete'))
 const canParams = computed(() => hasPermission('params.manage'))
+const canFaqView = computed(() => hasPermission('faq.view'))
+const canFaqManage = computed(() => hasPermission('faq.manage'))
 
 const categories = ref<any[]>([])
 const navGroups = ref<any[]>([])
@@ -207,17 +288,26 @@ const filteredCategories = computed(() =>
     : categories.value.filter((c: any) => contentState(c) === statusFilter.value),
 )
 const { page, pages, paged: pagedCategories, prev: prevPage, next: nextPage, reset: resetPage } = usePagination(filteredCategories, 20)
-const type = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
+const route = useRoute()
+function initialTab(): CategoryTab {
+  const queryType = typeof route.query.type === 'string' ? route.query.type.toUpperCase() : ''
+  if (queryType === 'FACTORY' && hasPermission('category.view')) return 'FACTORY'
+  if (queryType === 'FAQ' && hasPermission('faq.view')) return 'FAQ'
+  if (!hasPermission('category.view') && hasPermission('faq.view')) return 'FAQ'
+  return 'PRODUCT'
+}
+const type = ref<CategoryTab>(initialTab())
 const router = useRouter()
 function goParams() { router.push('/admin/categories/params') }
-const formType = ref<'PRODUCT' | 'NEWS'>('PRODUCT')
+const formType = ref<CategoryFormType>('PRODUCT')
+const formTypeLabel = computed(() => formType.value === 'PRODUCT' ? '产品' : formType.value === 'NEWS' ? '新闻' : '工厂页')
 const viewTarget = ref<any>(null)
 const viewFields = computed(() => {
   const c = viewTarget.value
   if (!c) return []
   return [
     { label: '名称', value: c.nameEn },
-    { label: '类型', value: c.type === 'NEWS' ? '新闻类目' : '产品类目' },
+    { label: '类型', value: c.type === 'NEWS' ? '新闻类目' : c.type === 'FACTORY' ? '工厂页类目' : '产品类目' },
     { label: '排序', value: String(c.sort ?? '') },
     { label: '状态', value: contentStateLabel(c) },
     { label: '描述', value: c.description || '' },
@@ -253,6 +343,7 @@ const draggedParamIndex = ref<number | null>(null)
 const dragOverParamIndex = ref<number | null>(null)
 
 const deleteTarget = ref<any>(null)
+const deletingCategory = ref(false)
 const offlineTarget = ref<any>(null)
 const offlineLoading = ref(false)
 const offlineFromEditor = ref(false)
@@ -260,10 +351,31 @@ const offlineMessage = computed(() => {
   const name = offlineTarget.value?.nameEn || ''
   return `确定下线类目「${name}」吗？下线后前台分类入口与落地页将不再展示；如该分类下仍有已发布产品，系统会阻止下线。网站约 2–10 分钟后更新。`
 })
+const deleteMessage = computed(() => {
+  if (!deleteTarget.value) return ''
+  if (type.value === 'FAQ') return `确定删除 FAQ 类别「${deleteTarget.value.name}」吗？类别下必须没有问答。`
+  return `确定删除类目「${deleteTarget.value.nameEn}」吗？`
+})
+
+const faqModalOpen = ref(false)
+const faqEditing = ref<any>(null)
+const faqSaving = ref(false)
+const faqError = ref('')
+const faqForm = ref<any>({ name: '', slug: '', sort: 0, status: 'PUBLISHED' })
+const faqOfflineVisible = ref(false)
+const faqOfflineMessage = computed(() => {
+  const name = faqEditing.value?.name || faqForm.value?.name || ''
+  return `确定将 FAQ 类别「${name}」下线并保存吗？下线后前台 FAQ 将不再展示该类别；网站约 2–10 分钟后更新。`
+})
 
 async function load() {
   pageError.value = ''
   pageNotice.value = ''
+  if (type.value === 'FAQ') {
+    categories.value = await api.faq.categories()
+    resetPage()
+    return
+  }
   categories.value = await api.categories.adminList(type.value)
   if (type.value === 'PRODUCT') {
     try { navGroups.value = await api.navigation.groups.publicList() } catch { navGroups.value = [] }
@@ -271,9 +383,72 @@ async function load() {
   resetPage()
 }
 
-function switchType(nextType: 'PRODUCT' | 'NEWS') {
+function switchType(nextType: CategoryTab) {
+  if (nextType === 'FAQ' && !hasPermission('faq.view')) return
+  if (nextType !== 'FAQ' && !hasPermission('category.view')) return
   type.value = nextType
   load()
+}
+
+function openFaqModal(cat?: any) {
+  if (!canFaqManage.value) return
+  pageError.value = ''
+  pageNotice.value = ''
+  faqError.value = ''
+  faqEditing.value = cat || null
+  faqForm.value = cat
+    ? { name: cat.name, slug: cat.slug || '', sort: cat.sort ?? 0, status: cat.status || 'PUBLISHED' }
+    : { name: '', slug: '', sort: 0, status: 'PUBLISHED' }
+  faqModalOpen.value = true
+}
+
+function closeFaqModal() {
+  if (faqSaving.value) return
+  faqModalOpen.value = false
+  faqError.value = ''
+}
+
+function saveFaq() {
+  if (!canFaqManage.value || faqSaving.value) return
+  faqError.value = ''
+  if (!String(faqForm.value.name || '').trim()) {
+    faqError.value = '请填写类别名称'
+    return
+  }
+  if (isOfflineTransition(faqEditing.value, faqForm.value.status)) {
+    faqOfflineVisible.value = true
+    return
+  }
+  doSaveFaq()
+}
+
+function cancelFaqOffline() {
+  if (!faqSaving.value) faqOfflineVisible.value = false
+}
+
+async function confirmFaqOffline() {
+  faqOfflineVisible.value = false
+  await doSaveFaq()
+}
+
+async function doSaveFaq() {
+  if (faqSaving.value) return
+  faqSaving.value = true
+  faqError.value = ''
+  try {
+    const payload = { ...faqForm.value, name: String(faqForm.value.name || '').trim(), slug: String(faqForm.value.slug || '').trim() }
+    if (faqEditing.value?.id) await api.faq.updateCategory(faqEditing.value.id, payload)
+    else await api.faq.createCategory(payload)
+    faqModalOpen.value = false
+    await load()
+    pageNotice.value = '已保存。网站将在约 2-10 分钟内自动更新。'
+  } catch (err: any) {
+    const message = err?.message || '保存失败'
+    if (faqModalOpen.value) faqError.value = '保存失败: ' + message
+    else pageError.value = '保存失败: ' + message
+  } finally {
+    faqSaving.value = false
+  }
 }
 
 function openTypeSelect() {
@@ -289,7 +464,9 @@ async function openModal(cat?: any) {
     currentCat = fresh.find((c: any) => c.id === currentCat.id) ?? currentCat
   }
   editing.value = currentCat ?? null
-  formType.value = currentCat?.type === 'NEWS' || currentCat?.type === 'PRODUCT' ? currentCat.type : type.value
+  formType.value = currentCat?.type === 'NEWS' || currentCat?.type === 'PRODUCT' || currentCat?.type === 'FACTORY'
+    ? currentCat.type
+    : (type.value === 'FAQ' ? 'PRODUCT' : type.value as CategoryFormType)
   form.value = currentCat
     ? {
         nameEn: currentCat.nameEn,
@@ -367,6 +544,13 @@ async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
     saveError.value = '产品类目发布前必须选择归属导航'
     return
   }
+  if (formType.value === 'FACTORY') {
+    const name = String(form.value.nameEn || '').trim()
+    if (!name) { saveError.value = '请填写工厂页类目名称'; return }
+    if (name.length > 80) { saveError.value = '工厂页类目名称不能超过 80 个字符'; return }
+    if (!Number.isInteger(Number(form.value.sort)) || Number(form.value.sort) < 0) { saveError.value = '排序必须是非负整数'; return }
+    form.value.nameEn = name
+  }
   saving.value = true
   saveError.value = ''
   saveSuccess.value = ''
@@ -378,7 +562,7 @@ async function save(status: 'DRAFT' | 'PUBLISHED' = 'PUBLISHED') {
     }
     if (editing.value?.id) await api.categories.update(editing.value.id, payload)
     else await api.categories.create(payload)
-    if (type.value !== targetType) type.value = targetType
+    if (type.value !== 'FAQ' && type.value !== targetType) type.value = targetType
     saveSuccess.value = status === 'PUBLISHED' ? '已保存，网站将在约 2-10 分钟内自动更新' : '草稿已保存'
     await load()
 
@@ -453,13 +637,21 @@ function requestDelete(cat: any) {
 
 async function confirmDelete() {
   const cat = deleteTarget.value
-  if (!cat) return
+  if (!cat || deletingCategory.value) return
+  deletingCategory.value = true
+  pageError.value = ''
+  pageNotice.value = ''
   try {
-    await api.categories.delete(cat.id)
+    if (type.value === 'FAQ') await api.faq.deleteCategory(cat.id)
+    else await api.categories.delete(cat.id)
     deleteTarget.value = null
     await load()
+    pageNotice.value = '已删除。网站将在约 2-10 分钟内自动更新。'
   } catch (err: any) {
     pageError.value = ('删除失败: ' + err.message)
+    deleteTarget.value = null
+  } finally {
+    deletingCategory.value = false
   }
 }
 

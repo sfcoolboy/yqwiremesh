@@ -1140,4 +1140,34 @@
             WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code = 'faq.page.edit'
         </sql>
     </changeSet>
+    <!-- REQ-52：Company Environment 页（/factory）分类图片：复用 factory_image 加 category_id，默认类目+复制旧厂图。 -->
+    <changeSet id="038-company-page-env" author="yqmetals">
+        <sql>
+            ALTER TABLE factory_image ADD COLUMN category_id BIGINT NULL AFTER page
+        </sql>
+        <sql>
+            CREATE INDEX idx_factory_image_category ON factory_image (category_id)
+        </sql>
+        <sql>
+            INSERT INTO category (parent_id, nav_group_id, type, name_en, slug, sort, status, description, published_at, create_time, update_time, deleted)
+            SELECT NULL, NULL, 'FACTORY', 'Manufacturing Facility', 'manufacturing-facility', 1, 'PUBLISHED', NULL, NOW(), NOW(), NOW(), 0
+            FROM DUAL
+            WHERE NOT EXISTS (
+                SELECT 1 FROM category WHERE type = 'FACTORY' AND slug = 'manufacturing-facility' AND deleted = 0
+            )
+        </sql>
+        <sql>
+            INSERT INTO factory_image
+                (image_url, caption, title, subtitle, link_url, sort, type, page, category_id, show_on_factory, show_on_home, enabled, create_time, update_time, deleted)
+            SELECT fi.image_url, fi.caption, fi.title, fi.subtitle, fi.link_url, fi.sort, 'factory-env', NULL, c.id, 0, 0, 1, NOW(), NOW(), 0
+            FROM factory_image fi
+            JOIN category c ON c.type = 'FACTORY' AND c.slug = 'manufacturing-facility' AND c.deleted = 0
+            WHERE fi.type = 'factory' AND fi.show_on_factory = 1 AND fi.deleted = 0
+              AND NOT EXISTS (
+                  SELECT 1 FROM factory_image x
+                  WHERE x.type = 'factory-env' AND x.image_url = fi.image_url
+                    AND x.category_id = c.id AND x.deleted = 0
+              )
+        </sql>
+    </changeSet>
 </databaseChangeLog>

@@ -92,6 +92,7 @@ public class PublicSettingController {
             "news.search.title", "news.search.placeholder", "news.popular.title", "news.popular.empty",
             "newsDetail.back", "newsDetail.title", "newsDetail.related", "newsDetail.sourcePrefix", "newsDetail.authorPrefix",
             // 工厂
+            "company.page.title", "company.page.breadcrumb.about", "company.page.empty",
             "factory.hero.kicker", "factory.hero.title", "factory.hero.desc", "factory.empty",
             "factory.capabilities.title", "factory.gallery.title", "factory.cert.title",
             "factory.cap.1.title", "factory.cap.1.desc",

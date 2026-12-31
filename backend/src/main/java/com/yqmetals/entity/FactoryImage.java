@@ -22,6 +22,7 @@ public class FactoryImage {
     private Integer sort;
     private String type;
     private String page;
+    private Long categoryId;
     private Boolean showOnFactory;
     private Boolean showOnHome;
     private Boolean enabled;

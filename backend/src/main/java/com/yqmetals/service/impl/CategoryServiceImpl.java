@@ -80,9 +80,34 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
                 .eq(Category::getStatus, ContentStatus.PUBLISHED), false);
     }
 
+    private static final java.util.Set<String> ALLOWED_TYPES = java.util.Set.of("PRODUCT", "NEWS", "FACTORY");
+
+    private void validateFactoryFields(Category c, Category existing) {
+        String effectiveType = c.getType() != null ? c.getType()
+                : existing != null ? existing.getType() : null;
+        if (!"FACTORY".equals(effectiveType)) return;
+        if (c.getNameEn() != null) c.setNameEn(c.getNameEn().trim());
+        String name = c.getNameEn() != null ? c.getNameEn()
+                : existing != null ? existing.getNameEn() : null;
+        if (name == null || name.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "工厂页类目名称不能为空");
+        }
+        if (name.length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "工厂页类目名称不能超过 80 个字符");
+        }
+        if (c.getSort() != null && c.getSort() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "排序必须是非负整数");
+        }
+    }
+
     @Override
     public boolean save(Category c) {
         if (c.getType() == null || c.getType().isBlank()) c.setType("PRODUCT");
+        c.setType(c.getType().trim().toUpperCase());
+        if (!ALLOWED_TYPES.contains(c.getType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "类目类型无效");
+        }
+        validateFactoryFields(c, null);
         normalizeStatus(c, null);
         validateNavGroup(c, null);
         if (c.getSlug() == null || c.getSlug().isBlank()) {
@@ -98,6 +123,16 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
     @Override
     public boolean updateById(Category c) {
         Category existing = c.getId() == null ? null : getById(c.getId());
+        if (c.getType() != null) {
+            c.setType(c.getType().trim().toUpperCase());
+            if (!ALLOWED_TYPES.contains(c.getType())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "类目类型无效");
+            }
+            if (existing != null && "FACTORY".equals(existing.getType()) && !"FACTORY".equals(c.getType())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "工厂页类目不允许修改类型");
+            }
+        }
+        validateFactoryFields(c, existing);
         boolean slugNeedsSync = false;
         if (c.getSlug() == null || c.getSlug().isBlank()) {
             slugNeedsSync = c.getNameEn() != null;

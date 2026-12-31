@@ -19,6 +19,7 @@ const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
   { prefix: "/admin/page-config/about", permission: "settings.view" },
   { prefix: "/admin/page-config/contact", permission: "settings.view" },
   { prefix: "/admin/page-config/news", permission: "settings.view" },
+  { prefix: "/admin/page-config/company", permission: "settings.view" },
   { prefix: "/admin/settings", permission: "settings.view" },
   { prefix: "/admin/email-settings", permission: "email.view" },
   { prefix: "/admin/audit-logs", permission: "audit.view" },
@@ -73,6 +74,7 @@ export const routes: RouteRecordRaw[] = [
     { path: "page-config/about", name: "AdminAboutSettings", component: () => import("../views/Admin/AboutConfig.vue") },
     { path: "page-config/contact", name: "AdminContactSettings", component: () => import("../views/Admin/ContactConfig.vue") },
     { path: "page-config/news", name: "AdminNewsSettings", component: () => import("../views/Admin/NewsConfig.vue") },
+    { path: "page-config/company", name: "AdminCompanySettings", component: () => import("../views/Admin/CompanyConfig.vue") },
     { path: "settings", name: "AdminSettings", component: () => import("../views/Admin/Settings.vue") },
       { path: "email-settings", name: "AdminEmailSettings", component: () => import("../views/Admin/EmailSettings.vue") },
       { path: "audit-logs", name: "AdminAuditLogs", component: () => import("../views/Admin/AuditLogs.vue") },
@@ -117,6 +119,9 @@ export function createAppRouter(history?: RouterHistory) {
         }
         return { name: "AdminLogin", query: { expired: "1" } };
       }
+      return true;
+    }
+    if (to.path === "/admin/categories" && !hasPermission("category.view") && hasPermission("faq.view")) {
       return true;
     }
     const required = routePermission(to.path);

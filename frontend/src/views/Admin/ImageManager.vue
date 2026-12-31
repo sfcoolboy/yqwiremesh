@@ -3,39 +3,12 @@
     <PageHeader title="图片管理" desc="统一维护工厂图片、导航 Logo、页面单图与图片库；上传后按引用位置展示。" />
 
     <div class="tabs a-groove">
-      <button type="button" class="block-tab" :class="{ active: tab === 'factory' }" @click="tab = 'factory'">工厂图片</button>
       <button type="button" class="block-tab" :class="{ active: tab === 'logo' }" @click="tab = 'logo'">导航 Logo</button>
       <button type="button" class="block-tab" :class="{ active: tab === 'page-hero' }" @click="tab = 'page-hero'">页面单图</button>
       <button type="button" class="block-tab" :class="{ active: tab === 'all' }" @click="tab = 'all'">所有图片</button>
     </div>
 
     <div v-if="saveError && !modalOpen" class="a-error-text">{{ saveError }}</div>
-
-    <Panel v-if="tab === 'factory'" title="工厂图片" :meta="`${factoryImages.length} 张`">
-      <p class="media-hint">比例建议 4:3（560×420），点击缩略图放大；「首页/工厂页」标记决定前台展示位置。</p>
-      <EmptyState v-if="!factoryImages.length" title="暂无工厂图片" desc="点击右下角「添加工厂图片」开始。" />
-      <div v-else class="media-grid">
-        <article v-for="img in pagedFactory" :key="img.id" class="media-card">
-          <button type="button" class="media-thumb" @click="img.imageUrl && preview(img.imageUrl)">
-            <img v-if="img.imageUrl" :src="img.imageUrl" alt="" loading="lazy" />
-            <span v-else class="media-empty">未上传</span>
-          </button>
-          <div class="media-body">
-            <strong class="media-title">{{ img.caption || '（无说明）' }}</strong>
-            <div class="media-tags">
-              <span class="media-tag">排序 {{ img.sort }}</span>
-              <span v-if="img.showOnHome !== false" class="media-tag is-blue">首页</span>
-              <span v-if="img.showOnFactory" class="media-tag is-green">工厂页</span>
-            </div>
-          </div>
-          <div class="media-actions">
-            <button v-if="canEdit" type="button" class="a-btn a-btn-secondary a-btn-sm" @click="openModal('factory', img)">编辑</button>
-            <button v-if="canDelete" type="button" class="a-btn a-btn-danger a-btn-sm" @click="requestDelete(img)">删除引用</button>
-          </div>
-        </article>
-      </div>
-      <Pagination :page="factoryPage" :pages="factoryPages" :total="factoryImages.length" @prev="factoryPrev" @next="factoryNext" />
-    </Panel>
 
     <Panel v-if="tab === 'logo'" title="导航 Logo" :meta="`${logoImages.length} 张`">
       <p class="media-hint">透明 PNG，高度 ≥96px；前台按高度 48px 等比缩放，宽度自适应。</p>
@@ -174,12 +147,13 @@
                 <option value="home">首页大图（轮播为空时使用）</option>
                 <option value="about">About 页顶部大图</option>
                 <option value="products">产品页顶部大图（列表/详情共用）</option>
+                <option value="factory">Factory / Company 页顶部大图</option>
               </select>
             </label>
 
             <label v-if="modalType !== 'logo'" class="a-field">
               <span class="a-field-label">说明文字</span>
-              <input v-model="form.caption" class="a-input" :placeholder="modalType === 'factory' ? '如：Production Workshop' : '可选'" />
+              <input v-model="form.caption" class="a-input" placeholder="可选" />
             </label>
 
             <label v-if="modalType !== 'logo'" class="a-field">
@@ -187,10 +161,6 @@
               <input v-model.number="form.sort" type="number" class="a-input" />
             </label>
 
-            <label v-if="modalType === 'logo' || modalType === 'factory'" class="a-check is-wide">
-              <input v-model="form.showOnFactory" type="checkbox" />
-              <span>在工厂实景页面展示</span>
-            </label>
           </div>
           <div v-if="saveError" class="a-error-text">{{ saveError }}</div>
           <div v-if="saveSuccess" class="a-success-text">已保存，网站将在约 2–10 分钟内自动更新。</div>
@@ -414,7 +384,7 @@
     <AdminActionBar v-if="canWatermark || canCreate">
       <button v-if="canWatermark" type="button" class="a-btn a-btn-secondary" @click="openWatermark">水印设置</button>
       <button v-if="canCreate" type="button" class="a-btn a-btn-primary" @click="tab === 'all' ? allFileInput?.click() : openModal(tab)">
-        {{ tab === 'factory' ? '添加工厂图片' : tab === 'logo' ? '上传 Logo' : tab === 'page-hero' ? '添加页面单图' : '上传图片' }}
+        {{ tab === 'logo' ? '上传 Logo' : tab === 'page-hero' ? '添加页面单图' : '上传图片' }}
       </button>
     </AdminActionBar>
   </div>
@@ -442,11 +412,10 @@ const canRename = computed(() => hasPermission('image.rename'))
 const canCopyLink = computed(() => hasPermission('image.copyLink'))
 const canWatermark = computed(() => hasPermission('watermark.manage'))
 
-const tab = ref('factory')
+const tab = ref('logo')
 
 const ALL_PAGE_SIZE = 24
 
-const factoryImages = ref<any[]>([])
 const logoImages = ref<any[]>([])
 const contactMapImages = ref<any[]>([])
 const pageHeroImages = ref<any[]>([])
@@ -495,12 +464,11 @@ type ImageForm = {
   sort: number
   page: string
   type: string
-  showOnFactory: boolean
   showOnHome: boolean
 }
 const form = ref<ImageForm>({
   imageUrl: '', caption: '', title: '', subtitle: '', linkUrl: '', enabled: true,
-  sort: 0, page: 'home', type: '', showOnFactory: false, showOnHome: true,
+  sort: 0, page: 'home', type: '', showOnHome: true,
 })
 const previewImg = ref<string | null>(null)
 const pickerVisible = ref(false)
@@ -524,7 +492,7 @@ const allFilters = [
   { key: 'all', label: '全部' },
   { key: 'product', label: '产品' },
   { key: 'news', label: '新闻' },
-  { key: 'factory', label: '工厂图片' },
+  { key: 'factory', label: '首页工厂图片' },
   { key: 'home', label: '首页配图' },
   { key: 'page-hero', label: '页面背景图' },
   { key: 'docs', label: '资料库' },
@@ -532,12 +500,10 @@ const allFilters = [
   { key: 'category', label: '类目' },
 ]
 
-const { page: factoryPage, pages: factoryPages, paged: pagedFactory, prev: factoryPrev, next: factoryNext, reset: factoryReset } = usePagination(factoryImages, 24)
 const { page: logoPage, pages: logoPages, paged: pagedLogo, prev: logoPrev, next: logoNext, reset: logoReset } = usePagination(logoImages, 20)
 
 const modalTitle = computed(() => {
   const titles: Record<string, string> = {
-    'factory': editing.value?.id ? '编辑工厂图片' : '添加工厂图片',
     'logo': editing.value?.id ? '编辑 Logo' : '上传 Logo',
     'contact-map': editing.value?.id ? '编辑 Contact 地图' : '添加 Contact 地图',
     'page-hero': editing.value?.id ? '编辑页面大图' : '添加页面大图'
@@ -551,7 +517,7 @@ const getPageLabel = (page: string) => {
     'products': 'Products',
     'about': 'About 页顶部大图',
     'news': 'News',
-    'factory': 'Factory'
+    'factory': 'Company 页顶部大图'
   }
   return labels[page] || page
 }
@@ -561,7 +527,9 @@ const pageHeroHint = computed(() =>
     ? '建议 1200×900（4:3），铺满裁切，主体请居中'
     : form.value.page === 'products'
       ? '建议 1920×640（宽屏），前台全宽铺满、桌面显示高度 360（自动裁切），主体请居中；保存后约 2–10 分钟前台更新'
-      : '建议 1920×640（宽屏 3:1），铺满裁切，主体请居中；首页轮播为空时使用'
+      : form.value.page === 'factory'
+        ? '建议 1920×400（宽高比约 24:5），前台全宽铺满裁切（1920 高 400、1440 高 300、≤1024 高 240）；与「Company页配置」首图共用'
+        : '建议 1920×640（宽屏 3:1），铺满裁切，主体请居中；首页轮播为空时使用'
 )
 
 
@@ -590,11 +558,9 @@ function allNext() {
 async function load() {
   try {
     const all = await api.factoryImages.adminList()
-    factoryImages.value = all.filter((i: any) => i.type === 'factory')
     logoImages.value = all.filter((i: any) => i.type === 'logo')
     contactMapImages.value = all.filter((i: any) => i.type === 'contact-map')
     pageHeroImages.value = all.filter((i: any) => i.type === 'page-hero')
-    factoryReset()
     logoReset()
   } catch (e: any) {
     saveError.value = '加载失败: ' + e.message
@@ -805,7 +771,6 @@ function openModal(type: string, img?: any) {
       sort: img.sort ?? 0,
       page: img.page ?? 'home',
       type: img.type ?? type,
-      showOnFactory: img.showOnFactory ?? false,
       showOnHome: img.showOnHome !== false
     }
   } else {
@@ -819,7 +784,6 @@ function openModal(type: string, img?: any) {
       sort: 1,
       page: 'home',
       type,
-      showOnFactory: false,
       showOnHome: false
     }
   }
@@ -851,7 +815,6 @@ async function onFileSelect(e: Event) {
 /** 弹窗类型 -> 水印模块编码，"所有图片"页签上传不传模块、走全局配置 */
 function modalModuleCode(modalType: string): string | undefined {
   const map: Record<string, string> = {
-    'factory': 'factory',
     'logo': 'logo',
     'contact-map': 'background',
     'page-hero': 'background',

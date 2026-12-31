@@ -97,7 +97,7 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.copy-tabs', { timeout: 20000 })
   const settingsTabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('O1 其他页面文案 4 页签（全局/公司/产品/工厂）', settingsTabs.length === 4 && JSON.stringify(settingsTabs) === JSON.stringify(['全局文案', '公司信息', '产品页文案', '工厂页文案']), settingsTabs.join('|'))
+  check('O1 其他页面文案 3 页签（全局/公司/产品）', settingsTabs.length === 3 && JSON.stringify(settingsTabs) === JSON.stringify(['全局文案', '公司信息', '产品页文案']), settingsTabs.join('|'))
 
   // ===== Header 区块只读 & 最小写入 =====
   await page.goto(BASE + '/admin/content/home', { waitUntil: 'domcontentloaded' })
@@ -171,7 +171,7 @@ try {
   await page.waitForSelector('.faq-tab', { timeout: 30000 })
   await page.waitForTimeout(900)
   const faqTabs = (await page.locator('.faq-tab').allTextContents()).map((t) => t.trim())
-  check('O1 FAQ页配置 3 页签含页面文案', faqTabs.length === 3 && faqTabs[2] === '页面文案', faqTabs.join('|'))
+  check('O1 FAQ页配置 2 页签含页面文案', faqTabs.length === 2 && faqTabs[0] === '问答管理' && faqTabs[1] === '页面文案', faqTabs.join('|'))
   await page.locator('.faq-tab', { hasText: '页面文案' }).click()
   await page.waitForSelector('.faq-page-content', { timeout: 30000 })
   await page.waitForTimeout(400)

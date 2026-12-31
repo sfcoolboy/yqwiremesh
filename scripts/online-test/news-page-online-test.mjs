@@ -184,8 +184,8 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.copy-tabs', { timeout: 20000 })
   const tabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('O1 其他页面文案 4 个页签', tabs.length === 4, tabs.join('|'))
-  check('O1 其他页面文案无 News 页签', !tabs.some((t) => /News|新闻/i.test(t)), tabs.join('|'))
+  check('O1 其他页面文案 3 个页签', tabs.length === 3, tabs.join('|'))
+  check('O1 其他页面文案无 News/工厂页 页签', !tabs.some((t) => /News|新闻|工厂页/i.test(t)), tabs.join('|'))
 
   // ===== O1 后台最小写入：改头图标题 marker → 公开接口/前台 → 恢复 =====
   await page.goto(BASE + '/admin/page-config/news', { waitUntil: 'domcontentloaded' })

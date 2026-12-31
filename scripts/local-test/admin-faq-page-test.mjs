@@ -102,14 +102,12 @@ try {
   await page.goto(BASE + '/admin/faq', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.faq-tab', { timeout: 20000 })
   const tabs = (await page.locator('.faq-tab').allTextContents()).map((t) => t.trim())
-  check('F-L2 FAQ页配置 3 个页签含页面文案', tabs.length === 3 && tabs[0] === '问答管理' && tabs[1] === 'FAQ 类别' && tabs[2] === '页面文案', tabs.join('|'))
+  check('F-L2 FAQ页配置 2 个页签（问答管理/页面文案，无 FAQ 类别）', tabs.length === 2 && tabs[0] === '问答管理' && tabs[1] === '页面文案', tabs.join('|'))
   // 问答管理与类别回归
   await page.waitForTimeout(500)
   check('F-L2 问答管理默认页签正常渲染', (await page.locator('.a-table').count()) >= 1)
-  await page.locator('.faq-tab', { hasText: 'FAQ 类别' }).click()
-  await page.waitForTimeout(300)
-  const catRows = await page.locator('.a-table tbody tr').count()
-  check('F-L2 FAQ 类别页签回归渲染', catRows >= Math.min(1, beforeFaqCategories.length), String(catRows))
+  check('F-L2 FAQ 页无 FAQ 类别页签（已迁移至类目管理）', (await page.locator('.faq-tab', { hasText: 'FAQ 类别' }).count()) === 0)
+  check('F-L2 问答页类别筛选仍读取 FAQ 类目', (await page.locator('.a-table thead th').first().innerText()).trim() === '类别')
 
   await page.locator('.faq-tab', { hasText: '页面文案' }).click()
   await page.waitForSelector('.faq-page-content', { timeout: 20000 })
@@ -175,7 +173,7 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.copy-tabs', { timeout: 20000 })
   const settingsTabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('F-L2 其他页面文案 4 页签且无 FAQ/Header', settingsTabs.length === 4 && JSON.stringify(settingsTabs) === JSON.stringify(['全局文案', '公司信息', '产品页文案', '工厂页文案']), settingsTabs.join('|'))
+  check('F-L2 其他页面文案 3 页签且无 FAQ/Header/工厂页', settingsTabs.length === 3 && JSON.stringify(settingsTabs) === JSON.stringify(['全局文案', '公司信息', '产品页文案']), settingsTabs.join('|'))
 
   // 截图
   await page.goto(BASE + '/admin/faq', { waitUntil: 'domcontentloaded' })

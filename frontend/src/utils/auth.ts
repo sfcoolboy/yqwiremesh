@@ -68,6 +68,7 @@ export interface AdminMenuItem {
   path: string
   label: string
   permission?: string
+  permissions?: string[]
   icon: string
   children?: AdminSubMenu[]
 }
@@ -75,13 +76,14 @@ export interface AdminMenuItem {
 export const ADMIN_MENUS: AdminMenuItem[] = [
   { path: '/admin/dashboard', label: '数据看板', permission: 'dashboard.view', icon: '/icons/01_dashboard.svg' },
   { path: '/admin/inquiries', label: '询单管理', permission: 'inquiry.view', icon: '/icons/02_inquiry.svg' },
-  { path: '/admin/categories', label: '类目管理', permission: 'category.view', icon: '/icons/03_category.svg' },
+  { path: '/admin/categories', label: '类目管理', permissions: ['category.view', 'faq.view'], icon: '/icons/03_category.svg' },
   { path: '/admin/products', label: '产品管理', permission: 'product.view', icon: '/icons/04_product.svg' },
   { path: '/admin/news', label: '新闻管理', permission: 'news.view', icon: '/icons/05_news.svg' },
   { path: '/admin/content/home', label: '首页配置', permission: 'settings.view', icon: '/icons/10_settings.svg' },
   { path: '/admin/page-config/about', label: 'About页配置', permission: 'settings.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/page-config/contact', label: 'Contact页配置', permission: 'settings.view', icon: '/icons/02_inquiry.svg' },
   { path: '/admin/page-config/news', label: 'News页配置', permission: 'settings.view', icon: '/icons/07_documents.svg' },
+  { path: '/admin/page-config/company', label: 'Company页配置', permission: 'settings.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/faq', label: 'FAQ页配置', permission: 'faq.view', icon: '/icons/02_inquiry.svg' },
   { path: '/admin/settings', label: '其他页面文案', permission: 'settings.view', icon: '/icons/07_documents.svg' },
   { path: '/admin/navigation', label: '导航管理', permission: 'navigation.view', icon: '/icons/03_category.svg' },
@@ -99,6 +101,7 @@ export function visibleChildren(item: AdminMenuItem): AdminSubMenu[] {
 
 export function canSeeMenu(item: AdminMenuItem): boolean {
   if (item.children && item.children.length) return visibleChildren(item).length > 0
+  if (item.permissions && item.permissions.length) return item.permissions.some((code) => hasPermission(code))
   return Boolean(item.permission && hasPermission(item.permission))
 }
 
