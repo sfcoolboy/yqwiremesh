@@ -171,6 +171,10 @@ try {
   for (const label of NEWS_LABELS) check('O1 字段存在：' + label, fieldLabels.includes(label))
   check('O1 详情页头图提示含实测尺寸 300/240', (await section('详情页头图').innerText()).includes('300') && (await section('详情页头图').innerText()).includes('240'))
   check('O1 列表头图提示含实测尺寸 471', (await section('列表页头图与搜索区').innerText()).includes('471'))
+  await page.waitForFunction(() => {
+    const img = document.querySelector('.field-group .image-preview img')
+    return img && img.complete && img.naturalWidth > 0
+  }, { timeout: 20000 }).catch(() => {})
   const heroPreview = await page.evaluate(() => {
     const img = document.querySelector('.field-group .image-preview img')
     return img ? { src: img.getAttribute('src') || '', nw: img.naturalWidth } : null

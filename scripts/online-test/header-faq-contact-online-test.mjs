@@ -129,7 +129,8 @@ try {
 
   await front.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
   await front.waitForSelector('.yq-header .brand-text, .yq-header .logo-mark', { timeout: 30000 })
-  await front.waitForTimeout(900)
+  await front.waitForFunction((m) => (document.querySelector('.yq-header .brand-text, .yq-header .logo-mark')?.textContent || '').includes(m), brandMarker, { timeout: 15000 }).catch(() => {})
+  await front.waitForTimeout(500)
   const headerStyle = await front.evaluate(() => {
     const el = document.querySelector('.yq-header .brand-text, .yq-header .logo-mark')
     const cs = getComputedStyle(el)
@@ -138,7 +139,8 @@ try {
   check('O1 前台 Header 品牌文字样式生效', headerStyle.text === brandMarker && headerStyle.fs === '30px' && headerStyle.color === 'rgb(17, 34, 51)' && headerStyle.fw === '500' && headerStyle.fstyle === 'italic', JSON.stringify(headerStyle))
   await front.goto(BASE + '/contact', { waitUntil: 'domcontentloaded' })
   await front.waitForSelector('.contact-form', { timeout: 30000 })
-  await front.waitForTimeout(800)
+  await front.waitForFunction((m) => Array.from(document.querySelectorAll('.contact-form input')).some((i) => i.placeholder === m), phMarker, { timeout: 15000 }).catch(() => {})
+  await front.waitForTimeout(500)
   const contactPhs = await front.locator('.contact-form input').evaluateAll((els) => els.map((el) => el.placeholder))
   check('O1 前台 Contact 表单询单占位=marker', contactPhs.includes(phMarker), JSON.stringify(contactPhs))
 
@@ -154,7 +156,8 @@ try {
   check('O1 公开接口国家/地区=marker', pubCountry['global.inquiry.country.ph'] === countryPhMarker && pubCountry['global.inquiry.country.options'] === `${countryMarker}\nGermany\nUnited States`, JSON.stringify(pubCountry['global.inquiry.country.options']))
   await front.reload({ waitUntil: 'domcontentloaded' })
   await front.waitForSelector('.contact-form', { timeout: 30000 })
-  await front.waitForTimeout(900)
+  await front.waitForFunction((m) => Array.from(document.querySelectorAll('.contact-form select option')).some((o) => (o.textContent || '').trim() === m), countryMarker, { timeout: 15000 }).catch(() => {})
+  await front.waitForTimeout(500)
   const opts = await front.locator('.contact-form select option').allTextContents()
   check('O1 前台 Contact 国家下拉=配置列表+占位', opts.length === 4 && opts[0].trim() === countryPhMarker && opts[1].trim() === countryMarker, JSON.stringify(opts))
   const floatOpts = await front.locator('.inq-form select option').allTextContents()
@@ -185,7 +188,9 @@ try {
   check('O1 公开接口 FAQ 文案=marker', pubFaq['faq.hero.title'] === faqTitleMarker && pubFaq['faq.breadcrumb.about'] === faqCrumbMarker)
   await front.goto(BASE + '/about/faq', { waitUntil: 'domcontentloaded' })
   await front.waitForSelector('.faq-page', { timeout: 30000 })
-  await front.waitForTimeout(900)
+  await front.waitForFunction((m) => (document.querySelector('h1')?.textContent || '').trim() === m, faqTitleMarker, { timeout: 15000 }).catch(() => {})
+  await front.waitForFunction((m) => document.body.innerText.includes(m), faqCrumbMarker, { timeout: 15000 }).catch(() => {})
+  await front.waitForTimeout(500)
   const faqFront = await front.evaluate(() => ({
     h1: document.querySelector('h1')?.textContent?.trim() || '',
     text: document.body.innerText.slice(0, 500),
@@ -238,10 +243,12 @@ try {
       await front.setViewportSize({ width: 1440, height: 1000 })
       await front.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
       await front.waitForSelector('.yq-header .brand-text, .yq-header .logo-mark', { timeout: 30000 })
+      await front.waitForFunction(() => !(document.querySelector('.yq-header .brand-text, .yq-header .logo-mark')?.textContent || '').includes('OnlineBrand'), { timeout: 12000 }).catch(() => {})
       await assertCssLoaded(front)
       await front.screenshot({ path: `${OUT}/req51-online-header-contact-1440.png`, fullPage: false })
       await front.goto(BASE + '/contact', { waitUntil: 'domcontentloaded' })
       await front.waitForSelector('.contact-form', { timeout: 30000 })
+      await front.waitForFunction(() => Array.from(document.querySelectorAll('.contact-form select option')).length > 10, { timeout: 12000 }).catch(() => {})
       await assertCssLoaded(front)
       await front.screenshot({ path: `${OUT}/req51-online-contact-1440.png`, fullPage: false })
       await front.setViewportSize({ width: 390, height: 844 })
@@ -250,6 +257,7 @@ try {
       await front.setViewportSize({ width: 1440, height: 1000 })
       await front.goto(BASE + '/about/faq', { waitUntil: 'domcontentloaded' })
       await front.waitForSelector('.faq-page', { timeout: 30000 })
+      await front.waitForFunction(() => !(document.querySelector('h1')?.textContent || '').includes('OnlineFAQ'), { timeout: 12000 }).catch(() => {})
       await assertCssLoaded(front)
       await front.screenshot({ path: `${OUT}/req51-online-faq-1440.png`, fullPage: false })
       check('O1 线上样本截图已保存（恢复原值后）', true)
