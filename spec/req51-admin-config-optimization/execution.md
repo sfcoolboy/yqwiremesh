@@ -87,7 +87,21 @@
 - 线上样本截图（恢复原值后拍摄）：`docs/ours-ref/req51-online-header-contact-1440.png`、`req51-online-contact-{1440,390}.png`、`req51-online-faq-1440.png`。
 - 文档回写：`spec/req51-admin-config-optimization/plan.md`（状态→已确认并执行，补记第 3 点界面决策）、`ADMIN-DESIGN-SPEC.md §17.14` + 变更记录、`UI-INTERACTION-SPEC.md` 变更记录、`FEATURE-EXECUTION-PLAN.md` REQ-51 章节、本执行记录。
 
-## 6. 遗留/备注
+## 6. 后续修订：国家/地区标签改版（2026-12-31 第二轮，已上线）
+
+- 用户反馈：国家/地区原本一行一个标签太占地方，且部分标签显示不全；确认要求：标签高度保持 30px、一行多个标签自动换行、全量展开直观展示（不设滚动限高）、标签文字始终单行完整显示、双击文字进入重命名并加“绿色圆 + 白色对勾”保存图标（易点击）、× 放标签外右上角。
+- 改动（纯后台前端）：重写 `frontend/src/components/Admin/CountryListEditor.vue`：
+  - `.country-tags` 改为 `flex-wrap: wrap` 多标签流式布局，按内容全量展开（无 `max-height`、无内部纵向滚动，`overflow-x:auto` 仅作超宽单行名称兜底）；标签高 30px、gap 14/16px、容器 padding 上 12 右 16 防外置 × 裁切；文字 `white-space: nowrap` 完整显示不截断。
+  - 重命名：默认纯文本 span；双击文字进入编辑态，输入框按 canvas 测宽自适应；保存按钮 `.tag-save` 为 24px 绿色圆（`#22c55e`，hover `#16a34a`）+ 白色对勾 SVG，点击热区 30px（`::before inset -3px`）；回车/点外部也保存、Esc 取消；空/重复/超长提示且保存禁用；失焦非法则取消并提示。
+  - × 外置：`.tag-remove` 18px 白色小圆徽标定位 `top:-8px; right:-8px`（标签右上角外侧），点击热区 28px（`::before inset -5px`），常显浅灰、悬停红；只读隐藏。
+  - 拖动：⋮⋮ 把手，原生 HTML5 拖拽；按指针相对目标标签左右半区计算插入位置（`before/after`）并显示插入线，支持跨行拖动；只读/编辑态禁用。
+  - 保留新增输入+添加、重复/超长/超数量校验、计数 n/200、只读禁用、恢复默认 43 项；`contactPageConfig.ts` 分组说明与字段提示同步文案。
+- 测试：`contact-page-config-test.mjs` 扩展至 **51/51**（1440 多标签同行 4 行/首行 12 个、高 30px、全量展开 `maxHeight:none` 无内滚高 184px、文字单行无截断、× 外置 topOut/rightOut 7px、跨行三向拖动、双击编辑+绿色圆白勾 `rgb(34,197,94)`/白 stroke、输入框自适应宽、重复禁用/Esc 取消、390 16 行且页面无横滚、只读无 ×/不可拖动/不可编辑、保存→公开接口→前台下拉→drift=0）；`npm run typecheck` 0、`npm run build`+prerender 26、`npm run test:e2e` 14/14。
+- 上线：提交 `2e23025`；Actions run#384 success；服务器 `git pull && docker compose pull app && docker compose up -d --force-recreate --no-deps app`；`deployed_sha=2e2302568d20559654a3ac783639c8c97f95e7bc`；无迁移/无 DB 变更/无需备份。
+- 线上冒烟：新增只读脚本 `scripts/online-test/country-tags-online-test.mjs` **12/12**（43 标签、1440 4 行/首行 12、30px、全量展开无内滚高 184、无截断、× 外置每标签都有、双击编辑绿色圆白勾 24×24、Esc 取消、390 16 行无横滚、只读 drift=0、无 JS 错误）；线上截图 `docs/ours-ref/req51-online-country-tags-{1440,390,edit-1440}.png`，后台截图刷新 `docs/admin-ref/contact-page-config-{1440,390}.png`。
+- 文档回写：`ADMIN-DESIGN-SPEC.md §17.14` + 变更记录、本执行记录、本地 `FEATURE-EXECUTION-PLAN.md`（.gitignore）追记。
+
+## 7. 遗留/备注
 
 - 生产 News 6 开关保持缺省（前台按开处理）；「其他页面文案」保留 4 页签。
 - 线上 `faq.page.edit` 已授予 ADMIN/SUPER_ADMIN 及原持 `faq.manage` 角色；仅 `faq.view` 角色可读不可写（本地临时角色验证）。
