@@ -98,8 +98,8 @@ try {
   // Home switches UI + API + front
   await page.goto(BASE + '/admin/content/home', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.block-tab', { timeout: 20000 })
-  check('首页配置 8 个首页区块开关', (await page.locator('.block-tab').count()) === 9 && (await page.locator('.block-visible-switch').count()) === 1)
-  for (let i = 0; i < 8; i++) {
+  check('首页配置 10 个区块（含 Header 第 1 区块无开关）', (await page.locator('.block-tab').count()) === 10 && (await page.locator('.block-tab').first().innerText()).includes('Header 与询单占位') && (await page.locator('.block-visible-switch').count()) === 0)
+  for (let i = 1; i <= 8; i++) {
     await page.locator('.block-tab').nth(i).click()
     await page.waitForTimeout(150)
     if ((await page.locator('.block-visible-switch').count()) !== 1) check('首页页签有开关 #' + i, false)

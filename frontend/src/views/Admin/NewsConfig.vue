@@ -10,7 +10,25 @@
       <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
 
       <section v-for="group in groups" :key="group.key" class="field-group a-surface">
-        <h3>{{ group.title }}</h3>
+        <div class="group-head">
+          <h3>{{ group.title }}</h3>
+          <div v-if="group.visibleSwitches && group.visibleSwitches.length" class="visible-switches">
+            <label
+              v-for="sw in group.visibleSwitches"
+              :key="sw.key"
+              class="group-visible-switch"
+              :class="{ disabled: !canEdit }"
+            >
+              <input
+                type="checkbox"
+                :checked="forms[sw.key] !== 'false'"
+                :disabled="!canEdit"
+                @change="onVisibleChange(sw.key, $event)"
+              />
+              <span>{{ sw.label }}</span>
+            </label>
+          </div>
+        </div>
         <p v-if="group.desc" class="group-desc">{{ group.desc }}</p>
         <div class="a-form-grid">
           <label
@@ -162,6 +180,11 @@ function resetField(key: string): void {
   forms[key] = NEWS_PAGE_DEFAULTS[key] ?? ''
 }
 
+function onVisibleChange(key: string, event: Event): void {
+  if (!canEdit.value) return
+  forms[key] = (event.target as HTMLInputElement).checked ? 'true' : 'false'
+}
+
 async function onFileSelect(event: Event, key: string): Promise<void> {
   const input = event.target as HTMLInputElement
   const file = input.files && input.files[0]
@@ -239,7 +262,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .field-group { padding: 18px; }
+.group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .field-group h3 { margin: 0 0 4px; font-size: 14px; }
+.visible-switches { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.group-visible-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.group-visible-switch input { accent-color: var(--blue); cursor: pointer; }
+.group-visible-switch.disabled { opacity: .55; cursor: not-allowed; }
 .group-desc { margin: 0 0 12px; color: var(--ink-muted); font-size: 12.5px; line-height: 1.55; }
 .field-group .a-field { margin-bottom: 0; }
 .reset-field { margin-top: 6px; }

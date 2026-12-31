@@ -124,6 +124,8 @@ public class PublicSettingController {
             "faq.seo.title", "faq.seo.description",
             // 首页细节优化 / Contact（REQ-31）
             "global.header.brandText", "global.header.ctaText", "global.header.ctaUrl",
+            "global.header.brandTextSize", "global.header.brandTextColor",
+            "global.header.brandTextWeight", "global.header.brandTextItalic",
             "home.hero.autoplaySeconds",
             "home.hero.kickerSize", "home.hero.kickerColor", "home.hero.kickerWeight",
             "home.hero.titleSize", "home.hero.titleColor", "home.hero.titleWeight",
@@ -161,7 +163,7 @@ public class PublicSettingController {
             "home.social.instagram.enabled", "home.social.instagram.url",
             "home.social.linkedin.enabled", "home.social.linkedin.url",
             "global.inquiry.contact.ph", "global.inquiry.phone.ph", "global.inquiry.whatsapp.ph",
-            "global.inquiry.wechat.ph", "global.inquiry.country.ph",
+            "global.inquiry.wechat.ph", "global.inquiry.country.ph", "global.inquiry.country.options",
             "contact.hero.title", "contact.hero.desc", "contact.intro",
             "contact.address", "contact.phone", "contact.email",
             "contact.map.image", "contact.map.alt", "contact.map.link",
@@ -192,7 +194,9 @@ public class PublicSettingController {
             "news.page.search.placeholder", "news.page.search.buttonLabel",
             "news.page.recent.title", "news.page.popular.title",
             "news.page.filter.allLabel", "news.page.filter.submitLabel",
-            "news.page.empty", "news.page.popular.empty"
+            "news.page.empty", "news.page.popular.empty",
+            "news.page.hero.visible", "news.page.filter.visible", "news.page.recent.visible",
+            "news.page.popular.visible", "news.page.detail.hero.visible", "news.page.detail.popular.visible"
     );
 
     private final SettingService settingService;

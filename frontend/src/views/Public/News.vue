@@ -2,7 +2,7 @@
   <div class="yq-main news-page">
     <PublicHeader />
 
-    <section class="news-hero" :style="{ backgroundImage: `url(${heroImage})` }">
+    <section v-if="showHero" class="news-hero" :style="{ backgroundImage: `url(${heroImage})` }">
       <div class="news-hero-overlay" />
       <div class="yq-container news-hero-inner">
         <span class="news-hero-kicker">{{ s('global.header.nav.news', 'News') }}</span>
@@ -19,8 +19,9 @@
         </form>
       </div>
     </section>
+    <h1 v-else class="news-sr-only">{{ heroTitle }}</h1>
 
-    <section class="news-filter-bar">
+    <section v-if="showFilter" class="news-filter-bar">
       <div class="yq-container news-filter-inner">
         <div class="news-filter-left">
           <select v-model="categoryInput" class="news-select" aria-label="News category">
@@ -32,9 +33,9 @@
       </div>
     </section>
 
-    <section class="news-post-warp">
+    <section v-if="showRecent || showPopular" class="news-post-warp" :class="{ 'is-single': !showRecent || !showPopular }">
       <div class="yq-container news-post-main">
-        <div class="news-post-left">
+        <div v-if="showRecent" class="news-post-left">
           <div class="news-post-title">{{ recentTitle }}</div>
           <div v-if="loading" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
           <template v-else>
@@ -58,7 +59,7 @@
           </template>
         </div>
 
-        <aside class="news-post-right">
+        <aside v-if="showPopular" class="news-post-right">
           <div class="news-post-title">{{ popularTitle }}</div>
           <ul class="news-post-aside">
             <li v-for="n in popular" :key="n.id" class="news-post-item">
@@ -77,7 +78,7 @@
           </ul>
         </aside>
       </div>
-      <div class="yq-container news-pagination-wrap">
+      <div v-if="showRecent" class="yq-container news-pagination-wrap">
         <PublicPagination v-if="!loading && filtered.length" variant="news" :page="page" :pages="pages" @change="goPage" />
       </div>
     </section>
@@ -135,6 +136,11 @@ const route = useRoute()
 const router = useRouter()
 const s = (key: string, fallback: string) => settings.value[key] || fallback
 const sp = (key: keyof typeof NEWS_PAGE_DEFAULTS) => s(key, NEWS_PAGE_DEFAULTS[key])
+const visible = (key: string) => settings.value[key] !== 'false'
+const showHero = computed(() => visible('news.page.hero.visible'))
+const showFilter = computed(() => visible('news.page.filter.visible'))
+const showRecent = computed(() => visible('news.page.recent.visible'))
+const showPopular = computed(() => visible('news.page.popular.visible'))
 
 const heroImage = computed(() => sp('news.page.hero.image'))
 const heroTitle = computed(() => sp('news.page.hero.title'))
@@ -573,4 +579,8 @@ useHead({
   .news-post-main { padding-top: 40px; padding-bottom: 60px; }
   .news-post-right { margin-top: 40px; }
 }
+.news-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.news-post-warp.is-single .news-post-left,
+.news-post-warp.is-single .news-post-right { width: 100%; }
+.news-post-warp.is-single .news-post-right { margin-top: 0; }
 </style>

@@ -40,66 +40,78 @@
         <p v-if="group.desc" class="group-desc">{{ group.desc }}</p>
 
         <div class="a-form-grid">
-          <label
-            v-for="field in group.fields"
-            :key="field.key"
-            class="a-field"
-            :class="{ 'is-wide': field.type === 'textarea' || field.type === 'url' }"
-          >
-            <span class="a-field-label">{{ field.label }}</span>
-            <textarea
-              v-if="field.type === 'textarea'"
-              v-model="forms[field.key]"
-              class="a-textarea"
-              :rows="field.rows || 2"
-              :placeholder="field.placeholder || ''"
-              :disabled="!canEdit"
-            />
-            <template v-else-if="field.type === 'url'">
-              <div class="image-field-row">
-                <div class="image-preview">
-                  <img :src="forms[field.key] || DEFAULT_BANNER_IMAGE" alt="首屏背景图预览" />
-                </div>
-                <div class="image-field-actions">
-                  <input
-                    v-model="forms[field.key]"
-                    class="a-input"
-                    type="text"
-                    :placeholder="field.placeholder || ''"
-                    :disabled="!canEdit"
-                  />
-                  <div class="image-buttons">
-                    <label class="a-btn a-btn-secondary a-btn-sm upload-btn" :class="{ disabled: !canEdit || uploadingBanner }">
-                      {{ uploadingBanner ? '上传中…' : '上传图片' }}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        :disabled="!canEdit || uploadingBanner"
-                        @change="onBannerFileSelect"
-                      />
-                    </label>
-                    <button type="button" class="a-btn a-btn-text a-btn-sm" :disabled="!canEdit" @click="resetField(field)">恢复默认</button>
+          <template v-for="field in group.fields" :key="field.key">
+            <div v-if="field.key === COUNTRY_OPTIONS_KEY" class="a-field is-wide country-field">
+              <span class="a-field-label">{{ field.label }}</span>
+              <CountryListEditor v-model="countryItems" :disabled="!canEdit" />
+              <small v-if="field.hint" class="a-field-hint">{{ field.hint }}</small>
+              <button
+                type="button"
+                class="a-btn a-btn-text reset-field"
+                :disabled="!canEdit"
+                @click="resetField(field)"
+              >恢复默认</button>
+            </div>
+            <label
+              v-else
+              class="a-field"
+              :class="{ 'is-wide': field.type === 'textarea' || field.type === 'url' }"
+            >
+              <span class="a-field-label">{{ field.label }}</span>
+              <textarea
+                v-if="field.type === 'textarea'"
+                v-model="forms[field.key]"
+                class="a-textarea"
+                :rows="field.rows || 2"
+                :placeholder="field.placeholder || ''"
+                :disabled="!canEdit"
+              />
+              <template v-else-if="field.type === 'url'">
+                <div class="image-field-row">
+                  <div class="image-preview">
+                    <img :src="forms[field.key] || DEFAULT_BANNER_IMAGE" alt="首屏背景图预览" />
+                  </div>
+                  <div class="image-field-actions">
+                    <input
+                      v-model="forms[field.key]"
+                      class="a-input"
+                      type="text"
+                      :placeholder="field.placeholder || ''"
+                      :disabled="!canEdit"
+                    />
+                    <div class="image-buttons">
+                      <label class="a-btn a-btn-secondary a-btn-sm upload-btn" :class="{ disabled: !canEdit || uploadingBanner }">
+                        {{ uploadingBanner ? '上传中…' : '上传图片' }}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          :disabled="!canEdit || uploadingBanner"
+                          @change="onBannerFileSelect"
+                        />
+                      </label>
+                      <button type="button" class="a-btn a-btn-text a-btn-sm" :disabled="!canEdit" @click="resetField(field)">恢复默认</button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </template>
-            <input
-              v-else
-              v-model="forms[field.key]"
-              class="a-input"
-              type="text"
-              :placeholder="field.placeholder || ''"
-              :disabled="!canEdit"
-            />
-            <small v-if="field.hint" class="a-field-hint">{{ field.hint }}</small>
-            <button
-              v-if="field.type !== 'url'"
-              type="button"
-              class="a-btn a-btn-text reset-field"
-              :disabled="!canEdit"
-              @click="resetField(field)"
-            >恢复默认</button>
-          </label>
+              </template>
+              <input
+                v-else
+                v-model="forms[field.key]"
+                class="a-input"
+                type="text"
+                :placeholder="field.placeholder || ''"
+                :disabled="!canEdit"
+              />
+              <small v-if="field.hint" class="a-field-hint">{{ field.hint }}</small>
+              <button
+                v-if="field.type !== 'url'"
+                type="button"
+                class="a-btn a-btn-text reset-field"
+                :disabled="!canEdit"
+                @click="resetField(field)"
+              >恢复默认</button>
+            </label>
+          </template>
         </div>
 
         <div v-if="group.title === 'Protecting 保障区'" class="protect-editor">
@@ -182,9 +194,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, onBeforeRouteLeave, useRouter } from 'vue-router'
 import { api } from '../../api'
+import {
+  COUNTRY_OPTIONS_KEY,
+  parseCountryOptions,
+  serializeCountryOptions,
+} from '../../constants/countries'
 import {
   CONTACT_GROUPS,
   CONTACT_MAX_PROTECTING_ITEMS,
@@ -197,6 +214,7 @@ import {
   type ContactProtectingItem,
 } from '../../composables/contactPageConfig'
 import { hasPermission } from '../../utils/auth'
+import CountryListEditor from '../../components/Admin/CountryListEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
@@ -209,6 +227,10 @@ const canEdit = computed(() => hasPermission('settings.edit'))
 
 const forms = reactive<Record<string, string>>(contactDefaults())
 const protectingItems = ref<ContactProtectingItem[]>(parseProtectingItems(''))
+const countryItems = ref<string[]>(parseCountryOptions(''))
+watch(countryItems, (list) => {
+  forms[COUNTRY_OPTIONS_KEY] = serializeCountryOptions(list)
+}, { deep: true })
 const company = reactive({ email: '', phone: '', hours: '', address: '' })
 const snapshot = ref('')
 const loadError = ref('')
@@ -267,6 +289,8 @@ async function load(): Promise<void> {
     const rawItems = (data as Record<string, string>)[CONTACT_PROTECTING_KEY]
     protectingItems.value = parseProtectingItems(rawItems || defaults[CONTACT_PROTECTING_KEY])
     normalizeItems()
+    countryItems.value = parseCountryOptions(forms[COUNTRY_OPTIONS_KEY])
+    forms[COUNTRY_OPTIONS_KEY] = serializeCountryOptions(countryItems.value)
     const settingsMap = (allSettings || {}) as Record<string, string>
     company.email = settingsMap['company.email'] || settingsMap['contact.email'] || ''
     company.phone = settingsMap['company.phone'] || settingsMap['contact.phone'] || ''
@@ -287,6 +311,11 @@ function reload(): void {
 
 function resetField(field: ContactField): void {
   if (!canEdit.value) return
+  if (field.key === COUNTRY_OPTIONS_KEY) {
+    countryItems.value = parseCountryOptions('')
+    forms[COUNTRY_OPTIONS_KEY] = serializeCountryOptions(countryItems.value)
+    return
+  }
   forms[field.key] = field.default
 }
 
@@ -390,6 +419,11 @@ async function save(): Promise<void> {
     if (savedMap[CONTACT_PROTECTING_KEY] !== undefined) {
       protectingItems.value = parseProtectingItems(savedMap[CONTACT_PROTECTING_KEY])
       normalizeItems()
+    }
+    if (savedMap[COUNTRY_OPTIONS_KEY] !== undefined) {
+      forms[COUNTRY_OPTIONS_KEY] = savedMap[COUNTRY_OPTIONS_KEY]
+      countryItems.value = parseCountryOptions(savedMap[COUNTRY_OPTIONS_KEY])
+      forms[COUNTRY_OPTIONS_KEY] = serializeCountryOptions(countryItems.value)
     }
     snapshot.value = payloadSnapshot()
     saveSuccess.value = true

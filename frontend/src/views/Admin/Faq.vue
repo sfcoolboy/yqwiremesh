@@ -1,6 +1,8 @@
 <template>
   <div class="a-page has-action-bar">
-    <PageHeader title="FAQ页配置" desc="维护 FAQ 类别与问答内容" />
+    <PageHeader title="FAQ页配置" desc="维护 FAQ 页面文案与 SEO、FAQ 类别与问答内容">
+      <StatusTag v-if="tab === 'page' && !canEditPage" tone="neutral">只读账号，无页面文案管理权限</StatusTag>
+    </PageHeader>
 
     <div class="a-stack">
       <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
@@ -9,6 +11,7 @@
       <div class="faq-tabs a-groove">
         <button type="button" :class="['faq-tab', { active: tab === 'items' }]" @click="tab = 'items'">问答管理</button>
         <button type="button" :class="['faq-tab', { active: tab === 'categories' }]" @click="tab = 'categories'">FAQ 类别</button>
+        <button type="button" :class="['faq-tab', { active: tab === 'page' }]" @click="tab = 'page'">页面文案</button>
       </div>
 
       <template v-if="tab === 'categories'">
@@ -46,7 +49,7 @@
         </Panel>
       </template>
 
-      <template v-else>
+      <template v-else-if="tab === 'items'">
         <Panel flush title="问答列表" :meta="'共 ' + filteredItems.length + ' 条'">
           <template #tools>
             <select v-model.number="categoryFilter" class="a-select" style="width: 180px" @change="loadItems">
@@ -86,6 +89,45 @@
             </table>
           </div>
         </Panel>
+      </template>
+
+      <template v-else>
+        <section class="faq-page-content a-surface">
+          <p class="faq-page-desc">维护 FAQ 前台页面（<code>/about/faq</code>）的标题、介绍、空状态、面包屑与 SEO；留空时使用页面默认值。保存后约 2-10 分钟自动重建生效。</p>
+          <div class="a-form-grid">
+            <label
+              v-for="field in PAGE_FIELDS"
+              :key="field.key"
+              class="a-field"
+              :class="{ 'is-wide': field.type === 'textarea' }"
+            >
+              <span class="a-field-label">{{ field.label }}</span>
+              <textarea
+                v-if="field.type === 'textarea'"
+                v-model="pageForms[field.key]"
+                class="a-textarea"
+                :rows="field.rows || 2"
+                :placeholder="field.placeholder || ''"
+                :disabled="!canEditPage"
+              />
+              <input
+                v-else
+                v-model="pageForms[field.key]"
+                class="a-input"
+                type="text"
+                :placeholder="field.placeholder || ''"
+                :disabled="!canEditPage"
+              />
+              <button
+                type="button"
+                class="a-btn a-btn-text reset-field"
+                :disabled="!canEditPage"
+                @click="resetPageField(field)"
+              >恢复默认</button>
+            </label>
+          </div>
+          <p v-if="!canEditPage" class="faq-page-readonly">当前账号无「页面文案管理」权限，仅可查看。</p>
+        </section>
       </template>
     </div>
 
@@ -180,15 +222,22 @@
       @confirm="confirmOffline"
     />
 
-    <AdminActionBar v-if="canManage">
-      <button v-if="tab === 'categories'" type="button" class="a-btn a-btn-primary" @click="openCategoryForm()">新增类别</button>
-      <button v-if="tab === 'items'" type="button" class="a-btn a-btn-primary" @click="openItemForm()">新增问答</button>
+    <AdminActionBar v-if="tab === 'page' || canManage">
+      <button v-if="tab === 'categories' && canManage" type="button" class="a-btn a-btn-primary" @click="openCategoryForm()">新增类别</button>
+      <button v-if="tab === 'items' && canManage" type="button" class="a-btn a-btn-primary" @click="openItemForm()">新增问答</button>
+      <button
+        v-if="tab === 'page' && canEditPage"
+        type="button"
+        class="a-btn a-btn-primary btn-save-page"
+        :disabled="savingPage || !pageDirty"
+        @click="savePage"
+      >{{ savingPage ? '保存中…' : '保存页面文案' }}</button>
     </AdminActionBar>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api } from '../../api'
 import { hasPermission } from '../../utils/auth'
 import { contentState, contentStateLabel, contentStateTone, isOfflineTransition } from '../../utils/contentStatus'
@@ -200,9 +249,75 @@ import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
 
+const FAQ_PAGE_DEFAULTS: Record<string, string> = {
+  'faq.hero.title': 'FAQ',
+  'faq.hero.desc': 'Answers to common questions about our products, services and ordering.',
+  'faq.empty': 'FAQ content is being updated. Please check back soon or contact our team.',
+  'faq.breadcrumb.about': 'About Us',
+  'faq.seo.title': 'FAQ | YQ Wire Mesh',
+  'faq.seo.description': 'Frequently asked questions about YQ Wire Mesh products, specifications, services, delivery and ordering.',
+}
+
+interface FaqPageField {
+  key: string
+  label: string
+  type?: 'text' | 'textarea'
+  rows?: number
+  placeholder?: string
+}
+
+const PAGE_FIELDS: FaqPageField[] = [
+  { key: 'faq.hero.title', label: '页面标题', placeholder: FAQ_PAGE_DEFAULTS['faq.hero.title'] },
+  { key: 'faq.hero.desc', label: '页面介绍', type: 'textarea', rows: 2, placeholder: FAQ_PAGE_DEFAULTS['faq.hero.desc'] },
+  { key: 'faq.empty', label: '空状态文案', type: 'textarea', rows: 2, placeholder: FAQ_PAGE_DEFAULTS['faq.empty'] },
+  { key: 'faq.breadcrumb.about', label: '面包屑：About Us', placeholder: FAQ_PAGE_DEFAULTS['faq.breadcrumb.about'] },
+  { key: 'faq.seo.title', label: 'SEO 标题', placeholder: FAQ_PAGE_DEFAULTS['faq.seo.title'] },
+  { key: 'faq.seo.description', label: 'SEO 描述', type: 'textarea', rows: 3, placeholder: FAQ_PAGE_DEFAULTS['faq.seo.description'] },
+]
+
 const canManage = hasPermission('faq.manage')
+const canEditPage = hasPermission('faq.page.edit')
 const loading = ref(true)
-const tab = ref<'items' | 'categories'>('items')
+const tab = ref<'items' | 'categories' | 'page'>('items')
+const pageForms = reactive<Record<string, string>>({ ...FAQ_PAGE_DEFAULTS })
+const pageSnapshot = ref('')
+const savingPage = ref(false)
+
+function pageSnapshotValue(): string {
+  return JSON.stringify(PAGE_FIELDS.map((field) => [field.key, pageForms[field.key] ?? '']))
+}
+const pageDirty = computed(() => pageSnapshotValue() !== pageSnapshot.value)
+
+function applyPageData(data: Record<string, string>): void {
+  for (const field of PAGE_FIELDS) {
+    const value = data[field.key]
+    pageForms[field.key] = value !== undefined && value.trim() ? value : (FAQ_PAGE_DEFAULTS[field.key] ?? '')
+  }
+  pageSnapshot.value = pageSnapshotValue()
+}
+
+function resetPageField(field: FaqPageField): void {
+  if (!canEditPage) return
+  pageForms[field.key] = FAQ_PAGE_DEFAULTS[field.key] ?? ''
+}
+
+async function savePage(): Promise<void> {
+  if (!canEditPage || savingPage.value) return
+  savingPage.value = true
+  pageError.value = ''
+  pageNotice.value = ''
+  try {
+    const payload: Record<string, string> = {}
+    for (const field of PAGE_FIELDS) payload[field.key] = pageForms[field.key] ?? ''
+    const saved = (await api.faq.savePageContent(payload)) as Record<string, string> | null
+    applyPageData(saved || payload)
+    pageNotice.value = '已保存。网站将在约 2-10 分钟内自动更新。'
+  } catch (err: unknown) {
+    pageError.value = '保存失败: ' + (err instanceof Error ? err.message : String(err))
+  } finally {
+    savingPage.value = false
+  }
+}
 const saving = ref(false)
 const deleting = ref(false)
 const pageError = ref('')
@@ -238,9 +353,14 @@ const deleteMessage = computed(() => {
 async function load() {
   loading.value = true
   try {
-    const [categoryData, itemData] = await Promise.all([api.faq.categories(), api.faq.items()])
+    const [categoryData, itemData, pageData] = await Promise.all([
+      api.faq.categories(),
+      api.faq.items(),
+      api.faq.pageContent().catch(() => ({}) as Record<string, string>),
+    ])
     categories.value = Array.isArray(categoryData) ? categoryData : []
     items.value = Array.isArray(itemData) ? itemData : []
+    applyPageData((pageData || {}) as Record<string, string>)
   } catch (err: any) {
     itemError.value = err?.message || '加载失败'
   } finally {
@@ -427,6 +547,10 @@ onBeforeUnmount(() => {})
 .faq-tabs { display: inline-flex; align-self: flex-start; padding: 3px; border-radius: var(--r-sm); gap: 2px; }
 .faq-tab { height: 30px; padding: 0 16px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); }
 .faq-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
+.faq-page-content { padding: 20px; }
+.faq-page-desc { margin: 0 0 14px; color: var(--ink-muted); font-size: 12.5px; line-height: 1.55; }
+.faq-page-content .reset-field { margin-top: 6px; }
+.faq-page-readonly { margin: 12px 0 0; color: var(--ink-muted); font-size: 12.5px; }
 .editor-wrap { border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
 .editor-toolbar { border-bottom: 1px solid var(--line); background: var(--surface-solid); }
 .editor-body { height: 260px; overflow-y: auto; }

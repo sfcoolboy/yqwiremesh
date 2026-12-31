@@ -441,8 +441,95 @@ try {
   const emptyPopularText = await page.locator('.news-post-empty').innerText().catch(() => '')
   check('L7 无热点时 Popular 显示空提示', emptyPopularText.trim() === defaultPopularEmpty && (await page.locator('.news-post-item').count()) === 0, emptyPopularText)
 
+  // ===== REQ-51 板块开关显隐（1440 / 390） =====
+  const NEWS_VISIBLE_KEYS = ['news.page.hero.visible', 'news.page.filter.visible', 'news.page.recent.visible', 'news.page.popular.visible', 'news.page.detail.hero.visible', 'news.page.detail.popular.visible']
+  const beforeNewsPage = (await apiJson('/admin/page-content/news', {}, adminToken)).data || {}
+  const visibleOrig = {}
+  for (const key of NEWS_VISIBLE_KEYS) visibleOrig[key] = beforeNewsPage[key] || 'true'
+  const putNewsKey = async (key, value) => {
+    const res = await apiJson('/admin/page-content/news', { method: 'PUT', body: JSON.stringify({ [key]: value }) }, adminToken)
+    check(`开关写入 ${key}=${value}`, res.status === 200, String(res.status))
+  }
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 })
+    // hero 关：保留 sr-only H1、筛选与列表仍在
+    await putNewsKey('news.page.hero.visible', 'false')
+    await page.goto(BASE + '/news', { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.news-post-left', { timeout: 20000 })
+    await page.waitForTimeout(700)
+    const heroOff = await page.evaluate(() => ({ hero: document.querySelectorAll('.news-hero').length, h1: document.querySelectorAll('h1').length, filter: document.querySelectorAll('.news-filter-bar').length, left: document.querySelectorAll('.news-post-left').length, overflow: document.documentElement.scrollWidth - innerWidth }))
+    check(`${width} 关头图：头图消失 H1=1 筛选与列表仍在`, heroOff.hero === 0 && heroOff.h1 === 1 && heroOff.filter === 1 && heroOff.left === 1 && heroOff.overflow <= 1, JSON.stringify(heroOff))
+    await putNewsKey('news.page.hero.visible', visibleOrig['news.page.hero.visible'])
+
+    // filter 关：仅筛选行消失
+    await putNewsKey('news.page.filter.visible', 'false')
+    await page.goto(BASE + '/news', { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.news-post-left', { timeout: 20000 })
+    await page.waitForTimeout(700)
+    const filterOff = await page.evaluate(() => ({ hero: document.querySelectorAll('.news-hero').length, filter: document.querySelectorAll('.news-filter-bar').length, left: document.querySelectorAll('.news-post-left').length }))
+    check(`${width} 关筛选：筛选行消失头图与列表仍在`, filterOff.filter === 0 && filterOff.hero === 1 && filterOff.left === 1, JSON.stringify(filterOff))
+    await putNewsKey('news.page.filter.visible', visibleOrig['news.page.filter.visible'])
+
+    // popular 关：右栏隐藏，左栏铺满
+    await putNewsKey('news.page.popular.visible', 'false')
+    await page.goto(BASE + '/news', { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.news-post-left', { timeout: 20000 })
+    await page.waitForTimeout(700)
+    const popOff = await page.evaluate(() => {
+      const main = document.querySelector('.news-post-main')?.getBoundingClientRect()
+      const left = document.querySelector('.news-post-left')?.getBoundingClientRect()
+      return { right: document.querySelectorAll('.news-post-right').length, left: document.querySelectorAll('.news-post-left').length, mainW: Math.round(main?.width || 0), leftW: Math.round(left?.width || 0), overflow: document.documentElement.scrollWidth - innerWidth }
+    })
+    check(`${width} 关列表 Popular：右栏隐藏左栏铺满`, popOff.right === 0 && popOff.left === 1 && Math.abs(popOff.leftW - popOff.mainW) <= 2 && popOff.overflow <= 1, JSON.stringify(popOff))
+    await putNewsKey('news.page.popular.visible', visibleOrig['news.page.popular.visible'])
+
+    // recent 关：左栏与分页隐藏，Popular 铺满
+    await putNewsKey('news.page.recent.visible', 'false')
+    await page.goto(BASE + '/news', { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.news-post-right', { timeout: 20000 })
+    await page.waitForTimeout(700)
+    const recOff = await page.evaluate(() => {
+      const main = document.querySelector('.news-post-main')?.getBoundingClientRect()
+      const right = document.querySelector('.news-post-right')?.getBoundingClientRect()
+      return { left: document.querySelectorAll('.news-post-left').length, pagination: document.querySelectorAll('.news-pagination-wrap').length, right: document.querySelectorAll('.news-post-right').length, mainW: Math.round(main?.width || 0), rightW: Math.round(right?.width || 0) }
+    })
+    check(`${width} 关 Recent：左栏与分页隐藏 Popular 铺满`, recOff.left === 0 && recOff.pagination === 0 && recOff.right === 1 && Math.abs(recOff.rightW - recOff.mainW) <= 2, JSON.stringify(recOff))
+    await putNewsKey('news.page.recent.visible', visibleOrig['news.page.recent.visible'])
+
+    // 详情头图关：面包屑仍在、H1=1
+    await putNewsKey('news.page.detail.hero.visible', 'false')
+    await page.goto(BASE + '/news/' + hotA.slug, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.news-entry-title', { timeout: 20000 })
+    await page.waitForTimeout(700)
+    const dHeroOff = await page.evaluate(() => ({ banner: document.querySelectorAll('.news-detail-banner').length, path: document.querySelectorAll('.news-path-list li').length, h1: document.querySelectorAll('h1').length, overflow: document.documentElement.scrollWidth - innerWidth }))
+    check(`${width} 关详情头图：头图消失面包屑 4 项仍在 H1=1`, dHeroOff.banner === 0 && dHeroOff.path === 4 && dHeroOff.h1 === 1 && dHeroOff.overflow <= 1, JSON.stringify(dHeroOff))
+    await putNewsKey('news.page.detail.hero.visible', visibleOrig['news.page.detail.hero.visible'])
+
+    // 详情 Popular 关：右栏隐藏，正文铺满
+    await putNewsKey('news.page.detail.popular.visible', 'false')
+    await page.goto(BASE + '/news/' + hotA.slug, { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.news-entry-title', { timeout: 20000 })
+    await page.waitForTimeout(700)
+    const dPopOff = await page.evaluate(() => {
+      const main = document.querySelector('.news-detail-main')?.getBoundingClientRect()
+      const left = document.querySelector('.news-detail-left')?.getBoundingClientRect()
+      return { right: document.querySelectorAll('.news-detail-right').length, single: document.querySelectorAll('.news-detail-main.is-single').length, mainW: Math.round(main?.width || 0), leftW: Math.round(left?.width || 0), overflow: document.documentElement.scrollWidth - innerWidth }
+    })
+    check(`${width} 关详情 Popular：右栏隐藏正文铺满`, dPopOff.right === 0 && dPopOff.single === 1 && Math.abs(dPopOff.leftW - dPopOff.mainW) <= 2 && dPopOff.overflow <= 1, JSON.stringify(dPopOff))
+    await putNewsKey('news.page.detail.popular.visible', visibleOrig['news.page.detail.popular.visible'])
+  }
+
   check('L4-L10 无 JS 错误', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '))
 } finally {
+  // 恢复 News 页可见开关
+  try {
+    const allNewsPage = (await apiJson('/admin/page-content/news', {}, adminToken)).data || {}
+    for (const key of ['news.page.hero.visible', 'news.page.filter.visible', 'news.page.recent.visible', 'news.page.popular.visible', 'news.page.detail.hero.visible', 'news.page.detail.popular.visible']) {
+      const current = allNewsPage[key] === 'false' ? 'false' : 'true'
+      const orig = typeof visibleOrig !== 'undefined' && visibleOrig[key] ? visibleOrig[key] : 'true'
+      if (current !== orig) await apiJson('/admin/page-content/news', { method: 'PUT', body: JSON.stringify({ [key]: orig }) }, adminToken)
+    }
+  } catch (e) { console.log('restore visible error', e.message) }
   // 恢复热点字段
   let restoreFail = 0
   try {

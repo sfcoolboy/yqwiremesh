@@ -1,5 +1,5 @@
 <template>
-  <header class="yq-header" :class="{ 'is-scrolled': scrolled }">
+  <header class="yq-header" :class="{ 'is-scrolled': scrolled }" :style="brandStyle">
     <div class="logo-row" @mouseleave="scheduleClose">
       <div class="logo-row-inner">
         <div class="brand-area">
@@ -189,6 +189,18 @@ const email = ref('sales@yqwiremesh.com')
 const phone = ref('')
 const s = (key: string, fallback: string) => settings.value[key] || fallback
 const brandText = computed(() => s('global.header.brandText', 'YQ Wire Mesh'))
+const brandStyle = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {}
+  const size = (settings.value['global.header.brandTextSize'] || '').trim()
+  if (/^\d+$/.test(size) && Number(size) >= 10 && Number(size) <= 72) out['--brand-size'] = size + 'px'
+  const color = (settings.value['global.header.brandTextColor'] || '').trim()
+  if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color)) out['--brand-color'] = color
+  const weight = (settings.value['global.header.brandTextWeight'] || '').trim()
+  if (weight === '400' || weight === '500' || weight === '700') out['--brand-weight'] = weight
+  const italic = (settings.value['global.header.brandTextItalic'] || '').trim()
+  if (italic === 'normal' || italic === 'italic') out['--brand-style'] = italic
+  return out
+})
 const ctaUrl = computed(() => {
   const value = s('global.header.ctaUrl', '/contact')
   return value.startsWith('/') ? value : '/contact'
@@ -325,9 +337,9 @@ onUnmounted(() => {
 @media (max-width: 1200px) { .logo-row-inner { padding: 0 20px; min-height: 80px; } }
 .logo { display: inline-flex; align-items: center; gap: 10px; justify-self: start; text-decoration: none; }
 .logo-img { height: 48px; width: auto; object-fit: contain; }
-.logo-mark { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--color-primary); display: inline-flex; align-items: baseline; gap: 6px; }
+.logo-mark { font-family: var(--font-display); font-weight: var(--brand-weight, 700); font-size: var(--brand-size, 24px); color: var(--brand-color, var(--color-primary)); font-style: var(--brand-style, normal); display: inline-flex; align-items: baseline; gap: 6px; }
 .logo-mark .logo-sub { font-size: 15px; color: var(--color-text-heading); font-weight: 600; }
-.brand-text { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--color-primary); white-space: nowrap; }
+.brand-text { font-family: var(--font-display); font-weight: var(--brand-weight, 700); font-size: var(--brand-size, 22px); color: var(--brand-color, var(--color-primary)); font-style: var(--brand-style, normal); white-space: nowrap; }
 .head-cta { justify-self: end; width: 133px; height: 36px; line-height: 34px; padding: 0; font-size: 18px; text-align: center; white-space: nowrap; transition: background .35s ease-in-out, border-color .35s ease-in-out, color .35s ease-in-out; }
 .head-cta:hover { background: transparent; border-color: var(--color-primary); color: var(--color-primary); }
 

@@ -49,7 +49,7 @@ import { reactive, ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { api } from '../api'
 import { getDeviceSource } from '../utils/device'
 import { useInquiry } from '../composables/useInquiry'
-import { COUNTRY_OPTIONS } from '../constants/countries'
+import { COUNTRY_OPTIONS_KEY, parseCountryOptions } from '../constants/countries'
 
 const { inquiryOpen, openInquiry, closeInquiry } = useInquiry()
 const settings = ref<Record<string, string>>({})
@@ -58,7 +58,7 @@ const s = (key: string, fallback: string) => settings.value[key] || fallback
 const panelTitle = computed(() => s('global.inquiry.title', s('global.header.leaveMessage', 'Leave Your Message')))
 const contactPlaceholder = computed(() => s('global.inquiry.contact.ph', 'Phone / WhatsApp / WeChat (Very important)'))
 const countryPlaceholder = computed(() => s('global.inquiry.country.ph', 'Country (optional)'))
-const countries = COUNTRY_OPTIONS
+const countries = computed(() => parseCountryOptions(settings.value[COUNTRY_OPTIONS_KEY]))
 
 const email = computed(() => settings.value['company.email'] || settings.value['global.footer.email'] || 'sales@yqwiremesh.com')
 const phone = computed(() => settings.value['company.phone'] || '')

@@ -2,7 +2,7 @@ export interface HomeField {
   key: string
   label: string
   placeholder?: string
-  type?: 'text' | 'textarea' | 'number' | 'boolean' | 'color' | 'weight'
+  type?: 'text' | 'textarea' | 'number' | 'boolean' | 'color' | 'weight' | 'italic'
   rows?: number
   hint?: string
   defaultColor?: string
@@ -41,12 +41,12 @@ export interface HomeBlock {
 const f = (key: string, label: string, type: HomeField['type'] = 'text', placeholder = '', rows = 2, hint = ''): HomeField =>
   ({ key, label, type, placeholder, rows, hint })
 
-/** 图上文字样式：字号 / 颜色 / 粗细；留空表示保持前台默认 */
-const styleGroup = (prefix: string, label: string, size: string, color: string, defaultWeight = '400'): HomeFieldGroup => ({
+/** 图上文字样式：字号 / 颜色 / 粗细（可选斜体）；留空表示保持前台默认 */
+const styleGroup = (prefix: string, label: string, size: string, color: string, defaultWeight = '400', withItalic = false): HomeFieldGroup => ({
   title: label,
   fields: [
     { key: `${prefix}Size`, label: '字号（px，留空默认）', type: 'number', placeholder: size, hint: '10–72' },
-    { key: `${prefix}Color`, label: '颜色（留空默认）', type: 'color', defaultColor: color, placeholder: color },
+    { key: `${prefix}Color`, label: '颜色（颜色块或直接输入色号，留空默认）', type: 'color', defaultColor: color, placeholder: color },
     {
       key: `${prefix}Weight`,
       label: '粗细',
@@ -54,6 +54,9 @@ const styleGroup = (prefix: string, label: string, size: string, color: string, 
       placeholder: defaultWeight,
       hint: `默认 ${defaultWeight}；可选 400 / 500 / 700`,
     },
+    ...(withItalic
+      ? [{ key: `${prefix}Italic`, label: '斜体', type: 'italic' as const, placeholder: 'normal', hint: '默认正体；可选 normal / italic' }]
+      : []),
   ],
 })
 
@@ -69,6 +72,25 @@ export const HOME_VISIBLE_KEYS = {
 } as const
 
 export const HOME_BLOCKS: HomeBlock[] = [
+  {
+    key: 'header',
+    label: 'Header 与询单占位',
+    intro: '全站通用：前台 Header 品牌文字、Header 按钮与询单表单占位（Contact 表单与悬浮询单共用）。品牌文字支持字号/颜色/粗细/斜体样式。',
+    groups: [
+      {
+        title: 'Header 文案与询单占位',
+        fields: [
+          f('global.header.brandText', '品牌文字', 'text', 'YQ Wire Mesh'),
+          f('global.header.cta', 'Header 按钮文字', 'text', 'Contact Us'),
+          f('global.header.ctaUrl', 'Header 按钮链接', 'text', '/contact'),
+          f('global.inquiry.contact.ph', '询单占位（Phone / WhatsApp / WeChat）', 'text', 'Phone / WhatsApp / WeChat (Very important)'),
+        ],
+      },
+    ],
+    styleGroups: [
+      styleGroup('global.header.brandText', '品牌文字样式', '22', '#00A2E9', '700', true),
+    ],
+  },
   {
     key: 'hero',
     label: '首屏',

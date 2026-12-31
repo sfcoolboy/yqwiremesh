@@ -308,6 +308,9 @@ export const api = {
     updateItem: (id: number, data: any) =>
       request('/admin/faq/items/' + id, { method: 'PUT', body: JSON.stringify(data) }),
     deleteItem: (id: number) => request('/admin/faq/items/' + id, { method: 'DELETE' }),
+    pageContent: () => request('/admin/faq/page-content'),
+    savePageContent: (data: Record<string, string>) =>
+      request('/admin/faq/page-content', { method: 'PUT', body: JSON.stringify(data) }),
   },
   navigation: {
     tree: () => request('/public/navigation'),

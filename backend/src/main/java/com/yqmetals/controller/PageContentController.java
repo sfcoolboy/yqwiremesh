@@ -39,7 +39,8 @@ public class PageContentController {
             "contact.banner.visible", "contact.direct.visible", "contact.form.visible", "contact.protecting.visible",
             "seo.contact.title", "seo.contact.description",
             "contact.address", "contact.phone", "contact.email",
-            "contact.map.image", "contact.map.alt", "contact.map.link");
+            "contact.map.image", "contact.map.alt", "contact.map.link",
+            "global.inquiry.country.ph", "global.inquiry.country.options");
     private static final Set<String> ABOUT_KEYS = keys(
             "about.page.hero.image", "about.page.hero.title", "about.page.breadcrumb.label",
             "about.page.hero.visible", "about.page.counter.visible", "about.page.vision.visible",
@@ -58,6 +59,8 @@ public class PageContentController {
             "news.page.recent.title", "news.page.popular.title",
             "news.page.filter.allLabel", "news.page.filter.submitLabel",
             "news.page.empty", "news.page.popular.empty",
+            "news.page.hero.visible", "news.page.filter.visible", "news.page.recent.visible",
+            "news.page.popular.visible", "news.page.detail.hero.visible", "news.page.detail.popular.visible",
             "seo.news.title", "seo.news.description");
     private static final int MAX_ABOUT_COUNTER_ITEMS = 4;
     private static final int MAX_ABOUT_VISION_ITEMS = 2;
@@ -68,6 +71,7 @@ public class PageContentController {
     private static final int MAX_ABOUT_LOGOS = 8;
 
     private static final Map<String, String> BLOCK_LABELS = Map.ofEntries(
+            Map.entry("header", "Header 与询单占位"),
             Map.entry("hero", "首屏"),
             Map.entry("stats", "数据统计"),
             Map.entry("featured", "产品推荐"),
@@ -173,6 +177,9 @@ public class PageContentController {
         List<String> changed = new ArrayList<>();
         body.forEach((key, value) -> {
             String normalized = value == null ? "" : value.trim();
+            if ("global.inquiry.country.options".equals(key)) {
+                normalized = normalizeCountryOptions(normalized);
+            }
             validateContactValue(key, normalized);
             if (!Objects.equals(before.get(key), normalized)) {
                 changed.add(key);
@@ -218,7 +225,9 @@ public class PageContentController {
         List<String> changed = new ArrayList<>();
         body.forEach((key, value) -> {
             String normalized = value == null ? "" : value.trim();
-            if (key.endsWith(".image")) {
+            if (key.endsWith(".visible")) {
+                validateVisibilityValue(key, normalized);
+            } else if (key.endsWith(".image")) {
                 if (normalized.length() > 500) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "图片地址过长");
                 }
@@ -433,9 +442,59 @@ public class PageContentController {
         return result;
     }
 
+    private static final int MAX_COUNTRY_OPTIONS = 200;
+    private static final int MAX_COUNTRY_LENGTH = 60;
+    private static final int MAX_COUNTRY_TOTAL = 8000;
+
+    private static String normalizeCountryOptions(String value) {
+        if (value == null || value.isBlank()) {
+            return "";
+        }
+        List<String> lines = new ArrayList<>();
+        for (String raw : value.split("\\r?\\n")) {
+            String line = raw.trim();
+            if (!line.isEmpty()) {
+                lines.add(line);
+            }
+        }
+        return String.join("\n", lines);
+    }
+
+    private void validateCountryOptions(String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        String[] lines = value.split("\\n");
+        if (lines.length > MAX_COUNTRY_OPTIONS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "国家/地区选项最多 " + MAX_COUNTRY_OPTIONS + " 项");
+        }
+        Set<String> seen = new LinkedHashSet<>();
+        for (String line : lines) {
+            if (line.length() > MAX_COUNTRY_LENGTH) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "单个国家/地区名称不能超过 " + MAX_COUNTRY_LENGTH + " 个字符");
+            }
+            if (!seen.add(line.toLowerCase())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "国家/地区选项不能重复：" + line);
+            }
+        }
+        if (value.length() > MAX_COUNTRY_TOTAL) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "国家/地区选项总长度不能超过 " + MAX_COUNTRY_TOTAL + " 个字符");
+        }
+    }
+
     private void validateContactValue(String key, String value) {
         if (key.endsWith(".visible")) {
             validateVisibilityValue(key, value);
+            return;
+        }
+        if ("global.inquiry.country.ph".equals(key)) {
+            if (value.length() > 100) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "国家/地区占位提示不能超过 100 个字符");
+            }
+            return;
+        }
+        if ("global.inquiry.country.options".equals(key)) {
+            validateCountryOptions(value);
             return;
         }
         if (!"contact.protecting.items".equals(key) || value.isBlank()) {
@@ -507,6 +566,10 @@ public class PageContentController {
             if (!Set.of("400", "500", "700").contains(value)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "粗细仅支持 400/500/700：" + key);
             }
+        } else if (key.endsWith("Italic")) {
+            if (!Set.of("normal", "italic").contains(value)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "斜体仅支持 normal 或 italic：" + key);
+            }
         }
     }
 
@@ -529,6 +592,11 @@ public class PageContentController {
 
     private static Map<String, Set<String>> buildHomeBlocks() {
         Map<String, Set<String>> blocks = new LinkedHashMap<>();
+        blocks.put("header", keys(
+                "global.header.brandText", "global.header.cta", "global.header.ctaUrl",
+                "global.inquiry.contact.ph",
+                "global.header.brandTextSize", "global.header.brandTextColor",
+                "global.header.brandTextWeight", "global.header.brandTextItalic"));
         blocks.put("hero", keys(
                 "home.block.hero.visible",
                 "home.hero.kicker", "hero.title", "hero.subtitle",

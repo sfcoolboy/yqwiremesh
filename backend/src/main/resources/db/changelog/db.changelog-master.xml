@@ -1117,4 +1117,27 @@
             CREATE INDEX idx_news_hot_sort ON news (is_hot, hot_sort, publish_date)
         </sql>
     </changeSet>
+    <!-- REQ-51：FAQ 页面文案独立权限。 -->
+    <changeSet id="037-faq-page-copy-permission" author="yqmetals">
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('faq.page.edit', '页面文案管理', 'ACTION', 'faq.view', NULL, 36, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT rp.role_id, np.id, NOW()
+            FROM sys_role_permission rp
+            JOIN sys_permission op ON rp.permission_id = op.id AND op.permission_code = 'faq.manage'
+            JOIN sys_permission np ON np.permission_code = 'faq.page.edit'
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code = 'faq.page.edit'
+        </sql>
+    </changeSet>
 </databaseChangeLog>

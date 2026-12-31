@@ -2,7 +2,7 @@
   <div class="yq-main news-detail-page">
     <PublicHeader />
 
-    <section class="news-detail-banner">
+    <section v-if="showDetailHero" class="news-detail-banner">
       <img :src="detailImage" alt="" />
     </section>
 
@@ -20,7 +20,7 @@
     </nav>
 
     <section class="news-detail-warp">
-      <div class="yq-container news-detail-main">
+      <div class="yq-container news-detail-main" :class="{ 'is-single': !showDetailPopular }">
         <div class="news-detail-left">
           <h1 v-if="!news" class="fallback-title">{{ s('newsDetail.title', 'News') }}</h1>
           <div v-if="!news" class="yq-loading">{{ s('global.loading', 'Loading...') }}</div>
@@ -36,7 +36,7 @@
           </article>
         </div>
 
-        <aside class="news-detail-right">
+        <aside v-if="showDetailPopular" class="news-detail-right">
           <div class="news-post-title">{{ popularTitle }}</div>
           <ul class="news-post-aside">
             <li v-for="n in popular" :key="n.id" class="news-post-item">
@@ -122,6 +122,8 @@ const detailImage = computed(() => {
   const custom = (settings.value['news.page.detail.image'] || '').trim()
   return custom || heroImage.value
 })
+const showDetailHero = computed(() => settings.value['news.page.detail.hero.visible'] !== 'false')
+const showDetailPopular = computed(() => settings.value['news.page.detail.popular.visible'] !== 'false')
 const popularTitle = computed(() => sp('news.page.popular.title'))
 const popularEmptyText = computed(() => sp('news.page.popular.empty'))
 const popularBarLabel = 'News | YQ Wire Mesh'
@@ -206,6 +208,7 @@ useHead({
 }
 .news-detail-left { width: 58%; min-width: 0; }
 .news-detail-right { width: 37%; min-width: 0; }
+.news-detail-main.is-single .news-detail-left { width: 100%; }
 .fallback-title { font-size: 24px; font-weight: 600; color: #202020; }
 
 .news-entry { padding: 15px 0; color: #666; min-width: 0; }

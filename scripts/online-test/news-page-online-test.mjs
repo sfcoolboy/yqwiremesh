@@ -8,15 +8,25 @@ const BASE = (process.env.SITE_BASE || 'https://www.yqwiremesh.com').replace(/\/
 const API = process.env.API_BASE || (BASE + '/api')
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || readFileSync('C:/Users/Administrator/AppData/Local/Temp/deveco/online_admin_pass.txt', 'utf8').trim()
 const OUT = 'L:/AI Project/international trade website/docs/ours-ref'
+const NEWS_VISIBLE_KEYS = [
+  'news.page.hero.visible', 'news.page.filter.visible', 'news.page.recent.visible',
+  'news.page.popular.visible', 'news.page.detail.hero.visible', 'news.page.detail.popular.visible',
+]
 const NEWS_EDITABLE_KEYS = [
   'news.page.hero.image', 'news.page.detail.image', 'news.page.hero.title', 'news.page.hero.desc',
   'news.page.search.placeholder', 'news.page.search.buttonLabel',
   'news.page.recent.title', 'news.page.popular.title',
   'news.page.filter.allLabel', 'news.page.filter.submitLabel',
   'news.page.empty', 'news.page.popular.empty',
+  ...NEWS_VISIBLE_KEYS,
   'seo.news.title', 'seo.news.description',
 ]
-const NEWS_GROUPS = ['列表页头图与搜索区', '详情页头图', '列表栏目与筛选文案', '空状态与 SEO']
+const NEWS_GROUPS = ['列表页头图与搜索区', '筛选区', 'Recent Posts 列表', 'Popular Posts', '详情页头图', '空状态与 SEO']
+const normalizeNewsValue = (key, value) => {
+  const v = value ?? ''
+  if (v === '' && key.endsWith('.visible')) return 'true'
+  return v
+}
 const NEWS_LABELS = ['列表页头图', '头图标题', '头图描述', '搜索框占位文字', '搜索按钮文字', '详情页头图', 'Recent Posts 标题', 'Popular Posts 标题', '筛选默认项（全部新闻）', '筛选提交按钮文字', '列表空状态文案', '热点空状态文案', 'SEO 标题', 'SEO 描述']
 
 let pass = 0
@@ -67,7 +77,7 @@ const MARKER = 'OnlineNewsMarker' + TS
 
 const restoreNewsPage = async () => {
   const payload = {}
-  for (const key of NEWS_EDITABLE_KEYS) payload[key] = beforeNewsPage[key] ?? ''
+  for (const key of NEWS_EDITABLE_KEYS) payload[key] = normalizeNewsValue(key, beforeNewsPage[key])
   for (let i = 0; i < 20; i++) {
     const res = await apiJson('/admin/page-content/news', { method: 'PUT', body: JSON.stringify(payload) }, adminToken)
     if (res.status === 200) return res
@@ -153,8 +163,10 @@ try {
   check('O1 页面标题为 News页配置', (await page.locator('.a-page-head h1, h1').first().innerText()).includes('News页配置'))
   check('O1 无旧页签栏', (await page.locator('.copy-tab').count()) === 0)
   const groupTitles = (await page.locator('.field-group h3').allTextContents()).map((t) => t.trim())
-  check('O1 4 个配置分组', groupTitles.length === 4 && NEWS_GROUPS.every((g) => groupTitles.some((t) => t.includes(g))), groupTitles.join(' | '))
-  check('O1 字段数量 14', (await page.locator('.field-group label.a-field').count()) === 14)
+  check('O1 6 个配置分组', groupTitles.length === 6 && NEWS_GROUPS.every((g) => groupTitles.some((t) => t.includes(g))), groupTitles.join(' | '))
+  check('O1 字段数量 14（可编辑键 20 含 6 开关）', (await page.locator('.field-group label.a-field').count()) === 14)
+  const swBoxes = page.locator('.group-visible-switch input')
+  check('O1 6 个板块开关默认全开', (await swBoxes.count()) === 6 && await swBoxes.evaluateAll((els) => els.every((e) => e.checked)), String(await swBoxes.count()))
   const fieldLabels = (await page.locator('.field-group label.a-field .a-field-label').allTextContents()).map((t) => t.trim())
   for (const label of NEWS_LABELS) check('O1 字段存在：' + label, fieldLabels.includes(label))
   check('O1 详情页头图提示含实测尺寸 300/240', (await section('详情页头图').innerText()).includes('300') && (await section('详情页头图').innerText()).includes('240'))
@@ -168,7 +180,7 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.copy-tabs', { timeout: 20000 })
   const tabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('O1 其他页面文案 6 个页签', tabs.length === 6, tabs.join('|'))
+  check('O1 其他页面文案 4 个页签', tabs.length === 4, tabs.join('|'))
   check('O1 其他页面文案无 News 页签', !tabs.some((t) => /News|新闻/i.test(t)), tabs.join('|'))
 
   // ===== O1 后台最小写入：改头图标题 marker → 公开接口/前台 → 恢复 =====
@@ -408,11 +420,11 @@ try {
   try {
     await restoreNewsPage()
     await restoreHot()
-    const hash = (map) => JSON.stringify(Object.fromEntries(NEWS_EDITABLE_KEYS.map((k) => [k, map[k] ?? ''])))
+    const hash = (map) => JSON.stringify(Object.fromEntries(NEWS_EDITABLE_KEYS.map((k) => [k, normalizeNewsValue(k, map[k])])))
     const afterPage = (await apiJson('/admin/page-content/news', {}, adminToken)).data || {}
     const afterPublic = (await apiJson('/settings/public', {}, adminToken)).data || {}
     check('快照恢复：News页配置有效值 drift=0', hash(beforeNewsPage) === hash(afterPage))
-    const publicDrift = NEWS_EDITABLE_KEYS.filter((k) => (beforeSettings[k] ?? '') !== (afterPublic[k] ?? ''))
+    const publicDrift = NEWS_EDITABLE_KEYS.filter((k) => normalizeNewsValue(k, beforeSettings[k]) !== normalizeNewsValue(k, afterPublic[k]))
     check('快照恢复：公开设置 news.page.*/seo.news.* drift=0', publicDrift.length === 0, publicDrift.join(','))
     const afterNews = (await apiJson('/news/admin/list', {}, adminToken)).data || []
     const hotDrift = afterNews.filter((n) => {

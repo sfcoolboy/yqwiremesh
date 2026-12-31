@@ -37,7 +37,7 @@
           </label>
         </div>
 
-        <div class="block-grid" :class="{ 'is-single': activeBlock.key === 'news' }">
+        <div class="block-grid" :class="{ 'is-single': activeBlock.key === 'news' || activeBlock.key === 'header' }">
           <div class="fields">
             <section v-for="(group, gi) in activeBlock.groups" :key="gi" class="field-group a-surface">
               <h3 v-if="group.title">{{ group.title }}</h3>
@@ -61,6 +61,12 @@
                   <option value="true">显示</option>
                   <option value="false">不显示</option>
                 </select>
+                <AdminColorField
+                  v-else-if="field.type === 'color'"
+                  v-model="forms[activeBlock.key][field.key]"
+                  :default-color="field.placeholder"
+                  :disabled="!canEdit"
+                />
                 <input
                   v-else
                   v-model="forms[activeBlock.key][field.key]"
@@ -79,17 +85,12 @@
                 <h4>{{ group.title }}</h4>
                 <div v-for="field in group.fields" :key="field.key" class="style-row">
                   <span class="style-label">{{ field.label }}</span>
-                  <template v-if="field.type === 'color'">
-                    <input
-                      type="color"
-                      class="color-input"
-                      :value="forms[activeBlock.key][field.key] || field.defaultColor || '#000000'"
-                      :disabled="!canEdit"
-                      @input="onColorInput(field.key, $event)"
-                    />
-                    <code class="style-value">{{ forms[activeBlock.key][field.key] || field.defaultColor || '默认' }}</code>
-                    <button v-if="canEdit" class="a-btn a-btn-text" type="button" @click="clearStyle(field.key)">恢复默认</button>
-                  </template>
+                  <AdminColorField
+                    v-if="field.type === 'color'"
+                    v-model="forms[activeBlock.key][field.key]"
+                    :default-color="field.defaultColor"
+                    :disabled="!canEdit"
+                  />
                   <select
                     v-else-if="field.type === 'weight'"
                     v-model="forms[activeBlock.key][field.key]"
@@ -100,6 +101,16 @@
                     <option value="400">正常 400</option>
                     <option value="500">中等 500</option>
                     <option value="700">加粗 700</option>
+                  </select>
+                  <select
+                    v-else-if="field.type === 'italic'"
+                    v-model="forms[activeBlock.key][field.key]"
+                    class="a-select"
+                    :disabled="!canEdit"
+                  >
+                    <option value="">默认（正体 normal）</option>
+                    <option value="normal">正体 normal</option>
+                    <option value="italic">斜体 italic</option>
                   </select>
                   <input
                     v-else
@@ -142,7 +153,7 @@
 
           </div>
 
-          <div v-if="activeBlock.key !== 'news'" class="images">
+          <div v-if="activeBlock.key !== 'news' && activeBlock.key !== 'header'" class="images">
             <BlockImageList
               v-if="activeBlock.images && currentImages"
               :images="currentImages"
@@ -199,6 +210,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import { HOME_BLOCKS } from '../../composables/homeContentBlocks'
 import { hasPermission } from '../../utils/auth'
+import AdminColorField from '../../components/Admin/AdminColorField.vue'
 import BlockImageList from '../../components/Admin/BlockImageList.vue'
 import ExhibitionSlotsEditor from '../../components/Admin/ExhibitionSlotsEditor.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
@@ -372,14 +384,6 @@ function toggleFactory(id: number): void {
   saveSuccess.value = false
 }
 
-function onColorInput(key: string, event: Event): void {
-  const value = (event.target as HTMLInputElement).value
-  forms[activeBlock.value.key][key] = value
-}
-
-function clearStyle(key: string): void {
-  forms[activeBlock.value.key][key] = ''
-}
 
 const anyDirty = computed(() => blocks.some((block) => isDirty(block.key)))
 
@@ -441,10 +445,11 @@ onBeforeUnmount(() => {
 .style-panel summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 .style-group { margin-top: 14px; }
 .style-group h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); }
-.style-row { display: grid; grid-template-columns: 130px auto minmax(90px, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
+.style-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
 .style-label { font-size: 12.5px; color: var(--ink-2); }
-.color-input { width: 34px; height: 28px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: #fff; }
-.style-value { font-family: var(--mono, monospace); font-size: 11.5px; color: var(--ink-muted); }
+.style-row :deep(.color-field) { grid-column: 2 / -1; }
+.field :deep(.color-field) { width: 100%; }
+.field :deep(.color-field) .color-hex-input { flex: 1; min-width: 90px; }
 .style-row .a-input { height: 30px; }
 .factory-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .factory-item { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px; background: var(--surface-solid); font-size: 12px; cursor: pointer; }

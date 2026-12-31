@@ -278,26 +278,6 @@ const tabs: CopyTab[] = [
     ],
   },
   {
-    key: 'faq',
-    label: 'FAQ 页文案',
-    seo: [
-      f('faq.seo.title', 'SEO 标题', 'FAQ | YQ Wire Mesh'),
-      f('faq.seo.description', 'SEO 描述', 'Frequently asked questions about YQ Wire Mesh products, specifications, services, delivery and ordering.', 'textarea', '', 3),
-    ],
-    cards: [
-      {
-        title: 'FAQ 页面',
-        desc: '问答内容在“FAQ 管理”中维护；这里配置页面标题、介绍与空状态。',
-        fields: [
-          f('faq.hero.title', '页面标题', 'FAQ'),
-          f('faq.hero.desc', '页面介绍', 'Answers to common questions about our products, services and ordering.', 'textarea', '', 2),
-          f('faq.empty', '空状态文案', 'FAQ content is being updated. Please check back soon or contact our team.', 'textarea', '', 2),
-          f('faq.breadcrumb.about', '面包屑：About Us', 'About Us'),
-        ],
-      },
-    ],
-  },
-  {
     key: 'factory',
     label: '工厂页文案',
     seo: [
@@ -336,30 +316,6 @@ const tabs: CopyTab[] = [
           f('factory.cta.title', 'CTA 标题', 'Want to visit our factory?'),
           f('factory.cta.desc', 'CTA 描述', 'Contact us to arrange a tour or request the latest production video.', 'textarea'),
           f('factory.cta.button', 'CTA 按钮', 'Contact Us'),
-        ],
-      },
-    ],
-  },
-  {
-    key: 'home-optimization',
-    label: 'Header 与询单占位',
-    cards: [
-      {
-        title: 'Header',
-        fields: [
-          f('global.header.brandText', '品牌文字', 'YQ Wire Mesh'),
-          f('global.header.cta', 'Header 按钮文字', 'Contact Us'),
-          f('global.header.ctaUrl', 'Header 按钮链接', '/contact'),
-        ],
-      },
-      {
-        title: '询单表单占位',
-        desc: 'Contact 页的标题、图片、按钮与 Protecting 区块已移至「页面 › Contact页配置」；Contact 表单固定为 6 个字段，其中 Phone / WhatsApp / WeChat 合并为一个字段，国家/地区为与 Leave Your Message 同源的下拉。',
-        fields: [
-          f('global.inquiry.contact.ph', '占位：Phone / WhatsApp / WeChat', 'Phone / WhatsApp / WeChat (Very important)'),
-          f('global.inquiry.phone.ph', '占位：Phone', 'Phone'),
-          f('global.inquiry.whatsapp.ph', '占位：WhatsApp', 'WhatsApp'),
-          f('global.inquiry.wechat.ph', '占位：WeChat', 'WeChat'),
         ],
       },
     ],

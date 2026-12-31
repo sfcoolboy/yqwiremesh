@@ -464,9 +464,8 @@ try {
   await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.copy-tabs', { timeout: 15000 })
   const tabs = await page.locator('.copy-tab').allTextContents()
-  check('L9 其他页面文案 6 个页签', tabs.length === 6, tabs.join(','))
-  check('L9 其他页面文案无 About 页签', !tabs.some((t) => t.includes('About')))
-  check('L9 其他页面文案无 News 页签', !tabs.some((t) => /News|新闻/i.test(t)))
+  check('L9 其他页面文案 4 个页签', tabs.length === 4, tabs.join(','))
+  check('L9 其他页面文案无 About/FAQ/Header 页签', !tabs.some((t) => t.includes('About')) && !tabs.some((t) => /News|新闻|FAQ|Header/i.test(t)))
 
   check('无 JS 错误', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '))
 } finally {

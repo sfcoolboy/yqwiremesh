@@ -174,7 +174,7 @@ import {
   parseProtectingItems,
 } from '../../composables/contactPageConfig'
 import { api } from '../../api'
-import { COUNTRY_OPTIONS } from '../../constants/countries'
+import { COUNTRY_OPTIONS_KEY, parseCountryOptions } from '../../constants/countries'
 import { getDeviceSource } from '../../utils/device'
 
 const DEFAULT_BANNER_IMAGE = '/images/contact-banner.png'
@@ -208,7 +208,7 @@ const pick = (...keys: string[]): string => {
   }
   return ''
 }
-const countries = COUNTRY_OPTIONS
+const countries = computed(() => parseCountryOptions(settings.value[COUNTRY_OPTIONS_KEY]))
 const contactPlaceholder = computed(() => s('global.inquiry.contact.ph', 'Phone / WhatsApp / WeChat (Very important)'))
 const countryPlaceholder = computed(() => s('global.inquiry.country.ph', 'Country (optional)'))
 

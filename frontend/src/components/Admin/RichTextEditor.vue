@@ -21,14 +21,14 @@
         <button type="button" class="rte-btn" :class="{ active: state.strike }" title="删除线" aria-label="删除线" @click="run((e) => e.chain().focus().toggleStrike().run())"><s>S</s></button>
       </div>
       <div class="rte-group">
-        <label class="rte-color" title="文字颜色">
+        <span class="rte-color" title="文字颜色">
           <span>A</span>
-          <input type="color" :value="state.color || '#29364E'" @input="setColor" />
-        </label>
-        <label class="rte-color rte-highlight" title="背景高亮">
+          <AdminColorField compact :model-value="state.color || ''" default-color="#29364E" :disabled="!editor" @update:model-value="setColorValue" />
+        </span>
+        <span class="rte-color rte-highlight" title="背景高亮">
           <span>▰</span>
-          <input type="color" :value="state.highlight || '#FFF3BF'" @input="setHighlight" />
-        </label>
+          <AdminColorField compact :model-value="state.highlight || ''" default-color="#FFF3BF" :disabled="!editor" @update:model-value="setHighlightValue" />
+        </span>
       </div>
       <div class="rte-group">
         <button type="button" class="rte-btn" :class="{ active: state.align === 'left' }" title="左对齐" aria-label="左对齐" @click="setAlign('left')">左</button>
@@ -112,7 +112,7 @@
           :disabled="!state.inTable"
           @click="applyBackground(color.value)"
         />
-        <input type="color" class="rte-swatch-picker" :value="cellColor" aria-label="自定义背景色" :disabled="!state.inTable" @input="onCellColorInput" />
+        <AdminColorField compact :model-value="cellColor" default-color="#E5F6FD" :disabled="!state.inTable" @update:model-value="onCellColorChange" />
         <select v-model="backgroundScope" class="rte-select" aria-label="背景作用范围" :disabled="!state.inTable">
           <option v-for="scope in TABLE_SCOPE_LABELS" :key="scope.value" :value="scope.value">{{ scope.label }}</option>
         </select>
@@ -160,6 +160,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import AdminColorField from './AdminColorField.vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
@@ -447,8 +448,8 @@ function runCommand(action: (current: NonNullable<typeof editor.value>) => boole
   if (editor.value) action(editor.value)
 }
 
-function onCellColorInput(event: Event) {
-  cellColor.value = (event.target as HTMLInputElement).value
+function onCellColorChange(value: string) {
+  cellColor.value = value || '#E5F6FD'
 }
 
 function closeContextMenu() {
@@ -515,16 +516,14 @@ function setFontSizeValue(event: Event) {
   current.chain().focus().setFontSize(`${size}px`).run()
 }
 
-function onColorInput(event: Event) {
-  return (event.target as HTMLInputElement).value
+function setColorValue(value: string) {
+  if (!value) return
+  editor.value?.chain().focus().setColor(value).run()
 }
 
-function setColor(event: Event) {
-  editor.value?.chain().focus().setColor(onColorInput(event)).run()
-}
-
-function setHighlight(event: Event) {
-  editor.value?.chain().focus().toggleHighlight({ color: onColorInput(event) }).run()
+function setHighlightValue(value: string) {
+  if (!value) return
+  editor.value?.chain().focus().toggleHighlight({ color: value }).run()
 }
 
 function openLink() {
@@ -588,8 +587,7 @@ watch(
 .rte-size-select { min-width: 86px; }
 .rte-btn:hover, .rte-btn.active { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }
 .rte-btn:disabled { opacity: .35; cursor: not-allowed; }
-.rte-color { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; cursor: pointer; color: var(--ink); font-size: 13px; }
-.rte-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.rte-color { display: inline-flex; align-items: center; gap: 2px; height: 30px; color: var(--ink); font-size: 13px; }
 .rte-highlight { border-left: 2px solid var(--line); }
 .rte-content { min-height: var(--rte-min-height, 480px); max-height: none; overflow-y: auto; }
 .rte-shell :deep(.rte-prosemirror) { min-height: var(--rte-min-height, 480px); padding: 22px 24px; outline: none; font-size: 16px; line-height: 1.75; color: var(--ink); }

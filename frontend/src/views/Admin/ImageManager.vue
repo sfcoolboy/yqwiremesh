@@ -264,7 +264,7 @@
                 <div class="wm-row">
                   <div class="field">
                     <label>文字颜色</label>
-                    <input type="color" v-model="m.color" class="wm-color" />
+                    <AdminColorField v-model="m.color" default-color="#FFFFFF" />
                   </div>
                   <div class="field">
                     <label>透明度 {{ Math.round(m.opacity * 100) }}%</label>
@@ -423,6 +423,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
 import { api, IMAGE_SIZE_LIMIT_MESSAGE, MAX_IMAGE_UPLOAD_SIZE } from '../../api'
+import AdminColorField from '../../components/Admin/AdminColorField.vue'
 import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import ImagePicker from '../../components/ImagePicker.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
