@@ -108,7 +108,7 @@ try {
   check('O1 首页配置第 1 区块 Header 与询单占位', blockTabs[0].includes('Header 与询单占位'), blockTabs.slice(0, 2).join('|'))
   const headerLabels = (await page.locator('.field-group label.a-field .a-field-label').allTextContents()).map((t) => t.trim())
   check('O1 Header 区块 4 字段', headerLabels.length === 4 && headerLabels.includes('品牌文字') && headerLabels.includes('询单占位（Phone / WhatsApp / WeChat）'), headerLabels.join('|'))
-  await page.locator('.style-panel summary').click()
+  await page.locator('.style-panel:not(.home-seo-panel) summary').click()
   await page.waitForTimeout(300)
   check('O1 品牌文字样式 4 项 + Element Plus 色号控件', (await page.locator('.style-row').count()) === 4 && (await page.locator('.style-row .el-color-picker__trigger').count()) === 1 && (await page.locator('.style-row .color-hex-input').count()) === 1)
   check('O1 失效占位字段不出现', !(await page.locator('body').innerText()).includes('占位：Phone'))

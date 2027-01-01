@@ -47,9 +47,9 @@ const ts = String(Date.now()).slice(-6)
 const login = await apiJson('/auth/login', { method: 'POST', body: JSON.stringify({ username: 'admin', password: ADMIN_PASSWORD }) })
 if (login.status !== 200 || !login.data?.token) { console.error('login failed', login.status, String(login.text).slice(0, 120)); process.exit(1) }
 const adminToken = login.data.token
-const beforeSettings = (await apiJson('/admin/settings', {}, adminToken)).data || {}
+const beforeSettings = (await apiJson('/admin/settings?ts=' + Date.now(), {}, adminToken)).data || {}
 const beforeBrand = (await apiJson('/admin-branding', {}, adminToken)).data || {}
-const beforeMenu = (await apiJson('/admin/menu-config', {}, adminToken)).data || {}
+const beforeMenu = (await apiJson('/admin/menu-config?ts=' + Date.now(), {}, adminToken)).data || {}
 
 const browser = await chromium.launch({ executablePath: 'D:/Program Files/ms-playwright/chromium-1255/chrome-win64/chrome.exe', args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
@@ -77,7 +77,7 @@ try {
   check('O1 系统设置接口 200：5 分组 19 菜单项 含系统设置', sysGet.status === 200 && sysGet.data?.menu?.groups?.length === 5 && Object.keys(sysGet.data?.menu?.items || {}).length === 19 && sysGet.data.menu.items['/admin/system']?.label === '系统设置')
   const badBrand = await apiJson('/admin/system-settings/brand', { method: 'PUT', body: JSON.stringify({ 'admin.brand.logo': 'javascript:alert(1)' }) }, adminToken)
   const badMenu = await apiJson('/admin/system-settings/menu', { method: 'PUT', body: JSON.stringify({ groups: sysGet.data.menu.groups, items: { ...sysGet.data.menu.items, '/admin/unknown': { label: 'x', group: 'overview', order: 1 } } }) }, adminToken)
-  check('O1 非法品牌/菜单配置 400 且未改动', badBrand.status === 400 && badMenu.status === 400 && JSON.stringify((await apiJson('/admin/menu-config', {}, adminToken)).data) === JSON.stringify(beforeMenu), `${badBrand.status}/${badMenu.status}`)
+  check('O1 非法品牌/菜单配置 400 且未改动', badBrand.status === 400 && badMenu.status === 400 && JSON.stringify((await apiJson('/admin/menu-config?ts=' + Date.now(), {}, adminToken)).data) === JSON.stringify(beforeMenu), `${badBrand.status}/${badMenu.status}`)
   check('O1 生产 Liquibase 039 权限已授予 ADMIN', perms.includes('system.view') && perms.includes('system.edit'))
 
   // ===== 线上后台 UI =====
@@ -156,7 +156,7 @@ try {
   await page.goto(BASE + '/admin/system?tab=menu', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.menu-group-card', { timeout: 30000 })
   await ready()
-  const opsCard = page.locator('.menu-group-card').filter({ hasText: '运营' }).first()
+  const opsCard = page.locator('.menu-group-card').nth(1)
   const opsInput = opsCard.locator('.menu-group-label')
   const origOpsLabel = await opsInput.inputValue()
   const opsMarker = '运营L' + ts
@@ -165,20 +165,29 @@ try {
   await page.waitForFunction(() => document.querySelector('.a-success-text')?.textContent?.includes('菜单配置已保存'), { timeout: 30000 })
   await page.waitForTimeout(700)
   check('O1 线上菜单改名保存后侧栏即时生效', (await page.locator('.a-nav-group-title').allTextContents()).map((t) => t.trim()).includes(opsMarker))
-  const menuAfter = (await apiJson('/admin/menu-config', {}, adminToken)).data
+  const menuAfter = (await apiJson('/admin/menu-config?ts=' + Date.now(), {}, adminToken)).data
   check('O1 线上菜单配置接口持久 marker', menuAfter.groups.find((g) => g.id === 'operations')?.label === opsMarker)
 
   await page.goto(BASE + '/admin/system?tab=company', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.copy-panel .a-field', { timeout: 30000 })
   await ready()
   const phoneInput = page.locator('.copy-panel .a-field', { hasText: '联系电话' }).locator('input').first()
+  await page.waitForFunction((expected) => {
+    const field = Array.from(document.querySelectorAll('.copy-panel .a-field')).find((el) => el.textContent.includes('联系电话'))
+    const input = field?.querySelector('input')
+    return Boolean(input) && input.value === expected
+  }, beforeSettings['company.phone'] ?? '', { timeout: 30000 }).catch(() => {})
   const origPhone = await phoneInput.inputValue()
   const phoneMarker = '0531-9' + ts
   await phoneInput.fill(phoneMarker)
+  await page.waitForFunction(() => {
+    const b = document.querySelector('.btn-save-copy')
+    return b && !b.disabled
+  }, { timeout: 15000 })
   await page.locator('.btn-save-copy').click()
   await page.waitForFunction(() => document.querySelector('.a-success-text')?.textContent?.includes('保存公司信息已保存'), { timeout: 30000 })
   await page.waitForTimeout(500)
-  const settingsAfter = (await apiJson('/admin/settings', {}, adminToken)).data || {}
+  const settingsAfter = (await apiJson('/admin/settings?ts=' + Date.now(), {}, adminToken)).data || {}
   check('O1 线上公司信息保存 marker 落库', settingsAfter['company.phone'] === phoneMarker, String(settingsAfter['company.phone']))
   const audit = (await apiJson('/admin/audit-logs?page=1&size=30', {}, adminToken)).data || {}
   const auditRecords = Array.isArray(audit) ? audit : (audit.records || audit.items || [])
@@ -198,8 +207,9 @@ try {
   }
   const m = await page.evaluate(() => {
     const x = (el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.round(r.getBoundingClientRect().left) }
-    const g = document.querySelector('.catalog-group-head')
-    const p = document.querySelector('.catalog-list > li > .catalog-link:not(.is-child)')
+    const visible = (el) => el && el.offsetParent !== null
+    const g = Array.from(document.querySelectorAll('.catalog-group-head')).find(visible)
+    const p = Array.from(document.querySelectorAll('.catalog-list > li > .catalog-link:not(.is-child)')).find(visible)
     return { groupX: g ? x(g) : null, parentX: p ? x(p) : null, overflow: document.documentElement.scrollWidth - innerWidth }
   })
   check('O1 线上产品列表侧栏一级分类比组标题右移 ≥15px', m.groupX !== null && m.parentX !== null && m.parentX - m.groupX >= 15, JSON.stringify(m))
@@ -209,8 +219,8 @@ try {
   // 恢复
   await apiJson('/admin/settings', { method: 'PUT', body: JSON.stringify({ ...beforeSettings, 'company.phone': origPhone }) }, adminToken)
   await apiJson('/admin/system-settings/menu', { method: 'PUT', body: JSON.stringify({ groups: beforeMenu.groups, items: beforeMenu.items }) }, adminToken)
-  const afterSettings = (await apiJson('/admin/settings', {}, adminToken)).data || {}
-  const afterMenu = (await apiJson('/admin/menu-config', {}, adminToken)).data || {}
+  const afterSettings = (await apiJson('/admin/settings?ts=' + Date.now(), {}, adminToken)).data || {}
+  const afterMenu = (await apiJson('/admin/menu-config?ts=' + Date.now(), {}, adminToken)).data || {}
   const afterBrand = (await apiJson('/admin-branding', {}, adminToken)).data || {}
   check('O1 恢复后 settings drift=0', normMap(afterSettings) === normMap(beforeSettings))
   check('O1 恢复后 menu drift=0', normMenu(afterMenu) === normMenu(beforeMenu))

@@ -180,7 +180,7 @@ try {
   await page.waitForTimeout(600)
   await page.locator('nav[aria-label="Primary"] a', { hasText: 'About Us' }).first().click()
   const titleShown = await page.waitForFunction(
-    (text) => document.body.innerText.includes(text),
+    (text) => document.body && document.body.innerText.includes(text),
     testTitle,
     { timeout: 20000 }
   ).then(() => true).catch(() => false)

@@ -91,7 +91,7 @@ try {
   // style panel exists
   await page.locator('.block-tab', { hasText: '产品推荐' }).first().click()
   await page.waitForTimeout(300)
-  await page.locator('.style-panel summary').first().click()
+  await page.locator('.style-panel:not(.home-seo-panel) summary').first().click()
   const styleRows = await page.locator('.style-panel .style-row').count()
   check('O6 线上样式面板 9 个控件（产品推荐）', styleRows === 9, String(styleRows))
 
