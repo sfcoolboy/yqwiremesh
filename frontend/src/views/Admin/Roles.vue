@@ -391,7 +391,7 @@ const permissionGroups = computed(() => {
 const PAGE_CONFIG_ORDER = ['settings.view', 'faq.view', 'navigation.view', 'home.news.view']
 const PAGE_CONFIG_LABELS: Record<string, string> = {
   'navigation.view': '导航管理',
-  'settings.view': '首页/About/Contact/News/Company/其他页面文案',
+  'settings.view': '首页/About/Contact/News/Company/系统设置（公司信息/全局文案）',
   'faq.view': 'FAQ页配置',
   'home.news.view': '首页展会配置',
 }

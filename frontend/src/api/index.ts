@@ -337,6 +337,15 @@ export const api = {
       request('/admin/settings', { method: 'PUT', body: JSON.stringify(data) }),
     publicGet: () => request('/settings/public?ts=' + Date.now(), { cache: 'no-store' }),
   },
+  adminUi: {
+    branding: () => request('/admin-branding?ts=' + Date.now(), { cache: 'no-store' }),
+    menuConfig: () => request('/admin/menu-config?ts=' + Date.now(), { cache: 'no-store' }),
+    getSystemSettings: () => request('/admin/system-settings'),
+    saveBrand: (data: Record<string, string>) =>
+      request('/admin/system-settings/brand', { method: 'PUT', body: JSON.stringify(data) }),
+    saveMenu: (data: Record<string, unknown>) =>
+      request('/admin/system-settings/menu', { method: 'PUT', body: JSON.stringify(data) }),
+  },
   companyPage: {
     publicGet: () => request('/company-page?ts=' + Date.now(), { cache: 'no-store' }),
     adminGet: () => request('/admin/company-page'),

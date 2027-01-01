@@ -44,6 +44,10 @@ public class SettingController {
             if (key.startsWith("mail.")) {
                 return;
             }
+            // 系统设置（后台品牌/菜单配置）由 SystemSettingController 单独管理。
+            if (key.startsWith("admin.")) {
+                return;
+            }
             // 密码字段留空时跳过，防止页面刷新后把已存的密码冲掉。
             if (SENSITIVE_KEYS.contains(key) && (value == null || value.isBlank())) {
                 return;
@@ -64,7 +68,8 @@ public class SettingController {
 
     private Map<String, String> filterSensitive(Map<String, String> settings) {
         return settings.entrySet().stream()
-                .filter(e -> !SENSITIVE_KEYS.contains(e.getKey()) && !e.getKey().startsWith("mail."))
+                .filter(e -> !SENSITIVE_KEYS.contains(e.getKey()) && !e.getKey().startsWith("mail.")
+                        && !e.getKey().startsWith("admin."))
                 .collect(LinkedHashMap::new,
                         (map, e) -> map.put(e.getKey(), e.getValue()),
                         Map::putAll);

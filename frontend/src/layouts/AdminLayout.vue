@@ -2,10 +2,13 @@
   <div class="admin-shell" :class="{ 'is-mobile-open': mobileOpen }">
     <aside class="a-rail">
       <div class="a-rail-brand">
-        <span class="a-brand-mark" aria-hidden="true"><span class="a-brand-dot" /></span>
+        <span class="a-brand-mark" :class="{ 'has-logo': !!adminBrand.railLogo }" aria-hidden="true">
+          <img v-if="adminBrand.railLogo" :src="adminBrand.railLogo" alt="" />
+          <span v-else class="a-brand-dot" />
+        </span>
         <div class="a-brand-text">
-          <div class="a-brand-name">源钧泉</div>
-          <div class="a-brand-sub">管理后台 v1.0</div>
+          <div class="a-brand-name">{{ adminBrand.brandName }}</div>
+          <div class="a-brand-sub">{{ adminBrand.brandSub }}</div>
         </div>
       </div>
 
@@ -123,6 +126,12 @@ import {
   type AdminMenuItem,
   type AuthUser,
 } from '../utils/auth'
+import {
+  adminBrand,
+  adminMenuConfig,
+  loadAdminUiConfig,
+  sortedGroups,
+} from '../composables/adminUiConfig'
 
 const router = useRouter()
 const route = useRoute()
@@ -136,40 +145,25 @@ const initial = computed(() => {
 
 const menus = computed(() => ADMIN_MENUS.filter((item) => canSeeMenu(item)))
 
-const GROUP_ORDER = ['概览', '运营', '页面', '资源', '系统']
-const GROUP_OF: Record<string, string> = {
-  '/admin/dashboard': '概览',
-  '/admin/inquiries': '运营',
-  '/admin/products': '运营',
-  '/admin/news': '运营',
-  '/admin/categories': '运营',
-  '/admin/content/home': '页面',
-  '/admin/page-config/about': '页面',
-  '/admin/page-config/contact': '页面',
-    '/admin/page-config/news': '页面',
-    '/admin/page-config/company': '页面',
-    '/admin/faq': '页面',
-  '/admin/settings': '页面',
-  '/admin/navigation': '页面',
-  '/admin/image-manager': '资源',
-  '/admin/docs': '资源',
-  '/admin/users': '系统',
-  '/admin/roles': '系统',
-  '/admin/email-settings': '系统',
-  '/admin/audit-logs': '系统',
-}
-
 const navGroups = computed(() => {
-  const map = new Map<string, AdminMenuItem[]>()
-  for (const item of menus.value) {
-    const group = GROUP_OF[item.path] || '系统'
-    const list = map.get(group) || []
-    list.push(item)
-    map.set(group, list)
-  }
-  return GROUP_ORDER.filter((label) => map.has(label)).map((label) => ({
-    label,
-    items: map.get(label) || [],
+  const config = adminMenuConfig.value
+  const groups = sortedGroups(config)
+  const groupById = new Map(groups.map((g) => [g.id, g]))
+  const buckets = new Map<string, Array<{ item: AdminMenuItem; order: number; index: number }>>()
+  menus.value.forEach((item, index) => {
+    const cfg = config.items[item.path]
+    const groupId = cfg && groupById.has(cfg.group) ? cfg.group : 'system'
+    const label = cfg?.label || item.label
+    const order = cfg ? Number(cfg.order || 0) : 9999
+    const list = buckets.get(groupId) || []
+    list.push({ item: { ...item, label }, order, index })
+    buckets.set(groupId, list)
+  })
+  return groups.filter((group) => buckets.has(group.id)).map((group) => ({
+    label: group.label,
+    items: (buckets.get(group.id) || [])
+      .sort((a, b) => a.order - b.order || a.index - b.index)
+      .map((entry) => entry.item),
   }))
 })
 
@@ -184,13 +178,26 @@ function menuForPath(path: string): AdminMenuItem | null {
 }
 
 const currentMenu = computed(() => menuForPath(route.path))
-const currentLabel = computed(() => currentMenu.value?.label || '管理后台')
+const currentLabel = computed(() => {
+  const menu = currentMenu.value
+  if (!menu) return '管理后台'
+  return adminMenuConfig.value.items[menu.path]?.label || menu.label
+})
 const currentChild = computed(() => {
+  if (route.path === '/admin/products' && route.query.tab === 'copy') {
+    return { path: '/admin/products?tab=copy', label: '列表页文案', permission: 'settings.view' }
+  }
   const menu = currentMenu.value
   if (!menu?.children) return null
   return menu.children.find((child) => route.path === child.path || route.path.startsWith(child.path + '/')) || null
 })
-const currentGroup = computed(() => (currentMenu.value ? GROUP_OF[currentMenu.value.path] || '系统' : '系统'))
+const currentGroup = computed(() => {
+  const menu = currentMenu.value
+  if (!menu) return '系统'
+  const config = adminMenuConfig.value
+  const groupId = config.items[menu.path]?.group || 'system'
+  return config.groups.find((g) => g.id === groupId)?.label || '系统'
+})
 
 const expanded = ref<Record<string, boolean>>({})
 
@@ -297,7 +304,9 @@ onMounted(async () => {
       // 401 时请求层会跳转登录页
     }
   }
-  nextTick(syncThumb)
+  await loadAdminUiConfig()
+  await nextTick()
+  syncThumb()
   observer = new ResizeObserver(() => syncThumb())
   if (navRef.value) observer.observe(navRef.value)
   window.addEventListener('resize', syncThumb)

@@ -21,7 +21,7 @@
           <span>主营产品：{{ company.products || '未填写' }}</span>
         </div>
         <div class="about-company-actions">
-          <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/settings?tab=global">前往公司信息</RouterLink>
+          <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/system?tab=company">前往系统设置 › 公司信息</RouterLink>
           <a class="a-btn a-btn-text a-btn-sm" href="/about" target="_blank" rel="noopener">查看前台 About</a>
         </div>
       </div>

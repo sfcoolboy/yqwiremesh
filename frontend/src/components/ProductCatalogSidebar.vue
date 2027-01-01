@@ -82,18 +82,18 @@ watch(
 .catalog-sidebar { min-width: 0; }
 .catalog-mobile-head { display: none; }
 .catalog-title { margin: 0; padding: 0 20px 0 45px; background: #ff9055; color: #fff; font-size: 21px; font-weight: 400; line-height: 54px; text-align: left; border-radius: 10px; box-sizing: border-box; }
-.catalog-tree { padding-left: 25px; }
+.catalog-tree { padding-left: 20px; }
 .catalog-group { border-bottom: 2px solid #f1f1f1; }
 .catalog-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 54px; padding: 0 0 0 34px; border: 0; background: none; color: #797979; font-size: 18px; font-weight: 400; line-height: 54px; text-align: left; cursor: pointer; }
 .catalog-group-head:hover, .catalog-group-head.active { color: #ff9055; }
 .catalog-caret { width: 8px; height: 8px; border-top: 2px solid #616265; border-right: 2px solid #616265; transform: rotate(45deg); transition: transform .2s ease; }
 .catalog-caret.open { transform: rotate(135deg); }
 .catalog-list { list-style: none; margin: 0; padding: 8px 0; }
-.catalog-link { display: block; padding: 3px 0 3px 30px; color: #425664; font-size: 14px; line-height: 1.45; text-decoration: none; border-left: 2px solid transparent; }
+.catalog-link { display: block; margin-left: 42px; padding: 4px 8px; color: #425664; font-size: 14px; line-height: 1.45; text-decoration: none; border-left: 2px solid transparent; }
 .catalog-link:hover { color: #ff9055; }
 .catalog-link.active { color: #ff9055; border-left-color: #ff9055; font-weight: 600; background: rgba(255, 144, 85, .06); }
-.catalog-link.is-child { padding-left: 45px; color: #425664; font-size: 13px; }
-.catalog-sublist { padding: 0; }
+.catalog-link.is-child { margin-left: 0; padding: 4px 8px 4px 24px; color: #425664; font-size: 13px; }
+.catalog-sublist { margin-left: 42px; padding: 4px 0; border-left: 1px solid #ececec; }
 @media (max-width: 900px) {
   .catalog-sidebar { margin-bottom: 20px; border: 1px solid var(--color-border); background: #fff; }
   .catalog-mobile-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 14px 16px; border: 0; background: #fff; color: var(--color-text-heading); font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -101,5 +101,6 @@ watch(
   .catalog-sidebar-body { display: none; padding: 0 16px 16px; }
   .catalog-sidebar.is-mobile-open .catalog-sidebar-body { display: block; }
   .catalog-title { display: none; }
+  .catalog-tree { padding-left: 8px; }
 }
 </style>

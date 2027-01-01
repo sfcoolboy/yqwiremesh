@@ -150,7 +150,7 @@ try {
   const company = page.locator('.about-company')
   check('L1 公司数据只读 4 项', (await company.locator('span').filter({ hasNotText: '公司数据（只读）' }).count()) >= 4)
   check('L1 公司数据无输入框', (await company.locator('input, textarea').count()) === 0)
-  check('L1 前往公司信息链接', (await company.locator('a', { hasText: '前往公司信息' }).getAttribute('href')) === '/admin/settings?tab=global')
+  check('L1 前往系统设置公司信息链接', (await company.locator('a', { hasText: '前往系统设置' }).getAttribute('href')) === '/admin/system?tab=company')
   check('L1 查看前台 About 链接', (await page.locator('.a-sticky-actions a', { hasText: '查看前台 About' }).getAttribute('href')) === '/about')
   check('L1 吸底操作条存在', (await page.locator('.a-sticky-actions').count()) === 1)
   check('L1 保存按钮文案', (await page.locator('button.btn-save').innerText()).includes('保存 About 页配置'))
@@ -461,11 +461,12 @@ try {
   check('L10 后台配置截图已生成', true)
 
   // Settings tabs no About
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.copy-tabs', { timeout: 15000 })
-  const tabs = await page.locator('.copy-tab').allTextContents()
-  check('L9 其他页面文案 3 个页签', tabs.length === 3, tabs.join(','))
-  check('L9 其他页面文案无 About/FAQ/Header/工厂页 页签', !tabs.some((t) => t.includes('About')) && !tabs.some((t) => /News|新闻|FAQ|Header|工厂页/i.test(t)))
+  await page.goto(BASE + '/admin/system', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.sys-tabs', { timeout: 20000 })
+  await page.waitForTimeout(700)
+  const tabs = (await page.locator('.sys-tabs .copy-tab').allTextContents()).map((t) => t.trim())
+  check('L9 系统设置 5 个页签（旧其他页面文案已迁移）', JSON.stringify(tabs) === JSON.stringify(['Logo配置', '菜单配置', '公司信息', '全局文案', '系统维护']), tabs.join(','))
+  check('L9 系统设置无 About页/FAQ页/Header/工厂页 页签', !tabs.some((t) => t.includes('About')) && !tabs.some((t) => /News|新闻|FAQ|Header|工厂页/i.test(t)))
 
   check('无 JS 错误', jsErrors.length === 0, jsErrors.slice(0, 2).join(' | '))
 } finally {

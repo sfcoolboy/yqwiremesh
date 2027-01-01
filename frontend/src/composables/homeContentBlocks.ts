@@ -95,7 +95,7 @@ export const HOME_BLOCKS: HomeBlock[] = [
     key: 'hero',
     label: '首屏',
     visibleKey: HOME_VISIBLE_KEYS.hero,
-    intro: '首页最上方轮播区。图片不配时自动使用「其他页面文案 → 页面单图」里的首页大图。关闭「前台显示」后整个首屏区块隐藏，页面保留视觉隐藏 H1。',
+    intro: '首页最上方轮播区。图片不配时自动使用「图片管理 → 页面单图」里的首页大图。关闭「前台显示」后整个首屏区块隐藏，页面保留视觉隐藏 H1。',
     groups: [
       {
         title: '轮播文案',

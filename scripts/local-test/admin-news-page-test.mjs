@@ -130,7 +130,7 @@ try {
   await page.waitForURL('**/admin/dashboard', { timeout: 30000 })
   const navText = await page.locator('.a-rail-nav').evaluate((el) => el.textContent || '')
   check('L1 菜单含 News页配置', navText.includes('News页配置'))
-  check('L1 菜单 News页配置在 Contact页配置后、其他页面文案前', navText.indexOf('Contact页配置') < navText.indexOf('News页配置') && navText.indexOf('News页配置') < navText.indexOf('其他页面文案'))
+  check('L1 菜单 News页配置在 Contact页配置后、Company页配置前', navText.indexOf('Contact页配置') < navText.indexOf('News页配置') && navText.indexOf('News页配置') < navText.indexOf('Company页配置'))
 
   await page.goto(BASE + '/admin/page-config/news', { waitUntil: 'domcontentloaded' })
   await waitConfig()
@@ -432,11 +432,12 @@ try {
   check('L8 编辑页保存热点与排序生效', hotItem?.isHot === true && hotItem?.hotSort === 5, JSON.stringify({ isHot: hotItem?.isHot, hotSort: hotItem?.hotSort }))
 
   // ===== L3 Settings 页签 6 且无 News =====
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.copy-tabs', { timeout: 15000 })
-  const tabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('L3 其他页面文案 3 个页签', tabs.length === 3, tabs.join('|'))
-  check('L3 其他页面文案无 News/FAQ/Header/工厂页 页签', !tabs.some((t) => /News|新闻|FAQ|Header|工厂页/i.test(t)), tabs.join('|'))
+ await page.goto(BASE + '/admin/system', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.sys-tabs', { timeout: 20000 })
+  await page.waitForTimeout(700)
+  const tabs = (await page.locator('.sys-tabs .copy-tab').allTextContents()).map((t) => t.trim())
+  check('L3 系统设置 5 个页签', JSON.stringify(tabs) === JSON.stringify(['Logo配置', '菜单配置', '公司信息', '全局文案', '系统维护']), tabs.join('|'))
+  check('L3 系统设置无 News页/FAQ页/Header/工厂页 页签', !tabs.some((t) => /News|新闻|FAQ|Header|工厂页/i.test(t)), tabs.join('|'))
 
   // ===== L10 后台截图（CSS/字体就绪后） =====
   const waitAdminStyled = async (target) => {

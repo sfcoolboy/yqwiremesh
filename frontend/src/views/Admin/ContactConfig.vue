@@ -20,7 +20,7 @@
           <span>营业时间：{{ company.hours || '未填写' }}</span>
           <span>地址：{{ company.address || '未填写' }}</span>
         </div>
-        <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/settings?tab=home">前往公司信息</RouterLink>
+        <RouterLink class="a-btn a-btn-secondary a-btn-sm" to="/admin/system?tab=company">前往系统设置 › 公司信息</RouterLink>
       </div>
 
       <section v-for="group in groups" :key="group.title" class="field-group a-surface">

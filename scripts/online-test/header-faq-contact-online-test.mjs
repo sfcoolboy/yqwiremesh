@@ -94,10 +94,11 @@ try {
   const salesRole = roles.find((r) => r.roleCode === 'SALES')
   check('O1 ADMIN 有 faq.page.edit、SALES 无', Boolean(adminRole?.permissions?.includes('faq.page.edit')) && !salesRole?.permissions?.includes('faq.page.edit'))
 
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.copy-tabs', { timeout: 20000 })
-  const settingsTabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('O1 其他页面文案 3 页签（全局/公司/产品）', settingsTabs.length === 3 && JSON.stringify(settingsTabs) === JSON.stringify(['全局文案', '公司信息', '产品页文案']), settingsTabs.join('|'))
+  await page.goto(BASE + '/admin/system', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.sys-tabs', { timeout: 20000 })
+  await page.waitForTimeout(500)
+  const settingsTabs = (await page.locator('.sys-tabs .copy-tab').allTextContents()).map((t) => t.trim())
+  check('O1 系统设置 5 页签（Logo/菜单/公司/全局/维护）', JSON.stringify(settingsTabs) === JSON.stringify(['Logo配置', '菜单配置', '公司信息', '全局文案', '系统维护']), settingsTabs.join('|'))
 
   // ===== Header 区块只读 & 最小写入 =====
   await page.goto(BASE + '/admin/content/home', { waitUntil: 'domcontentloaded' })

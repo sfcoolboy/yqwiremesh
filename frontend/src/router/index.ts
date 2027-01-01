@@ -20,7 +20,7 @@ const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = [
   { prefix: "/admin/page-config/contact", permission: "settings.view" },
   { prefix: "/admin/page-config/news", permission: "settings.view" },
   { prefix: "/admin/page-config/company", permission: "settings.view" },
-  { prefix: "/admin/settings", permission: "settings.view" },
+
   { prefix: "/admin/email-settings", permission: "email.view" },
   { prefix: "/admin/audit-logs", permission: "audit.view" },
 ];
@@ -75,7 +75,20 @@ export const routes: RouteRecordRaw[] = [
     { path: "page-config/contact", name: "AdminContactSettings", component: () => import("../views/Admin/ContactConfig.vue") },
     { path: "page-config/news", name: "AdminNewsSettings", component: () => import("../views/Admin/NewsConfig.vue") },
     { path: "page-config/company", name: "AdminCompanySettings", component: () => import("../views/Admin/CompanyConfig.vue") },
-    { path: "settings", name: "AdminSettings", component: () => import("../views/Admin/Settings.vue") },
+    { path: "system", name: "AdminSystemSettings", component: () => import("../views/Admin/SystemSettings.vue") },
+    {
+      path: "products/page-config",
+      redirect: () => ({ path: "/admin/products", query: { tab: "copy" } }),
+    },
+    {
+      path: "settings",
+      redirect: (to) => {
+        const tab = typeof to.query.tab === "string" ? to.query.tab : ""
+        if (tab === "home") return { path: "/admin/system", query: { tab: "company" } }
+        if (tab === "products") return { path: "/admin/products", query: { tab: "copy" } }
+        return { path: "/admin/system", query: { tab: "global" } }
+      },
+    },
       { path: "email-settings", name: "AdminEmailSettings", component: () => import("../views/Admin/EmailSettings.vue") },
       { path: "audit-logs", name: "AdminAuditLogs", component: () => import("../views/Admin/AuditLogs.vue") },
     ],
@@ -122,6 +135,14 @@ export function createAppRouter(history?: RouterHistory) {
       return true;
     }
     if (to.path === "/admin/categories" && !hasPermission("category.view") && hasPermission("faq.view")) {
+      return true;
+    }
+    if (to.path === "/admin/system" || to.path.startsWith("/admin/system/")) {
+      if (!hasPermission("system.view") && !hasPermission("settings.view")) {
+        const fallback = firstAllowedPath();
+        if (fallback !== to.path && fallback !== "/admin/login") return { path: fallback };
+        return { name: "AdminLogin", query: { expired: "1" } };
+      }
       return true;
     }
     const required = routePermission(to.path);

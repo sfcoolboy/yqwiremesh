@@ -80,7 +80,7 @@ try {
   const menuText = await page.locator('.a-rail-nav').innerText()
   const menuLabels = (await page.locator('.a-rail-nav a, .a-rail-nav .nav-link').allTextContents()).map((t) => t.trim()).filter(Boolean)
   check('A-L1 菜单含「Company页配置」', menuText.includes('Company页配置'))
-  check('A-L1 菜单总数 19 项（含 Company页配置）', menuLabels.filter((t) => !/首页配置|About页配置|Contact页配置|News页配置|Company页配置|FAQ页配置|其他页面文案|导航管理|类目管理|用户管理|角色权限设置|邮件通知|系统日志|数据看板|询单管理|产品管理|新闻管理|图片管理|资料库/.test(t) === false).length >= 19, menuLabels.join('|'))
+  check('A-L1 菜单总数 19 项（含 Company页配置与系统设置）', menuLabels.length === 19 && menuLabels.includes('系统设置') && menuLabels.includes('Company页配置') && !menuLabels.includes('其他页面文案'), menuLabels.join('|'))
   check('A-L1 Company页配置位于 News页配置之后、FAQ页配置之前', menuText.indexOf('News页配置') < menuText.indexOf('Company页配置') && menuText.indexOf('Company页配置') < menuText.indexOf('FAQ页配置'))
   check('A-L1 菜单不再出现「工厂页配置」', !menuText.includes('工厂页配置'))
 
@@ -95,13 +95,13 @@ try {
   const addCat = async (name, sort, publish) => {
     await page.locator('.a-sticky-actions button', { hasText: '添加类目' }).click()
     await page.waitForSelector('.a-modal', { timeout: 10000 })
-    await page.locator('.a-modal .a-field', { hasText: '名称' }).locator('input').first().fill(name)
+    await page.locator('.a-modal .a-field', { hasText: '类别名称' }).locator('input').first().fill(name)
     await page.locator('.a-modal .a-field', { hasText: '排序' }).locator('input').first().fill(String(sort))
+    if (publish) await page.locator('.a-modal .a-field', { hasText: '状态' }).locator('select').selectOption('PUBLISHED')
     const modalText = await page.locator('.a-modal').innerText()
     check(`A-L2 新增工厂页类目弹窗隐藏无关字段（${name}）`, !modalText.includes('归属导航') && !modalText.includes('描述') && !modalText.includes('分类图片') && !modalText.includes('参数展示顺序'))
-    if (publish) await page.locator('.a-modal-foot button', { hasText: /^发布$|保存并发布/ }).click()
-    else await page.locator('.a-modal-foot button', { hasText: '保存草稿' }).click()
-    await page.waitForSelector('.a-modal', { state: 'hidden', timeout: 15000 })
+    await page.locator('.a-modal-foot button', { hasText: /^保存$/ }).click()
+    await page.waitForSelector('.category-edit-modal', { state: 'hidden', timeout: 15000 })
     await waitPage(400)
   }
   await addCat(MfgName, 1, true)
@@ -122,10 +122,10 @@ try {
   // 编辑工厂页类目
   const mfgRow = page.locator('.a-table tbody tr', { hasText: MfgName }).first()
   await mfgRow.locator('button', { hasText: '编辑' }).click()
-  await page.waitForSelector('.a-modal', { timeout: 10000 })
-  await page.locator('.a-modal .a-field', { hasText: '排序' }).locator('input').first().fill('1')
-  await page.locator('.a-modal-foot button', { hasText: '保存并发布' }).click()
-  await page.waitForSelector('.a-modal', { state: 'hidden', timeout: 15000 })
+  await page.waitForSelector('.category-edit-modal', { timeout: 10000 })
+  await page.locator('.category-edit-modal .a-field', { hasText: '排序' }).locator('input').first().fill('1')
+  await page.locator('.category-edit-modal .btn-save-category').click()
+  await page.waitForSelector('.category-edit-modal', { state: 'hidden', timeout: 15000 })
   check('A-L2 编辑工厂页类目保存成功', true)
 
   // ===== A-L3 FAQ 类目迁移 =====
@@ -134,14 +134,13 @@ try {
   check('A-L3 FAQ 类目页签表头正确', (await page.locator('.a-table thead').innerText()).includes('类别名称') && (await page.locator('.a-table thead').innerText()).includes('Slug'))
   const addFaqCat = async (name, slug, sort, status) => {
     await page.locator('.a-sticky-actions button', { hasText: '新增类别' }).click()
-    await page.waitForSelector('.a-modal', { timeout: 10000 })
-    await page.locator('.a-modal .a-field', { hasText: '类别名称' }).locator('input').fill(name)
-    await page.locator('.a-modal .a-field', { hasText: 'Slug' }).locator('input').fill(slug)
-    await page.locator('.a-modal .a-field', { hasText: '排序' }).locator('input').fill(String(sort))
-    await page.locator('.a-modal .a-field', { hasText: '状态' }).locator('select').selectOption(status)
-    await page.locator('.btn-save-faq-cat').click()
-    if (status === 'DRAFT') { /* new draft no offline confirm */ }
-    await page.waitForSelector('.a-modal', { state: 'hidden', timeout: 15000 })
+    await page.waitForSelector('.category-edit-modal', { timeout: 10000 })
+    await page.locator('.category-edit-modal .a-field', { hasText: '类别名称' }).locator('input').fill(name)
+    await page.locator('.category-edit-modal .a-field', { hasText: 'Slug' }).locator('input').fill(slug)
+    await page.locator('.category-edit-modal .a-field', { hasText: '排序' }).locator('input').first().fill(String(sort))
+    await page.locator('.category-edit-modal .a-field', { hasText: '状态' }).locator('select').selectOption(status)
+    await page.locator('.category-edit-modal .btn-save-category').click()
+    await page.waitForSelector('.category-edit-modal', { state: 'hidden', timeout: 15000 })
     await waitPage(400)
   }
   await addFaqCat(FaqCatName, 'req52-faq-' + ts, 10, 'PUBLISHED')
@@ -154,15 +153,15 @@ try {
   // 编辑 FAQ 类目 + 下线二次确认
   const faqRow = page.locator('.a-table tbody tr', { hasText: FaqCatName }).first()
   await faqRow.locator('button', { hasText: '编辑' }).click()
-  await page.waitForSelector('.a-modal', { timeout: 10000 })
+  await page.waitForSelector('.category-edit-modal', { timeout: 10000 })
   const newFaqName = FaqCatName + ' Edited'
-  await page.locator('.a-modal .a-field', { hasText: '类别名称' }).locator('input').fill(newFaqName)
-  await page.locator('.a-modal .a-field', { hasText: '状态' }).locator('select').selectOption('DRAFT')
-  await page.locator('.btn-save-faq-cat').click()
-  await page.waitForSelector('.a-modal-overlay:has-text("下线 FAQ 类别")', { timeout: 10000 })
+  await page.locator('.category-edit-modal .a-field', { hasText: '类别名称' }).locator('input').fill(newFaqName)
+  await page.locator('.category-edit-modal .a-field', { hasText: '状态' }).locator('select').selectOption('DRAFT')
+  await page.locator('.category-edit-modal .btn-save-category').click()
+  await page.waitForSelector('.a-modal-overlay:has-text("下线确认")', { timeout: 10000 })
   check('A-L3 FAQ 类目下线触发二次确认', true)
-  await page.locator('.a-modal-overlay:has-text("下线 FAQ 类别") button.a-btn-danger').click()
-  await page.waitForSelector('.a-modal', { state: 'hidden', timeout: 10000 })
+  await page.locator('.a-modal-overlay').filter({ hasText: '下线确认' }).last().locator('button.a-btn-danger').click()
+  await page.waitForSelector('.category-edit-modal', { state: 'hidden', timeout: 10000 })
   await waitPage(500)
   const afterOffline = (await apiJson('/admin/faq/categories', {}, adminToken)).data || []
   const faqCat1After = afterOffline.find((c) => c.id === faqCat1.id)

@@ -1,7 +1,7 @@
 ﻿<template>
   <div class="a-page has-action-bar">
-    <PageHeader title="产品管理" desc="维护产品资料、发布状态与排序">
-      <select v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
+    <PageHeader title="产品管理" desc="维护产品资料、发布状态与排序；产品列表页/分类页/详情页通用文案在「列表页文案」维护">
+      <select v-if="activeTab === 'list'" v-model="statusFilter" class="a-select" style="width: 130px" @change="resetPage">
         <option value="ALL">全部状态</option>
         <option value="PUBLISHED">已发布</option>
         <option value="OFFLINE">已下线</option>
@@ -13,6 +13,12 @@
       <p v-if="pageNotice" class="a-success-text" role="status">{{ pageNotice }}</p>
       <p v-if="pageError" class="a-error-text" role="alert">{{ pageError }}</p>
 
+      <div v-if="canSettingsView" class="prod-tabs a-groove">
+        <button type="button" class="copy-tab" :class="{ active: activeTab === 'list' }" @click="switchTab('list')">产品列表</button>
+        <button type="button" class="copy-tab" :class="{ active: activeTab === 'copy' }" @click="switchTab('copy')">列表页文案</button>
+      </div>
+
+      <template v-if="activeTab === 'list'">
       <Panel flush title="产品列表" :meta="'共 ' + products.length + ' 条'">
         <template #tools>
           <button type="button" class="a-icon-btn is-bordered" aria-label="刷新" @click="load">↻</button>
@@ -58,6 +64,10 @@
 
         <Pagination :page="page" :pages="pages" :total="products.length" @prev="prevPage" @next="nextPage" />
       </Panel>
+      </template>
+      <template v-else>
+        <ProductPageConfig />
+      </template>
     </div>
 
     <DetailDialog
@@ -84,7 +94,7 @@
       @confirm="confirmOffline"
     />
 
-    <AdminActionBar v-if="canCreate">
+    <AdminActionBar v-if="canCreate && activeTab === 'list'">
       <button type="button" class="a-btn a-btn-primary" @click="createProduct">添加产品</button>
     </AdminActionBar>
   </div>
@@ -99,6 +109,7 @@ import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import DetailDialog from '../../components/DetailDialog.vue'
 import PageHeader from '../../components/Admin/PageHeader.vue'
 import AdminActionBar from '../../components/Admin/AdminActionBar.vue'
+import ProductPageConfig from './ProductPageConfig.vue'
 import Panel from '../../components/Admin/Panel.vue'
 import StatusTag from '../../components/Admin/StatusTag.vue'
 import EmptyState from '../../components/Admin/EmptyState.vue'
@@ -110,9 +121,15 @@ const canView = computed(() => hasPermission('product.view'))
 const canCreate = computed(() => hasPermission('product.create'))
 const canEdit = computed(() => hasPermission('product.edit'))
 const canDelete = computed(() => hasPermission('product.delete'))
+const canSettingsView = computed(() => hasPermission('settings.view'))
 
 const router = useRouter()
 const route = useRoute()
+const activeTab = computed<'list' | 'copy'>(() => (route.query.tab === 'copy' && canSettingsView.value ? 'copy' : 'list'))
+function switchTab(tab: 'list' | 'copy'): void {
+  if (tab === 'copy' && !canSettingsView.value) return
+  router.replace({ path: '/admin/products', query: tab === 'copy' ? { tab: 'copy' } : {} })
+}
 
 function createProduct() {
   router.push('/admin/products/new')
@@ -264,4 +281,7 @@ onMounted(async () => {
 
 <style scoped>
 .product-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: var(--r-xs); border: 1px solid var(--line); display: block; }
+.prod-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-sm); align-self: flex-start; }
+.copy-tab { height: 30px; padding: 0 14px; border-radius: var(--r-xs); font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; }
+.copy-tab.active { background: var(--pill-bg); color: var(--ink); font-weight: 650; box-shadow: var(--e1), var(--edge); }
 </style>

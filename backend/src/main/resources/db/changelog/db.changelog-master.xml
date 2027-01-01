@@ -1170,4 +1170,27 @@
               )
         </sql>
     </changeSet>
+    <!-- REQ-53：系统设置独立权限（Logo配置/菜单配置/系统维护）。 -->
+    <changeSet id="039-system-settings-permissions" author="yqmetals">
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('system.view', '系统设置', 'MENU', NULL, '/admin/system', 60, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), route_path = VALUES(route_path), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT INTO sys_permission
+                (permission_code, permission_name, permission_type, parent_code, route_path, sort, active, create_time, update_time)
+            VALUES
+                ('system.edit', '管理系统设置', 'ACTION', 'system.view', NULL, 61, 1, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), parent_code = VALUES(parent_code), active = 1, update_time = NOW()
+        </sql>
+        <sql>
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id, create_time)
+            SELECT r.id, p.id, NOW()
+            FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.role_code IN ('SUPER_ADMIN', 'ADMIN') AND p.permission_code IN ('system.view', 'system.edit')
+        </sql>
+    </changeSet>
 </databaseChangeLog>

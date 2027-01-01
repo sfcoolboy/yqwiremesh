@@ -9,6 +9,39 @@
       <p v-if="saveSuccess" class="a-success-text ok" role="status">已保存，前台刷新即可看到</p>
       <p v-if="saveError" class="a-error-text" role="alert">{{ saveError }}</p>
 
+      <details class="style-panel a-surface home-seo-panel">
+        <summary>首页 SEO（标题与描述，留空 = 默认）</summary>
+        <p v-if="seoNotice" class="a-success-text ok" role="status">{{ seoNotice }}</p>
+        <p v-if="seoError" class="a-error-text" role="alert">{{ seoError }}</p>
+        <div class="seo-field-list">
+          <label v-for="field in HOME_SEO_FIELDS" :key="field.key" class="a-field" :class="{ 'is-wide': field.type === 'textarea' }">
+            <span class="a-field-label">{{ field.label }}</span>
+            <textarea
+              v-if="field.type === 'textarea'"
+              v-model="seoForm[field.key]"
+              class="a-textarea"
+              :rows="field.rows || 2"
+              :placeholder="field.placeholder || ''"
+              :disabled="!canEdit"
+            />
+            <input
+              v-else
+              v-model="seoForm[field.key]"
+              class="a-input"
+              type="text"
+              :placeholder="field.placeholder || ''"
+              :disabled="!canEdit"
+            />
+            <button type="button" class="a-btn a-btn-text seo-reset" :disabled="!canEdit" @click="resetSeoField(field)">恢复默认</button>
+          </label>
+        </div>
+        <div class="seo-save-row">
+          <button type="button" class="a-btn a-btn-primary a-btn-sm btn-save-home-seo" :disabled="!canEdit || !seoDirty || seoSaving" @click="saveSeo">
+            {{ seoSaving ? '保存中…' : '保存首页 SEO' }}
+          </button>
+        </div>
+      </details>
+
       <div class="block-tabs a-groove">
         <button
           v-for="block in blocks"
@@ -194,6 +227,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import { HOME_BLOCKS } from '../../composables/homeContentBlocks'
+import { HOME_SEO_FIELDS, copyDefaults, type CopyField } from '../../composables/pageCopyConfig'
 import { hasPermission } from '../../utils/auth'
 import AdminColorField from '../../components/Admin/AdminColorField.vue'
 import BlockImageList from '../../components/Admin/BlockImageList.vue'
@@ -225,6 +259,47 @@ buildForms()
 const saving = ref(false)
 const saveError = ref('')
 const saveSuccess = ref(false)
+
+const seoDefaults = copyDefaults(HOME_SEO_FIELDS)
+const seoForm = reactive<Record<string, string>>({ ...seoDefaults })
+const seoSnapshot = ref('')
+const seoDirty = computed(() => JSON.stringify(seoForm) !== seoSnapshot.value)
+const seoSaving = ref(false)
+const seoNotice = ref('')
+const seoError = ref('')
+
+function loadSeo(): void {
+  const source = settings.value || {}
+  for (const field of HOME_SEO_FIELDS) {
+    const value = source[field.key]
+    seoForm[field.key] = value !== undefined && value !== '' ? value : (seoDefaults[field.key] ?? '')
+  }
+  seoSnapshot.value = JSON.stringify(seoForm)
+}
+function resetSeoField(field: CopyField): void {
+  if (!canEdit.value) return
+  seoForm[field.key] = field.default
+}
+async function saveSeo(): Promise<void> {
+  if (!canEdit.value || seoSaving.value) return
+  seoSaving.value = true
+  seoNotice.value = ''
+  seoError.value = ''
+  try {
+    const payload: Record<string, string> = {}
+    for (const field of HOME_SEO_FIELDS) payload[field.key] = seoForm[field.key] ?? ''
+    await api.settings.save(payload)
+    for (const field of HOME_SEO_FIELDS) {
+      if ((seoForm[field.key] ?? '') === '') seoForm[field.key] = field.default
+    }
+    seoSnapshot.value = JSON.stringify(seoForm)
+    seoNotice.value = '首页 SEO 已保存，网站将在约 2-10 分钟内自动更新'
+  } catch (err: any) {
+    seoError.value = '保存首页 SEO 失败：' + (err?.message || err)
+  } finally {
+    seoSaving.value = false
+  }
+}
 
 const leaveVisible = ref(false)
 const pendingLeave = ref<string | null>(null)
@@ -293,6 +368,7 @@ async function loadSettings(): Promise<void> {
   const data = await api.settings.get()
   settings.value = (data || {}) as Record<string, string>
   buildForms()
+  loadSeo()
 }
 
 async function loadImages(preserveSelection = false): Promise<void> {
@@ -422,6 +498,10 @@ onBeforeUnmount(() => {
 .field-group .field:last-child { margin-bottom: 0; }
 .style-panel { padding: 14px 18px; }
 .style-panel summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.home-seo-panel { display: flex; flex-direction: column; gap: 10px; }
+.seo-field-list { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+.seo-reset { align-self: flex-start; height: 22px; padding: 0; margin-top: -2px; color: var(--ink-muted); font-size: 11.5px; }
+.seo-save-row { display: flex; justify-content: flex-end; margin-top: 8px; }
 .style-group { margin-top: 14px; }
 .style-group h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); }
 .style-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }

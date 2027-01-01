@@ -81,37 +81,40 @@ try {
   const countText = await page.locator('.factory-count').innerText()
   check('工厂图计数含 / 4', countText.includes('/ 4'), countText)
 
-  // 其他页面文案
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'networkidle' })
+  // 系统设置（旧其他页面文案迁移）
+  await page.goto(BASE + '/admin/system?tab=global', { waitUntil: 'networkidle' })
+  await page.waitForSelector('.sys-tabs', { timeout: 20000 })
   await page.waitForTimeout(1000)
   check('页面文案 1 个 h1', await page.locator('h1').count() === 1)
-  check('页面文案 3 个页签', await page.locator('.copy-tab').count() === 3)
+  const sysTabsCount = await page.locator('.sys-tabs .copy-tab').count()
+  check('系统设置 5 个页签', sysTabsCount === 5, String(sysTabsCount))
   let tabFieldsOk = 0
-  for (let i = 0; i < 3; i++) {
-    await page.locator('.copy-tab').nth(i).click()
+  for (const tabName of ['公司信息', '全局文案']) {
+    await page.locator('.sys-tabs .copy-tab', { hasText: tabName }).click()
+    await page.waitForSelector('.copy-panel .a-field', { timeout: 15000 })
     await page.waitForTimeout(400)
-    const fields = await page.locator('.a-panel .a-field').count()
+    const fields = await page.locator('.copy-panel .a-field').count()
     if (fields > 0) tabFieldsOk++
   }
-  check('3 个页签均有字段', tabFieldsOk === 3, `${tabFieldsOk}/3`)
+  check('公司信息/全局文案 2 个内容页签均有字段', tabFieldsOk === 2, `${tabFieldsOk}/2`)
 
-  await page.locator('.copy-tab').first().click()
-  await page.waitForTimeout(400)
-  const firstSetting = page.locator('.a-panel .a-input').first()
+  const firstSetting = page.locator('.copy-panel .a-input').first()
   const originalCopy = await firstSetting.inputValue()
   await firstSetting.fill(originalCopy + suffix)
-  await page.click('button:has-text("保存文案")')
+  await page.locator('.btn-save-copy').click()
   try { await page.waitForFunction(() => !!document.querySelector('.a-success-text'), null, { timeout: 15000 }) } catch {}
   check('页面文案保存成功', await page.locator('.a-success-text').count() >= 1)
   await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForSelector('.copy-panel .a-field', { timeout: 15000 })
   await page.waitForTimeout(900)
-  check('刷新后页面文案生效', (await page.locator('.a-panel .a-input').first().inputValue()).includes(suffix))
-  await page.locator('.a-panel .a-input').first().fill(originalCopy)
-  await page.click('button:has-text("保存文案")')
+  check('刷新后页面文案生效', (await page.locator('.copy-panel .a-input').first().inputValue()).includes(suffix))
+  await page.locator('.copy-panel .a-input').first().fill(originalCopy)
+  await page.locator('.btn-save-copy').click()
   await page.waitForTimeout(1500)
   await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForSelector('.copy-panel .a-field', { timeout: 15000 })
   await page.waitForTimeout(800)
-  check('页面文案恢复原值', (await page.locator('.a-panel .a-input').first().inputValue()) === originalCopy)
+  check('页面文案恢复原值', (await page.locator('.copy-panel .a-input').first().inputValue()) === originalCopy)
 
   // 只读权限
   const originalUser = await page.evaluate(() => localStorage.getItem('yqmetals_user'))
@@ -124,8 +127,9 @@ try {
     localStorage.setItem('yqmetals_user', JSON.stringify(u))
   })
   await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForSelector('.copy-panel .a-field', { timeout: 15000 })
   await page.waitForTimeout(600)
-  check('只读隐藏页面文案保存', await page.locator('button:has-text("保存文案")').count() === 0)
+  check('只读隐藏页面文案保存', await page.locator('.btn-save-copy').count() === 0)
   await page.goto(BASE + '/admin/content/home', { waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
   check('只读隐藏首页保存', await page.locator('.a-sticky-actions .btn-save').isDisabled())
@@ -137,7 +141,8 @@ try {
   await page.goto(BASE + '/admin/content/home', { waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
   check('390 首页内容无横向滚动', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'networkidle' })
+  await page.goto(BASE + '/admin/system?tab=global', { waitUntil: 'networkidle' })
+  await page.waitForSelector('.copy-panel .a-field', { timeout: 15000 })
   await page.waitForTimeout(600)
   check('390 页面文案无横向滚动', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 

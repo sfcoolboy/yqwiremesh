@@ -169,11 +169,12 @@ try {
   const longTitle = await apiJson('/admin/faq/page-content', { method: 'PUT', body: JSON.stringify({ 'faq.hero.title': 'x'.repeat(201) }) }, adminToken)
   check('F-L2 标题超长 400', longTitle.status === 400, String(longTitle.status))
 
-  // 其他页面文案 4 页签
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.copy-tabs', { timeout: 20000 })
-  const settingsTabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('F-L2 其他页面文案 3 页签且无 FAQ/Header/工厂页', settingsTabs.length === 3 && JSON.stringify(settingsTabs) === JSON.stringify(['全局文案', '公司信息', '产品页文案']), settingsTabs.join('|'))
+  // 系统设置（旧其他页面文案迁移）
+  await page.goto(BASE + '/admin/system', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.sys-tabs', { timeout: 20000 })
+  await page.waitForTimeout(700)
+  const settingsTabs = (await page.locator('.sys-tabs .copy-tab').allTextContents()).map((t) => t.trim())
+  check('F-L2 系统设置 5 页签且无 FAQ/Header/工厂页', JSON.stringify(settingsTabs) === JSON.stringify(['Logo配置', '菜单配置', '公司信息', '全局文案', '系统维护']), settingsTabs.join('|'))
 
   // 截图
   await page.goto(BASE + '/admin/faq', { waitUntil: 'domcontentloaded' })

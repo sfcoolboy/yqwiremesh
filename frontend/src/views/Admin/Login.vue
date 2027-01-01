@@ -2,7 +2,10 @@
   <div class="admin-shell a-login">
     <div class="a-login-card a-surface">
       <div class="a-login-brand">
-        <span class="a-login-mark" aria-hidden="true">YQ</span>
+        <span class="a-login-mark" :class="{ 'has-logo': !!loginLogo }" aria-hidden="true">
+          <img v-if="loginLogo" :src="loginLogo" alt="" />
+          <template v-else>YQ</template>
+        </span>
         <div>
           <h1 class="a-login-title">管理后台</h1>
           <div class="a-login-sub">Anping Yuanquan Metals Int&apos;l Co., Ltd.</div>
@@ -51,14 +54,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import '../../styles/admin/index.css'
 import { api, setToken } from '../../api'
 import { saveCurrentUser, firstAllowedPath, type AuthUser } from '../../utils/auth'
+import { loadAdminBranding, loginLogoSrc } from '../../composables/adminUiConfig'
 
 const router = useRouter()
 const route = useRoute()
+const loginLogo = computed(() => loginLogoSrc())
+onMounted(() => { loadAdminBranding() })
 const username = ref('')
 const password = ref('')
 const loading = ref(false)

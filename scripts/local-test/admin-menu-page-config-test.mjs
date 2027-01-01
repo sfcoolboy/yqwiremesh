@@ -17,7 +17,8 @@ mkdirSync(OUT, { recursive: true })
 
 const EXPECTED_GROUPS = ['概览', '运营', '页面', '资源', '系统']
 const OPERATION_ORDER = ['询单管理', '类目管理', '产品管理', '新闻管理']
-const PAGE_ORDER = ['首页配置', 'About页配置', 'Contact页配置', 'News页配置', 'Company页配置', 'FAQ页配置', '其他页面文案', '导航管理']
+const PAGE_ORDER = ['首页配置', 'About页配置', 'Contact页配置', 'News页配置', 'Company页配置', 'FAQ页配置', '导航管理']
+const SYSTEM_ORDER = ['系统设置', '用户管理', '角色权限设置', '邮件通知', '系统日志']
 const PAGE_PATHS = [
   ['/admin/content/home', '首页配置'],
   ['/admin/page-config/about', 'About页配置'],
@@ -25,7 +26,6 @@ const PAGE_PATHS = [
   ['/admin/page-config/news', 'News页配置'],
   ['/admin/page-config/company', 'Company页配置'],
   ['/admin/faq', 'FAQ页配置'],
-  ['/admin/settings', '其他页面文案'],
   ['/admin/navigation', '导航管理']
 ]
 
@@ -59,8 +59,9 @@ try {
     groupItems[title] = (await groups.nth(i).locator('.a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
   }
   check('运营顺序 询单→类目→产品→新闻', JSON.stringify(groupItems['运营']) === JSON.stringify(OPERATION_ORDER), (groupItems['运营'] || []).join('|'))
-  check('页面 8 项顺序含 Company页配置', JSON.stringify(groupItems['页面']) === JSON.stringify(PAGE_ORDER), (groupItems['页面'] || []).join('|'))
+  check('页面 7 项顺序含 Company页配置且无其他页面文案', JSON.stringify(groupItems['页面']) === JSON.stringify(PAGE_ORDER), (groupItems['页面'] || []).join('|'))
   check('资源顺序 图片→资料库', JSON.stringify(groupItems['资源']) === JSON.stringify(['图片管理', '资料库']), (groupItems['资源'] || []).join('|'))
+  check('系统 5 项顺序含系统设置置顶', JSON.stringify(groupItems['系统']) === JSON.stringify(SYSTEM_ORDER), (groupItems['系统'] || []).join('|'))
 
   const allLabels = Object.values(groupItems).flat()
   check('无页面配置父级', !allLabels.includes('页面配置'))
@@ -120,8 +121,9 @@ try {
   check('权限分组名 页面', subtitles.includes('页面'), subtitles.join('|'))
   check('权限无页面配置/页面管理', !dialogText.includes('页面配置') && !dialogText.includes('页面管理'), dialogText.slice(0, 60).replace(/\n/g, ' '))
   const permOrder = (await page.locator('.perm-group .perm-menu strong').allTextContents()).map((item) => item.trim())
-  const pageModules = permOrder.filter((label) => ['首页/About/Contact/News/Company/其他页面文案', 'FAQ页配置', '导航管理', '首页展会配置'].includes(label))
-  check('权限模块顺序 settings→faq→导航→展会', JSON.stringify(pageModules) === JSON.stringify(['首页/About/Contact/News/Company/其他页面文案', 'FAQ页配置', '导航管理', '首页展会配置']), pageModules.join('|'))
+  const pageModules = permOrder.filter((label) => ['首页/About/Contact/News/Company/系统设置（公司信息/全局文案）', 'FAQ页配置', '导航管理', '首页展会配置'].includes(label))
+  check('权限模块顺序 settings→faq→导航→展会', JSON.stringify(pageModules) === JSON.stringify(['首页/About/Contact/News/Company/系统设置（公司信息/全局文案）', 'FAQ页配置', '导航管理', '首页展会配置']), pageModules.join('|'))
+  check('权限无其他页面文案', !dialogText.includes('其他页面文案'))
 
   const adminUser = await page.evaluate(() => JSON.parse(localStorage.getItem('yqmetals_user') || '{}'))
   const withPermissions = async (permissions) => {
@@ -133,8 +135,8 @@ try {
     return (await page.locator('.a-nav-item .a-nav-label').allTextContents()).map((item) => item.trim())
   }
   const settingsLabels = await withPermissions(['settings.view', 'dashboard.view'])
-  check('仅 settings 权限：页面 6 项含 Company页配置', PAGE_ORDER.filter((label) => settingsLabels.includes(label)).join('|') === '首页配置|About页配置|Contact页配置|News页配置|Company页配置|其他页面文案', settingsLabels.join('|'))
-  check('仅 settings 权限：无导航/FAQ', !settingsLabels.includes('导航管理') && !settingsLabels.includes('FAQ页配置'))
+  check('仅 settings 权限：页面 5 项含 Company页配置且系统组含系统设置', PAGE_ORDER.filter((label) => settingsLabels.includes(label)).join('|') === '首页配置|About页配置|Contact页配置|News页配置|Company页配置' && settingsLabels.includes('系统设置'), settingsLabels.join('|'))
+  check('仅 settings 权限：无导航/FAQ/其他页面文案', !settingsLabels.includes('导航管理') && !settingsLabels.includes('FAQ页配置') && !settingsLabels.includes('其他页面文案'))
   const navLabels = await withPermissions(['navigation.view', 'dashboard.view'])
   check('仅导航权限：只显示导航管理', navLabels.includes('导航管理') && !navLabels.includes('首页配置'), navLabels.join('|'))
   const faqLabels = await withPermissions(['faq.view', 'dashboard.view'])

@@ -181,11 +181,12 @@ try {
   })
   check('O1 头图预览加载成功', Boolean(heroPreview && heroPreview.nw > 0), JSON.stringify(heroPreview))
 
-  await page.goto(BASE + '/admin/settings', { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.copy-tabs', { timeout: 20000 })
-  const tabs = (await page.locator('.copy-tab').allTextContents()).map((t) => t.trim())
-  check('O1 其他页面文案 3 个页签', tabs.length === 3, tabs.join('|'))
-  check('O1 其他页面文案无 News/工厂页 页签', !tabs.some((t) => /News|新闻|工厂页/i.test(t)), tabs.join('|'))
+  await page.goto(BASE + '/admin/system', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.sys-tabs', { timeout: 20000 })
+  await page.waitForTimeout(500)
+  const tabs = (await page.locator('.sys-tabs .copy-tab').allTextContents()).map((t) => t.trim())
+  check('O1 系统设置 5 个页签', JSON.stringify(tabs) === JSON.stringify(['Logo配置', '菜单配置', '公司信息', '全局文案', '系统维护']), tabs.join('|'))
+  check('O1 系统设置无 News页/工厂页 页签', !tabs.some((t) => /News|新闻|工厂页/i.test(t)), tabs.join('|'))
 
   // ===== O1 后台最小写入：改头图标题 marker → 公开接口/前台 → 恢复 =====
   await page.goto(BASE + '/admin/page-config/news', { waitUntil: 'domcontentloaded' })
